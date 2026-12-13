@@ -1,0 +1,13 @@
+{
+  "name": {
+    "en": "The handrail of an escalator suddenly becomes 20% slower than the steps",
+    "zh-CN": "扶梯扶手带突然比梯级慢 20%"
+  },
+  "target": {
+    "metrics": {
+      "handrail_speed": {
+        "factor": 0.8
+      }
+    }
+  }
+}

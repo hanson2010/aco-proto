@@ -1,0 +1,97 @@
+"""Runbooks: files that say what can be done about which cause."""
+from pathlib import Path
+
+from ..pkg.conditions import are_texts, fill, fits, wrong
+from ..pkg.errors import Refused, problem
+from ..pkg.files import is_number, is_text, read_json
+from .goals import are_goals
+
+OPERATIONS = {"restore_setting": "apply_setting", "restart": None, "use_standby": "use_main"}  # with the operation that undoes it
+TARGETS = ("trigger", "cause", "alerting", "whole")  # the last one: the line that the cause is part of
+FIELDS = {"name", "tier", "when", "targets", "most_targets", "do", "undo", "steps", "undo_steps", "wait_s", "check_s",
+          "interrupts", "repair", "goals", "quiet_time", "loses", "delay", "order", "airport_advice"}
+
+
+class Runbooks:
+    def __init__(self, folder, types):
+        self.found, self.types, problems = {}, types, []
+        for path in sorted((Path(folder) / "runbooks").glob("*.json")):
+            content = read_json(path, problems)
+            if content is None:
+                continue
+            problems += [problem("refused.bad_type_file", file=path.name, item=item)
+                         for item in self._wrong(content, types)]
+            self.found[path.stem] = content
+        if problems:
+            raise Refused(*problems)
+
+    def wrong(self, content):
+        return self._wrong(content, self.types)
+
+    @staticmethod
+    def _wrong(content, types):
+        if not isinstance(content, dict):
+            return ["runbook"]
+        found = wrong(content.get("when"), types) + sorted(set(content) - FIELDS)
+        if found:
+            return found
+
+        def positive(name):
+            return is_number(content.get(name)) and content[name] > 0
+
+        trigger, acts = content["when"].get("trigger"), "do" in content
+        checks = {"name": is_text(content.get("name")), "steps": "steps" not in content if "order" in content else are_texts(content.get("steps")),
+                  "order": "order" not in content or not acts and Runbooks._is_order(content["order"], types),
+                  "airport_advice": "airport_advice" not in content or not acts and is_text(content["airport_advice"]),
+                  "targets": content.get("targets") in TARGETS,
+                  "tier": content.get("tier") in (("T1", "T2") if acts else ("T3",)),
+                  "when.trigger": content.get("targets") != "trigger" or trigger in ("setting", "change")}
+        whole, loses, delay = content.get("targets") == "whole", content.get("loses", []), content.get("delay")
+        checks |= {"quiet_time": "quiet_time" not in content or positive("quiet_time") and content["quiet_time"] <= 1440,
+                   "goals": whole == ("goals" in content) and (not whole or are_goals(content["goals"])),
+                   "loses": isinstance(loses, list) and all(isinstance(item, str) and item in types for item in loses),
+                   "delay": delay is None or isinstance(delay, dict) and is_text(delay.get("per_minute"))
+                   and is_number(delay.get("seconds"))}
+        if acts:
+            known = isinstance(content["do"], str) and content["do"] in OPERATIONS
+            undo = OPERATIONS[content["do"]] if known else None
+            checks |= {"do": known and (not whole or content["do"] == "use_standby"), "undo": "undo" in content and content["undo"] == undo,
+                       "undo_steps": undo is None or are_texts(content.get("undo_steps")),
+                       "wait_s": positive("wait_s"), "interrupts": isinstance(content.get("interrupts"), bool), "check_s": positive("check_s"),
+                       "most_targets": isinstance(content.get("most_targets"), int) and positive("most_targets")}
+            checks["repair"] = "repair" not in content or are_texts(content["repair"])
+            if content["do"] == "restore_setting" and trigger != "setting":
+                checks["when.trigger"] = False
+        return [name for name, right in checks.items() if not right]
+
+    @staticmethod
+    def _is_order(order, types):
+        return isinstance(order, list) and bool(order) and all(
+            isinstance(item, dict) and item.get("type") in types and is_text(item.get("step")) for item in order)
+
+    def suits(self, name, kind_of_resource, kind_of_cause, change):
+        return name in self.found and fits(self.found[name]["when"], kind_of_resource, kind_of_cause, change)
+
+    def choose(self, kind_of_resource, kind_of_cause, change):
+        """The name of the runbook that fits with the most conditions, or None."""
+        fitting = [name for name, runbook in self.found.items()
+                   if fits(runbook["when"], kind_of_resource, kind_of_cause, change)]
+        return min(fitting, key=lambda name: (-len(self.found[name]["when"]), name), default=None)
+
+
+def joined(names, text):
+    """Several names as one text for each language of the text."""
+    languages = text if isinstance(text, dict) else ["en"]
+    return {language: ", ".join(fill({language: "{name}"}, {"name": name})[language] for name in names)
+            for language in languages}
+
+
+def filled(runbook, values, abnormal):
+    """abnormal: type -> names of the abnormal resources. Of an order, only the steps for these types are given."""
+    steps = [fill(step, values) for step in runbook.get("steps", ())]
+    steps += [fill(item["step"], {"resources": joined(abnormal[item["type"]], item["step"])})
+              for item in runbook.get("order", ()) if item["type"] in abnormal]
+    return {"name": runbook["name"], "steps": steps,
+            **({"airport_advice": fill(runbook["airport_advice"], values)} if "airport_advice" in runbook else {}),
+            "undo_steps": [fill(step, values) for step in runbook.get("undo_steps", [])],
+            "repair": [fill(step, values) for step in runbook.get("repair", [])]}

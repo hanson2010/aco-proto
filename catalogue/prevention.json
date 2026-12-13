@@ -1,0 +1,72 @@
+[
+  {
+    "when": {"trigger": "setting"},
+    "propose": [
+      {"kind": "inspection", "text": {
+        "en": "Check the setting {setting} of all resources of the type {type} for unusual values",
+        "zh-CN": "检查每个{type}的 {setting} 配置是否有异常值"}},
+      {"kind": "change_rule", "text": {
+        "en": "Type {type}: a change of {setting} needs a second person to check it and a tested way back",
+        "zh-CN": "修改{type}的 {setting} 配置须由第二人复核，并有经过验证的回退方法"}},
+      {"kind": "failure_mode", "text": {
+        "en": "Type {type}: slowed down by a wrong value of {setting}",
+        "zh-CN": "{setting} 配置错误导致{type}性能下降"}}
+    ]
+  },
+  {
+    "when": {"trigger": "change"},
+    "propose": [
+      {"kind": "inspection", "text": {
+        "en": "Check all resources of the type {type} after the same kind of change",
+        "zh-CN": "检查每个经过同类变更的{type}"}},
+      {"kind": "change_rule", "text": {
+        "en": "Type {type}: a change of this kind needs a second person to check it",
+        "zh-CN": "对{type}进行此类变更须由第二人复核"}},
+      {"kind": "failure_mode", "text": {
+        "en": "Type {type}: disturbed by a change",
+        "zh-CN": "变更导致{type}异常"}}
+    ]
+  },
+  {
+    "when": {"kinds": ["overloaded"], "trigger": "none"},
+    "propose": [
+      {"kind": "inspection", "text": {
+        "en": "Compare the highest load of all resources of the type {type} with what they can handle",
+        "zh-CN": "将每个{type}的最高负载与其处理能力进行比较"}},
+      {"kind": "capacity", "text": {
+        "en": "Plan capacity for {target} for the next flight peak",
+        "zh-CN": "为{target}规划下一次航班高峰所需的容量"}},
+      {"kind": "drill", "text": {
+        "en": "Repeat the scenario {scenario} as a drill after the capacity was changed",
+        "zh-CN": "容量调整后，将场景 {scenario} 作为演练重新运行"}}
+    ]
+  },
+  {
+    "when": {"kinds": ["silent"], "trigger": "none"},
+    "propose": [
+      {"kind": "inspection", "text": {
+        "en": "Check that the standby of every resource of the type {type} works",
+        "zh-CN": "检查每个{type}的备用资源是否可用"}},
+      {"kind": "failure_mode", "text": {
+        "en": "Type {type}: fails, and everything behind it is silent",
+        "zh-CN": "{type}故障导致其后方资源全部失联"}},
+      {"kind": "drill", "text": {
+        "en": "Repeat the scenario {scenario} as a drill",
+        "zh-CN": "将场景 {scenario} 作为演练重新运行"}}
+    ]
+  },
+  {
+    "when": {},
+    "propose": [
+      {"kind": "inspection", "text": {
+        "en": "Check all resources of the type {type} for the same signs",
+        "zh-CN": "检查每个{type}是否有相同迹象"}},
+      {"kind": "failure_mode", "text": {
+        "en": "Type {type}: the same signs as {target}",
+        "zh-CN": "{type}出现与{target}相同的迹象"}},
+      {"kind": "failure_mode", "found": "other", "text": {
+        "en": "Type {type}: write a description of the failure that was found on {target}",
+        "zh-CN": "{type}：为在{target}上发现的故障编写描述"}}
+    ]
+  }
+]

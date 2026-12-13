@@ -1,0 +1,13 @@
+{
+  "name": {
+    "en": "The controller reports a fault code for a conveyor",
+    "zh-CN": "控制器报告输送机故障代码"
+  },
+  "target": {
+    "metrics": {
+      "fault_code": {
+        "to": 7
+      }
+    }
+  }
+}

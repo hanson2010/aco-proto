@@ -1,0 +1,37 @@
+{
+  "people": {
+    "name": {
+      "en": "people",
+      "zh-CN": "人数"
+    },
+    "unit": "count",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "demand"
+  },
+  "queue": {
+    "name": {
+      "en": "people in the queue",
+      "zh-CN": "排队人数"
+    },
+    "unit": "count",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "demand",
+    "only_with": "counts_queue"
+  },
+  "waiting_time": {
+    "name": {
+      "en": "waiting time",
+      "zh-CN": "等待时间"
+    },
+    "unit": "min",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "demand",
+    "only_with": "counts_queue"
+  }
+}

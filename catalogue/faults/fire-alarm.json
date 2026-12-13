@@ -1,0 +1,13 @@
+{
+  "name": {
+    "en": "A fire alarm",
+    "zh-CN": "火灾报警"
+  },
+  "target": {
+    "metrics": {
+      "fire_alarm": {
+        "to": 1
+      }
+    }
+  }
+}

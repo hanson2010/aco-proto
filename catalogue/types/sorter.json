@@ -1,0 +1,24 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Baggage sorter",
+    "zh-CN": "行李分拣机"
+  },
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    },
+    "bags_per_hour": {
+      "kind": "number",
+      "name": {
+        "en": "bags per hour",
+        "zh-CN": "每小时行李数"
+      }
+    }
+  }
+}

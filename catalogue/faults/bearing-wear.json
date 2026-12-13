@@ -1,0 +1,34 @@
+{
+  "name": {
+    "en": "A drive bearing wears out: more vibration, motor current, light-barrier misses and waiting bags",
+    "zh-CN": "驱动轴承磨损：振动、电机电流、光电漏检和等待行李增加"
+  },
+  "target": {
+    "metrics": {
+      "vibration": {
+        "rise": {
+          "per_s": 2.4802e-06,
+          "clears_s": 60
+        }
+      },
+      "motor_current": {
+        "rise": {
+          "per_s": 1.3228e-06,
+          "clears_s": 60
+        }
+      },
+      "barrier_misses": {
+        "rise": {
+          "per_s": 3.3069e-06,
+          "clears_s": 60
+        }
+      },
+      "waiting_bags": {
+        "rise": {
+          "per_s": 1.6534e-05,
+          "clears_s": 60
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "The insulation of an airfield lighting circuit falls",
+    "zh-CN": "助航灯光回路绝缘下降"
+  },
+  "target": {
+    "metrics": {
+      "insulation": {
+        "rise": {
+          "per_s": -1.5873e-05,
+          "clears_s": 60
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "name": {
+    "en": "A short voltage dip on an incoming supply",
+    "zh-CN": "市电进线发生短时电压暂降"
+  },
+  "target": {
+    "metrics": {
+      "voltage_dips": {
+        "to": 1
+      }
+    }
+  },
+  "spread": [
+    {
+      "steps": 3,
+      "types": [
+        "conveyor"
+      ],
+      "delay_s": 0,
+      "metrics": {
+        "load": {
+          "to": 0
+        },
+        "speed": {
+          "to": 0
+        },
+        "motor_current": {
+          "to": 0
+        },
+        "vibration": {
+          "to": 0
+        },
+        "fault_code": {
+          "to": 21
+        }
+      }
+    },
+    {
+      "steps": 3,
+      "types": [
+        "chiller"
+      ],
+      "delay_s": 0,
+      "metrics": {
+        "stopped": {
+          "to": 1
+        }
+      }
+    },
+    {
+      "steps": 3,
+      "types": [
+        "ups"
+      ],
+      "delay_s": 0,
+      "metrics": {
+        "on_battery": {
+          "to": 1
+        },
+        "reserve_left": {
+          "rise": {
+            "per_s": -0.0166667,
+            "clears_s": 600
+          }
+        }
+      }
+    }
+  ]
+}

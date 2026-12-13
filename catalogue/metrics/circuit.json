@@ -1,0 +1,16 @@
+{
+  "load_share": {
+    "name": {
+      "en": "load, share of the limit",
+      "zh-CN": "负载占限值比例"
+    },
+    "unit": "%",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 1,
+    "limit": 100,
+    "fixed": true,
+    "shows": "load",
+    "only_with": "measures_load"
+  }
+}

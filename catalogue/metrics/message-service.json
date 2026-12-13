@@ -1,0 +1,38 @@
+{
+  "data_age": {
+    "name": {
+      "en": "age of the oldest missing update",
+      "zh-CN": "最早缺失更新的时延"
+    },
+    "unit": "s",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 5,
+    "limit": {
+      "field": "max_data_age_s",
+      "share": 1
+    }
+  },
+  "messages": {
+    "name": {
+      "en": "messages",
+      "zh-CN": "消息量"
+    },
+    "unit": "1/min",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 50,
+    "shows": "demand"
+  },
+  "waiting_updates": {
+    "name": {
+      "en": "waiting updates",
+      "zh-CN": "等待转发的更新"
+    },
+    "unit": "count",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 20,
+    "limit": 200
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "name": {
+    "en": "The same flight peak with a faulty change of the flight information database",
+    "zh-CN": "同一航班高峰，同时航班信息数据库出现错误变更"
+  },
+  "start": "2026-12-12T12:00:00+08:00",
+  "minutes": 150,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    },
+    {
+      "from_minute": 60,
+      "load": "peak"
+    }
+  ],
+  "more_flights": [
+    {
+      "flight": "departure",
+      "area": "apt:area:east-pier",
+      "count": 6,
+      "from_minute": 180,
+      "until_minute": 210,
+      "passengers": 260
+    }
+  ],
+  "weather": {
+    "mean": 30.0,
+    "swing": 4.0
+  },
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls",
+    "mec:controller:cooling",
+    "mec:chiller:ch-1",
+    "mec:chiller:ch-2",
+    "mec:chiller:ch-3",
+    "mec:air-handler:east-1",
+    "mec:air-handler:east-2",
+    "mec:air-handler:east-3",
+    "mec:air-handler:east-4",
+    "mec:air-handler:west-1",
+    "mec:air-handler:west-2",
+    "mec:air-handler:west-3",
+    "mec:air-handler:west-4",
+    "mec:air-handler:halls-1",
+    "mec:air-handler:halls-2",
+    "mec:air-handler:halls-3",
+    "mec:air-handler:halls-4",
+    "it:people-counter:departures-hall",
+    "it:people-counter:arrivals-hall",
+    "it:people-counter:baggage-reclaim",
+    "it:people-counter:east-pier",
+    "it:people-counter:west-pier",
+    "mec:circuit:chillers-1",
+    "mec:circuit:chillers-2"
+  ],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "faults": [
+    {
+      "fault": "flight-peak",
+      "target": "it:application:fids-core",
+      "at_minute": 90,
+      "minutes": 40
+    },
+    {
+      "fault": "connection-leak",
+      "target": "it:database:fids-01",
+      "at_minute": 95,
+      "minutes": 35
+    }
+  ],
+  "expected": {
+    "incidents": 2,
+    "cause": "it:database:fids-01",
+    "kind": "degraded",
+    "trigger": "it:database:fids-01",
+    "crowded": [
+      "apt:area:east-pier"
+    ],
+    "supplies": [
+      "mec:circuit:chillers-1"
+    ]
+  },
+  "changes": [
+    {
+      "at_minute": 93,
+      "resource": "it:database:fids-01",
+      "text": {
+        "en": "idle_timeout changed from 60 s to 0 (never)",
+        "zh-CN": "idle_timeout 由 60 秒改为 0（永不超时）"
+      },
+      "setting": "idle_timeout",
+      "before": {
+        "en": "60 s",
+        "zh-CN": "60 秒"
+      },
+      "after": {
+        "en": "0 (never)",
+        "zh-CN": "0（永不超时）"
+      }
+    }
+  ]
+}

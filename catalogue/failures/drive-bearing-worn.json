@@ -1,0 +1,70 @@
+{
+  "name": {
+    "en": "Worn drive bearing",
+    "zh-CN": "驱动轴承磨损"
+  },
+  "types": [
+    "conveyor"
+  ],
+  "part": {
+    "en": "drive bearing",
+    "zh-CN": "驱动轴承"
+  },
+  "function": {
+    "en": "Carries the shaft that drives the belt",
+    "zh-CN": "支承驱动皮带的轴"
+  },
+  "failure": {
+    "en": "The shaft runs roughly and needs more force",
+    "zh-CN": "轴运转不平稳，所需驱动力增大"
+  },
+  "mechanism": {
+    "en": "Grease is used up or the rolling surfaces are worn, so friction and vibration rise",
+    "zh-CN": "润滑脂耗尽或滚动面磨损，摩擦和振动随之上升"
+  },
+  "signs": [
+    {
+      "metric": "vibration",
+      "shows": "slowly",
+      "required": true
+    },
+    {
+      "metric": "motor_current",
+      "shows": "slowly"
+    },
+    {
+      "metric": "temperature",
+      "shows": "slowly"
+    }
+  ],
+  "unlike": [
+    {
+      "failure": "belt-loose",
+      "metric": "belt_tension"
+    }
+  ],
+  "checks": {
+    "vibration": {
+      "en": "Measure the vibration at the drive bearing",
+      "zh-CN": "测量驱动轴承处的振动"
+    },
+    "belt_tension": {
+      "en": "Measure the belt tension",
+      "zh-CN": "测量皮带张力"
+    }
+  },
+  "steps": [
+    {
+      "en": "Listen to the drive bearing and feel its temperature",
+      "zh-CN": "听驱动轴承的声音并检查其温度"
+    },
+    {
+      "en": "Plan its replacement before the limit is reached",
+      "zh-CN": "在达到限值之前安排更换"
+    }
+  ],
+  "source": {
+    "en": "Signs: AssetOpsBench (IBM, Apache-2.0), bearing damage of electric motors. The rest: assumption of ACO, not yet checked by maintenance staff",
+    "zh-CN": "迹象：AssetOpsBench（IBM，Apache-2.0）中的电机轴承损坏。其余内容为 ACO 的假设，尚未经维修人员核实"
+  }
+}

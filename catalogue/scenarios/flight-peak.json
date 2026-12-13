@@ -1,0 +1,120 @@
+{
+  "name": {
+    "en": "A flight peak strains flight information, the east pier and the power of the chillers",
+    "zh-CN": "航班高峰同时影响航班信息、东指廊和冷水机组供电"
+  },
+  "start": "2026-12-12T12:00:00+08:00",
+  "minutes": 150,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    },
+    {
+      "from_minute": 60,
+      "load": "peak"
+    }
+  ],
+  "more_flights": [
+    {
+      "flight": "departure",
+      "area": "apt:area:east-pier",
+      "count": 6,
+      "from_minute": 180,
+      "until_minute": 210,
+      "passengers": 260
+    }
+  ],
+  "weather": {
+    "mean": 30.0,
+    "swing": 4.0
+  },
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls",
+    "mec:controller:cooling",
+    "mec:chiller:ch-1",
+    "mec:chiller:ch-2",
+    "mec:chiller:ch-3",
+    "mec:air-handler:east-1",
+    "mec:air-handler:east-2",
+    "mec:air-handler:east-3",
+    "mec:air-handler:east-4",
+    "mec:air-handler:west-1",
+    "mec:air-handler:west-2",
+    "mec:air-handler:west-3",
+    "mec:air-handler:west-4",
+    "mec:air-handler:halls-1",
+    "mec:air-handler:halls-2",
+    "mec:air-handler:halls-3",
+    "mec:air-handler:halls-4",
+    "it:people-counter:departures-hall",
+    "it:people-counter:arrivals-hall",
+    "it:people-counter:baggage-reclaim",
+    "it:people-counter:east-pier",
+    "it:people-counter:west-pier",
+    "mec:circuit:chillers-1",
+    "mec:circuit:chillers-2"
+  ],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "faults": [
+    {
+      "fault": "flight-peak",
+      "target": "it:application:fids-core",
+      "at_minute": 90,
+      "minutes": 40
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:application:fids-core",
+    "kind": "overloaded",
+    "trigger": null,
+    "crowded": [
+      "apt:area:east-pier"
+    ],
+    "supplies": [
+      "mec:circuit:chillers-1"
+    ],
+    "not_allowed": [
+      {
+        "resource": "it:application:fids-core",
+        "kind": "failed"
+      },
+      {
+        "resource": "it:database:fids-01",
+        "kind": "degraded"
+      }
+    ]
+  }
+}

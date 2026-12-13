@@ -1,0 +1,106 @@
+If Flight information database (it:database:fids-01) fails, this can be affected:
+Airport services:
+  apt:service:airport-website  Flight information on the website  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → apt:service:airport-website (serves)
+  apt:service:announcements  Passenger announcements  P1
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:announcements (depends on) → apt:service:announcements (serves)
+  apt:service:flight-displays-east  Flight displays, east pier  P0
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-01 (depends on) → apt:service:flight-displays-east (serves)
+  apt:service:flight-displays-halls  Flight displays, halls  P0
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-01 (depends on) → apt:service:flight-displays-halls (serves)
+  apt:service:flight-displays-west  Flight displays, west pier  P0
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-01 (depends on) → apt:service:flight-displays-west (serves)
+Resources:
+  it:application:fids-core  Flight information core  P0
+    it:database:fids-01 → it:application:fids-core (depends on)
+  it:application:fids-layout  Display layout service  P1
+    it:database:fids-01 → it:application:fids-layout (depends on)
+  it:application:fids-search  Flight search  P1
+    it:database:fids-01 → it:application:fids-search (depends on)
+  it:gateway:flight-info  Flight information gateway  P0
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on)
+  it:application:fids-display  Display control  P0
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on)
+  it:application:announcements  Announcement service  P1
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:announcements (depends on)
+  it:display:east-01  Flight display east pier 1  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-01 (depends on)
+  it:display:east-02  Flight display east pier 2  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-02 (depends on)
+  it:display:east-03  Flight display east pier 3  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-03 (depends on)
+  it:display:east-04  Flight display east pier 4  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-04 (depends on)
+  it:display:east-05  Flight display east pier 5  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-05 (depends on)
+  it:display:east-06  Flight display east pier 6  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-06 (depends on)
+  it:display:east-07  Flight display east pier 7  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-07 (depends on)
+  it:display:east-08  Flight display east pier 8  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-08 (depends on)
+  it:display:east-09  Flight display east pier 9  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-09 (depends on)
+  it:display:east-10  Flight display east pier 10  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-10 (depends on)
+  it:display:east-11  Flight display east pier 11  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-11 (depends on)
+  it:display:east-12  Flight display east pier 12  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:east-12 (depends on)
+  it:display:halls-01  Flight display halls 1  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-01 (depends on)
+  it:display:halls-02  Flight display halls 2  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-02 (depends on)
+  it:display:halls-03  Flight display halls 3  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-03 (depends on)
+  it:display:halls-04  Flight display halls 4  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-04 (depends on)
+  it:display:halls-05  Flight display halls 5  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-05 (depends on)
+  it:display:halls-06  Flight display halls 6  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-06 (depends on)
+  it:display:halls-07  Flight display halls 7  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-07 (depends on)
+  it:display:halls-08  Flight display halls 8  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-08 (depends on)
+  it:display:halls-09  Flight display halls 9  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-09 (depends on)
+  it:display:halls-10  Flight display halls 10  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-10 (depends on)
+  it:display:halls-11  Flight display halls 11  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-11 (depends on)
+  it:display:halls-12  Flight display halls 12  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-12 (depends on)
+  it:display:halls-13  Flight display halls 13  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-13 (depends on)
+  it:display:halls-14  Flight display halls 14  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-14 (depends on)
+  it:display:halls-15  Flight display halls 15  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-15 (depends on)
+  it:display:halls-16  Flight display halls 16  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:halls-16 (depends on)
+  it:display:west-01  Flight display west pier 1  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-01 (depends on)
+  it:display:west-02  Flight display west pier 2  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-02 (depends on)
+  it:display:west-03  Flight display west pier 3  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-03 (depends on)
+  it:display:west-04  Flight display west pier 4  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-04 (depends on)
+  it:display:west-05  Flight display west pier 5  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-05 (depends on)
+  it:display:west-06  Flight display west pier 6  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-06 (depends on)
+  it:display:west-07  Flight display west pier 7  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-07 (depends on)
+  it:display:west-08  Flight display west pier 8  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-08 (depends on)
+  it:display:west-09  Flight display west pier 9  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-09 (depends on)
+  it:display:west-10  Flight display west pier 10  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-10 (depends on)
+  it:display:west-11  Flight display west pier 11  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-11 (depends on)
+  it:display:west-12  Flight display west pier 12  P2
+    it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on) → it:application:fids-display (depends on) → it:display:west-12 (depends on)
+1 uncertain entry was left out. See: aco pending

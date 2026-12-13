@@ -1,0 +1,45 @@
+{
+  "name": {
+    "en": "The safety interlock of a boarding bridge reports a fault",
+    "zh-CN": "登机桥安全联锁报告故障"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 60,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "mec:controller:boarding-bridges",
+    "mec:boarding-bridge:e01",
+    "mec:boarding-bridge:e02",
+    "mec:boarding-bridge:e03",
+    "mec:boarding-bridge:e04",
+    "mec:boarding-bridge:e05",
+    "mec:boarding-bridge:e06",
+    "mec:boarding-bridge:w01",
+    "mec:boarding-bridge:w02",
+    "mec:boarding-bridge:w03",
+    "mec:boarding-bridge:w04",
+    "mec:boarding-bridge:w05",
+    "mec:boarding-bridge:w06"
+  ],
+  "faults": [
+    {
+      "fault": "interlock-fault",
+      "target": "mec:boarding-bridge:e01",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:boarding-bridge:e01",
+    "kind": "failed",
+    "trigger": null
+  }
+}

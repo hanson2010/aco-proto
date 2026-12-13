@@ -1,0 +1,39 @@
+{
+  "load": {
+    "normal_from": 5,
+    "peak_from": 12
+  },
+  "old_after_minutes": 15,
+  "needs": [
+    {"flight": "departure", "needs": "gate", "from_minute": -45, "until_minute": 0},
+    {"flight": "arrival", "needs": "gate", "from_minute": 0, "until_minute": 30},
+    {"flight": "arrival", "needs": "belt", "from_minute": 10, "until_minute": 45},
+    {"flight": "arrival", "needs": "apt:service:baggage-delivery", "from_minute": 10, "until_minute": 45, "unless": "belt"},
+    {"flight": "departure", "needs": "apt:service:baggage-sorting", "from_minute": -120, "until_minute": -20},
+    {"flight": "departure", "needs": "apt:service:flight-displays-east", "from_minute": -120, "until_minute": 0, "area": "apt:area:east-pier"},
+    {"flight": "departure", "needs": "apt:service:flight-displays-west", "from_minute": -120, "until_minute": 0, "area": "apt:area:west-pier"},
+    {"flight": "departure", "needs": "apt:service:flight-displays-halls", "from_minute": -120, "until_minute": -30},
+    {"flight": "arrival", "needs": "apt:service:flight-displays-halls", "from_minute": -30, "until_minute": 45},
+    {"flight": "departure", "needs": "apt:service:announcements", "from_minute": -120, "until_minute": 0},
+    {"flight": "departure", "needs": "apt:service:passenger-movement", "from_minute": -120, "until_minute": -30},
+    {"flight": "arrival", "needs": "apt:service:passenger-movement", "from_minute": 0, "until_minute": 45},
+    {"flight": "departure", "needs": "apt:service:runway-operation", "from_minute": -5, "until_minute": 5},
+    {"flight": "arrival", "needs": "apt:service:runway-operation", "from_minute": -5, "until_minute": 5}
+  ],
+  "stays": [
+    {"flight": "departure", "area": "apt:area:departures-hall", "enters": [-150, -70], "leaves": [-130, -50]},
+    {"flight": "departure", "area": "pier", "enters": [-130, -50], "leaves": [-35, -10]},
+    {"flight": "arrival", "area": "pier", "enters": [5, 15], "leaves": [15, 30]},
+    {"flight": "arrival", "area": "apt:area:baggage-reclaim", "enters": [15, 30], "leaves": [25, 50]},
+    {"flight": "arrival", "area": "apt:area:arrivals-hall", "enters": [25, 50], "leaves": [35, 70]}
+  ],
+  "simulated": {
+    "flights_per_hour": {
+      "low": 2,
+      "normal": 8,
+      "peak": 16
+    },
+    "delayed_share": 0.1,
+    "arrive_through": "it:message-service:airport"
+  }
+}

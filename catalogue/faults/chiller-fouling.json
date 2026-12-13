@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "Deposits in a chiller: it needs more and more energy for the same cooling",
+    "zh-CN": "冷水机组结垢：制冷量相同而耗电不断增加"
+  },
+  "target": {
+    "metrics": {
+      "energy_share": {
+        "rise": {
+          "per_s": 2.2e-07,
+          "clears_s": 60
+        }
+      }
+    }
+  }
+}

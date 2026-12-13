@@ -1,0 +1,9 @@
+{
+  "domain": "APT",
+  "name": {
+    "en": "Airport service",
+    "zh-CN": "机场服务"
+  },
+  "airport_service": true,
+  "fields": {}
+}

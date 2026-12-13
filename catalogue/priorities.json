@@ -1,0 +1,6 @@
+{
+  "first_message_s": 60,
+  "take_minutes": {"P0": 5, "P1": 15, "P2": 60},
+  "again_minutes": 30,
+  "unstable": {"crossings": 10, "minutes": 10}
+}

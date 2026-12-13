@@ -1,0 +1,16 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Flight information display",
+    "zh-CN": "航班信息显示屏"
+  },
+  "fields": {
+    "size_inch": {
+      "kind": "number",
+      "name": {
+        "en": "size (inch)",
+        "zh-CN": "尺寸（英寸）"
+      }
+    }
+  }
+}

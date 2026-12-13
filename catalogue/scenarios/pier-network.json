@@ -1,0 +1,184 @@
+{
+  "name": {
+    "en": "A network switch in the east pier fails",
+    "zh-CN": "东指廊网络交换机故障"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 25,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls",
+    "it:switch:access-east-1",
+    "it:switch:access-east-2",
+    "it:switch:access-east-3",
+    "it:switch:access-east-4",
+    "it:display:east-01",
+    "it:display:east-02",
+    "it:display:east-03",
+    "it:display:east-04",
+    "it:display:east-05",
+    "it:display:east-06",
+    "it:display:east-07",
+    "it:display:east-08",
+    "it:display:east-09",
+    "it:display:east-10",
+    "it:display:east-11",
+    "it:display:east-12",
+    "it:access-point:east-01",
+    "it:access-point:east-02",
+    "it:access-point:east-03",
+    "it:access-point:east-04",
+    "it:access-point:east-05",
+    "it:access-point:east-06",
+    "it:access-point:east-07",
+    "it:access-point:east-08"
+  ],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "faults": [
+    {
+      "fault": "switch-failed",
+      "target": "it:switch:dist-east",
+      "at_minute": 10
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:switch:dist-east",
+    "kind": "silent",
+    "trigger": null,
+    "not_allowed": [
+      {
+        "resource": "it:switch:access-east-1",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:switch:access-east-2",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:switch:access-east-3",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:switch:access-east-4",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-01",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-02",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-03",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-04",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-05",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-06",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-07",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-08",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-09",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-10",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-11",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:display:east-12",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:access-point:east-01",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:access-point:east-02",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:access-point:east-03",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:access-point:east-04",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:access-point:east-05",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:access-point:east-06",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:access-point:east-07",
+        "state": "abnormal"
+      },
+      {
+        "resource": "it:access-point:east-08",
+        "state": "abnormal"
+      }
+    ]
+  }
+}

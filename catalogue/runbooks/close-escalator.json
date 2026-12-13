@@ -1,0 +1,31 @@
+{
+  "name": {
+    "en": "Close the escalator and replace the drive chain",
+    "zh-CN": "关闭扶梯并更换驱动链"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "escalator"
+    ],
+    "kinds": [
+      "declining"
+    ]
+  },
+  "targets": "cause",
+  "quiet_time": 180,
+  "steps": [
+    {
+      "en": "Close {target} at a quiet time",
+      "zh-CN": "在客流低谷时关闭{target}"
+    },
+    {
+      "en": "Guide passengers to another escalator or a lift",
+      "zh-CN": "引导旅客使用其他扶梯或电梯"
+    },
+    {
+      "en": "Check the drive chain and replace it if it is worn",
+      "zh-CN": "检查驱动链，磨损时更换"
+    }
+  ]
+}

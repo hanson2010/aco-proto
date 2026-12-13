@@ -1,0 +1,49 @@
+{
+  "connections_used": {
+    "name": {
+      "en": "connections in use",
+      "zh-CN": "已用连接数"
+    },
+    "unit": "count",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 10,
+    "limit": {
+      "field": "max_connections",
+      "share": 0.9
+    }
+  },
+  "refused_connections": {
+    "name": {
+      "en": "refused connections",
+      "zh-CN": "被拒绝的连接"
+    },
+    "unit": "1/min",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 3,
+    "limit": 5
+  },
+  "query_time": {
+    "name": {
+      "en": "query time",
+      "zh-CN": "查询时间"
+    },
+    "unit": "ms",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 10,
+    "limit": 200
+  },
+  "queries": {
+    "name": {
+      "en": "queries",
+      "zh-CN": "查询量"
+    },
+    "unit": "1/s",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 20,
+    "shows": "demand"
+  }
+}

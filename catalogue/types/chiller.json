@@ -1,0 +1,59 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Chiller",
+    "zh-CN": "冷水机组"
+  },
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    },
+    "rated_kw": {
+      "kind": "number",
+      "name": {
+        "en": "rated power (kW)",
+        "zh-CN": "额定功率（kW）"
+      }
+    },
+    "cooling_kw": {
+      "kind": "number",
+      "name": {
+        "en": "cooling capacity (kW)",
+        "zh-CN": "制冷量（kW）"
+      },
+      "required": true
+    },
+    "lowest_water_temp_c": {
+      "kind": "number",
+      "name": {
+        "en": "lowest water temperature (°C)",
+        "zh-CN": "最低出水温度（°C）"
+      }
+    },
+    "highest_water_temp_c": {
+      "kind": "number",
+      "name": {
+        "en": "highest water temperature (°C)",
+        "zh-CN": "最高出水温度（°C）"
+      }
+    },
+    "highest_energy_per_cooling": {
+      "kind": "number",
+      "name": {
+        "en": "highest energy for cooling (W/kW)",
+        "zh-CN": "单位制冷量最高耗电（W/kW）"
+      }
+    }
+  },
+  "ranges": [
+    [
+      "lowest_water_temp_c",
+      "highest_water_temp_c"
+    ]
+  ]
+}

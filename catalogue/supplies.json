@@ -1,0 +1,36 @@
+{
+  "source": {
+    "en": "Assumptions of ACO, not checked by the power team",
+    "zh-CN": "ACO 的假设，未经供电人员核实"
+  },
+  "warn_share": 95,
+  "calm_minutes": 60,
+  "measures": {
+    "mec:circuit:chillers-1": [
+      {
+        "en": "Start chiller 3 on the other circuit, so that each chiller carries less",
+        "zh-CN": "启动另一回路的 3 号冷水机组，减少每台机组的负荷"
+      },
+      {
+        "en": "Set warmer chilled water, if the areas stay comfortable",
+        "zh-CN": "在保证区域舒适的前提下提高冷冻水温度"
+      }
+    ],
+    "mec:circuit:chillers-2": [
+      {
+        "en": "Start chiller 1 or 2 on the other circuit, so that each chiller carries less",
+        "zh-CN": "启动另一回路的 1 号或 2 号冷水机组，减少每台机组的负荷"
+      },
+      {
+        "en": "Set warmer chilled water, if the areas stay comfortable",
+        "zh-CN": "在保证区域舒适的前提下提高冷冻水温度"
+      }
+    ],
+    "other": [
+      {
+        "en": "Reduce the largest loads that can wait",
+        "zh-CN": "减少可以延后的最大负载"
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+1 号冷水机组 (mec:chiller:ch-1) 的故障可能由以下资源引起：
+  apt:room:energy-centre  能源中心  P0
+    mec:chiller:ch-1 → apt:room:energy-centre（位于）
+  mec:circuit:chillers-1  1、2 号冷机供电回路  P1
+    mec:chiller:ch-1 → mec:circuit:chillers-1（供电）
+  mec:controller:cooling  冷站控制器  P1
+    mec:chiller:ch-1 → mec:controller:cooling（控制）
+  mec:cooling-tower:ct-1  1 号冷却塔  P2
+    mec:chiller:ch-1 → mec:cooling-tower:ct-1（依赖于）
+  mec:pump:chw-1  1 号冷冻水泵  P2
+    mec:chiller:ch-1 → mec:pump:chw-1（依赖于）
+  apt:room:substation  变电站  P0
+    mec:chiller:ch-1 → mec:circuit:chillers-1（供电） → apt:room:substation（位于）
+  mec:transformer:tr-1b  1B 变压器  P0
+    mec:chiller:ch-1 → mec:circuit:chillers-1（供电） → mec:transformer:tr-1b（供电）
+  it:application:building-control  楼宇控制系统  P1
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于）
+  apt:room:server-room-a  A 机房  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → apt:room:server-room-a（位于）
+  it:switch:core-b  B 核心交换机  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:switch:core-b（依赖于）
+  mec:power-supply:supply-1  一路市电进线  P0
+    mec:chiller:ch-1 → mec:circuit:chillers-1（供电） → mec:transformer:tr-1b（供电） → mec:power-supply:supply-1（供电）
+  it:vm:app-building-control-1  vm-app-building-control-1  P1
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:vm:app-building-control-1（运行于）
+  apt:room:server-room-b  B 机房  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:switch:core-b（依赖于） → apt:room:server-room-b（位于）
+  apt:terminal:t3  T3 航站楼  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → apt:room:server-room-a（位于） → apt:terminal:t3（位于）
+  it:host:a-03  host-a-03  P1
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:vm:app-building-control-1（运行于） → it:host:a-03（运行于）
+  it:rack:b06  B06 机柜  P1
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:switch:core-b（依赖于） → it:rack:b06（运行于）
+  mec:ups:it-b  B 机房不间断电源  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:switch:core-b（依赖于） → it:rack:b06（运行于） → mec:ups:it-b（供电）
+  it:rack:a02  A02 机柜  P1
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:vm:app-building-control-1（运行于） → it:host:a-03（运行于） → it:rack:a02（运行于）
+  mec:circuit:it-b  B 机房供电回路  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:switch:core-b（依赖于） → it:rack:b06（运行于） → mec:ups:it-b（供电） → mec:circuit:it-b（供电）
+  mec:ups:it-a  A 机房不间断电源  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:vm:app-building-control-1（运行于） → it:host:a-03（运行于） → it:rack:a02（运行于） → mec:ups:it-a（供电）
+  mec:circuit:it-a  A 机房供电回路  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:vm:app-building-control-1（运行于） → it:host:a-03（运行于） → it:rack:a02（运行于） → mec:ups:it-a（供电） → mec:circuit:it-a（供电）
+  mec:transformer:tr-2a  2A 变压器  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:switch:core-b（依赖于） → it:rack:b06（运行于） → mec:ups:it-b（供电） → mec:circuit:it-b（供电） → mec:transformer:tr-2a（供电）
+  mec:power-supply:supply-2  二路市电进线  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:switch:core-b（依赖于） → it:rack:b06（运行于） → mec:ups:it-b（供电） → mec:circuit:it-b（供电） → mec:transformer:tr-2a（供电） → mec:power-supply:supply-2（供电）
+  mec:transformer:tr-1a  1A 变压器  P0
+    mec:chiller:ch-1 → mec:controller:cooling（控制） → it:application:building-control（依赖于） → it:vm:app-building-control-1（运行于） → it:host:a-03（运行于） → it:rack:a02（运行于） → mec:ups:it-a（供电） → mec:circuit:it-a（供电） → mec:transformer:tr-1a（供电）
+有 1 个不确定条目未使用。查看命令：aco pending

@@ -1,0 +1,9 @@
+{
+  "domain": "APT",
+  "name": {
+    "en": "Terminal",
+    "zh-CN": "航站楼"
+  },
+  "location": true,
+  "fields": {}
+}

@@ -1,0 +1,423 @@
+{
+  "database": {
+    "own_ms": 15,
+    "metrics": {
+      "connections_used": {
+        "usual": {
+          "field": "max_connections",
+          "share": 0.35
+        },
+        "daily": 0.2,
+        "noise": 0.05
+      },
+      "refused_connections": {
+        "usual": 0,
+        "daily": 0,
+        "noise": 0
+      },
+      "query_time": {
+        "usual": 12,
+        "daily": 0.0,
+        "noise": 0.05
+      },
+      "queries": {
+        "usual": 400,
+        "daily": 0.3,
+        "noise": 0.05
+      }
+    }
+  },
+  "application": {
+    "own_ms": 60,
+    "metrics": {
+      "response_time": {
+        "usual": 110,
+        "daily": 0.0,
+        "noise": 0.05
+      },
+      "error_share": {
+        "usual": 0.2,
+        "daily": 0,
+        "noise": 0.3,
+        "highest": 100
+      },
+      "cpu_share": {
+        "usual": 35,
+        "daily": 0.2,
+        "noise": 0.05,
+        "highest": 100
+      },
+      "requests": {
+        "usual": 120,
+        "daily": 0.3,
+        "noise": 0.05
+      }
+    }
+  },
+  "gateway": {
+    "own_ms": 20,
+    "metrics": {
+      "response_time": {
+        "usual": 140,
+        "daily": 0.0,
+        "noise": 0.05
+      },
+      "error_share": {
+        "usual": 0.2,
+        "daily": 0,
+        "noise": 0.3,
+        "highest": 100
+      },
+      "waiting_requests": {
+        "usual": 4,
+        "daily": 0.2,
+        "noise": 0.2
+      },
+      "completed_requests": {
+        "usual": 300,
+        "daily": 0.3,
+        "noise": 0.03
+      },
+      "requests": {
+        "usual": 300,
+        "daily": 0.3,
+        "noise": 0.03
+      }
+    }
+  },
+  "message-service": {
+    "own_ms": 10,
+    "metrics": {
+      "data_age": {
+        "usual": 4,
+        "daily": 0,
+        "noise": 0.2,
+        "needs_updates": true
+      },
+      "messages": {
+        "usual": 600,
+        "daily": 0.3,
+        "noise": 0.05,
+        "needs_updates": true
+      },
+      "waiting_updates": {
+        "usual": 8,
+        "daily": 0.2,
+        "noise": 0.2,
+        "needs_updates": true
+      }
+    }
+  },
+  "host": {
+    "metrics": {
+      "cpu_share": {
+        "usual": 40,
+        "daily": 0.2,
+        "noise": 0.05,
+        "highest": 100
+      },
+      "memory_share": {
+        "usual": 62,
+        "daily": 0,
+        "noise": 0.01,
+        "highest": 100
+      }
+    }
+  },
+  "switch": {
+    "metrics": {
+      "port_errors": {
+        "usual": 0.5,
+        "daily": 0,
+        "noise": 0.5
+      },
+      "traffic": {
+        "usual": 800,
+        "daily": 0.3,
+        "noise": 0.05
+      }
+    }
+  },
+  "display": {
+    "metrics": {
+      "data_age": {
+        "usual": 6,
+        "daily": 0,
+        "noise": 0.2,
+        "needs_updates": true
+      }
+    }
+  },
+  "access-point": {
+    "metrics": {
+      "connected_devices": {
+        "usual": 25,
+        "daily": 0.3,
+        "noise": 0.1
+      }
+    }
+  },
+  "conveyor": {
+    "own_ms": 0,
+    "metrics": {
+      "load": {
+        "usual": 12,
+        "daily": 0.9,
+        "noise": 0.1,
+        "standby": 0,
+        "follows_baggage": true
+      },
+      "speed": {
+        "usual": 2,
+        "daily": 0,
+        "noise": 0.005,
+        "day_to_day": 0.004,
+        "standby": 0
+      },
+      "motor_current": {
+        "usual": 9,
+        "daily": 0,
+        "noise": 0.02,
+        "day_to_day": 0.01,
+        "follows": {
+          "metric": "load",
+          "per_unit": 0.0125
+        },
+        "standby": 0
+      },
+      "vibration": {
+        "usual": 2,
+        "daily": 0,
+        "noise": 0.06,
+        "day_to_day": 0.01,
+        "follows": {
+          "metric": "load",
+          "per_unit": 0.00625
+        },
+        "standby": 0
+      },
+      "temperature": {
+        "usual": 48,
+        "daily": 0,
+        "noise": 0.01,
+        "day_to_day": 0.01,
+        "follows": {
+          "metric": "load",
+          "per_unit": 0.005
+        },
+        "standby": 20
+      },
+      "belt_tension": {
+        "usual": 3,
+        "daily": 0,
+        "noise": 0.02,
+        "day_to_day": 0.01,
+        "standby": 3
+      },
+      "barrier_misses": {
+        "usual": 3,
+        "daily": 0,
+        "noise": 0.1,
+        "standby": 0
+      },
+      "barrier_covered": {
+        "usual": 1.5,
+        "daily": 0,
+        "noise": 0.1,
+        "standby": 0
+      },
+      "fault_code": {
+        "usual": 0,
+        "daily": 0,
+        "noise": 0
+      },
+      "waiting_bags": {
+        "usual": 3,
+        "daily": 0.5,
+        "noise": 0.1,
+        "standby": 0
+      }
+    }
+  },
+  "controller": {
+    "own_ms": 0,
+    "metrics": {
+      "answer_time": {
+        "usual": 6,
+        "daily": 0,
+        "noise": 0.1
+      },
+      "water_setting": {
+        "from_plant": true,
+        "history": false
+      },
+      "outside_temperature": {
+        "from_plant": true
+      }
+    }
+  },
+  "sorter": {
+    "own_ms": 0,
+    "metrics": {
+      "sorting_success": {
+        "usual": 99.9,
+        "daily": 0,
+        "noise": 0.0003,
+        "highest": 100
+      }
+    }
+  },
+  "escalator": {
+    "own_ms": 0,
+    "metrics": {
+      "step_speed": {
+        "usual": 0.5,
+        "daily": 0,
+        "noise": 0.002
+      },
+      "handrail_speed": {
+        "usual": 100,
+        "daily": 0,
+        "noise": 0.003
+      },
+      "chain_vibration": {
+        "usual": 1.5,
+        "daily": 0,
+        "noise": 0.05,
+        "day_to_day": 0.01
+      }
+    }
+  },
+  "power-supply": {
+    "own_ms": 0,
+    "metrics": {
+      "voltage_dips": {
+        "usual": 0,
+        "daily": 0,
+        "noise": 0
+      }
+    }
+  },
+  "ups": {
+    "own_ms": 0,
+    "metrics": {
+      "on_battery": {
+        "usual": 0,
+        "daily": 0,
+        "noise": 0
+      },
+      "reserve_left": {
+        "usual": {
+          "field": "reserve_min",
+          "share": 1
+        },
+        "daily": 0,
+        "noise": 0
+      },
+      "battery_temperature": {
+        "usual": 24,
+        "daily": 0,
+        "noise": 0.01
+      }
+    }
+  },
+  "chiller": {
+    "own_ms": 0,
+    "metrics": {
+      "stopped": {
+        "usual": 0,
+        "daily": 0,
+        "noise": 0
+      },
+      "electric_power": {
+        "from_plant": true
+      },
+      "cooling_power": {
+        "from_plant": true
+      },
+      "water_temperature": {
+        "from_plant": true
+      }
+    }
+  },
+  "boarding-bridge": {
+    "own_ms": 0,
+    "metrics": {
+      "interlock_fault": {
+        "usual": 0,
+        "daily": 0,
+        "noise": 0
+      }
+    }
+  },
+  "fire-panel": {
+    "own_ms": 0,
+    "metrics": {
+      "fire_alarm": {
+        "usual": 0,
+        "daily": 0,
+        "noise": 0
+      }
+    }
+  },
+  "light-circuit": {
+    "own_ms": 0,
+    "metrics": {
+      "insulation": {
+        "usual": 10,
+        "daily": 0,
+        "noise": 0.02
+      },
+      "lamps_working": {
+        "usual": 100,
+        "daily": 0,
+        "noise": 0,
+        "highest": 100
+      },
+      "circuit_current": {
+        "usual": 6.6,
+        "daily": 0,
+        "noise": 0.005
+      }
+    }
+  },
+  "people-counter": {
+    "own_ms": 0,
+    "metrics": {
+      "people": {
+        "from_flights": true,
+        "history": false
+      },
+      "queue": {
+        "from_flights": true,
+        "history": false
+      },
+      "waiting_time": {
+        "from_flights": true,
+        "history": false
+      }
+    }
+  },
+  "air-handler": {
+    "own_ms": 0,
+    "metrics": {
+      "fan_power": {
+        "from_plant": true,
+        "history": false
+      },
+      "temperature": {
+        "from_plant": true,
+        "history": false
+      },
+      "humidity": {
+        "from_plant": true,
+        "history": false
+      },
+      "co2": {
+        "from_plant": true,
+        "history": false
+      }
+    }
+  },
+  "circuit": {"own_ms": 0, "metrics": {"load_share": {"from_plant": true, "history": false}}}
+}

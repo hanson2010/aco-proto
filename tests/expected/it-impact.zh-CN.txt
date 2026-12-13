@@ -1,0 +1,106 @@
+如果 航班信息数据库 (it:database:fids-01) 发生故障，可能受影响的有：
+机场服务：
+  apt:service:airport-website  网站航班信息  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → apt:service:airport-website（服务于）
+  apt:service:announcements  旅客广播  P1
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:announcements（依赖于） → apt:service:announcements（服务于）
+  apt:service:flight-displays-east  东指廊航班显示  P0
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-01（依赖于） → apt:service:flight-displays-east（服务于）
+  apt:service:flight-displays-halls  大厅航班显示  P0
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-01（依赖于） → apt:service:flight-displays-halls（服务于）
+  apt:service:flight-displays-west  西指廊航班显示  P0
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-01（依赖于） → apt:service:flight-displays-west（服务于）
+资源：
+  it:application:fids-core  航班信息核心服务  P0
+    it:database:fids-01 → it:application:fids-core（依赖于）
+  it:application:fids-layout  显示版式服务  P1
+    it:database:fids-01 → it:application:fids-layout（依赖于）
+  it:application:fids-search  航班查询服务  P1
+    it:database:fids-01 → it:application:fids-search（依赖于）
+  it:gateway:flight-info  航班信息网关  P0
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于）
+  it:application:fids-display  航显控制服务  P0
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于）
+  it:application:announcements  广播服务  P1
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:announcements（依赖于）
+  it:display:east-01  东指廊 1 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-01（依赖于）
+  it:display:east-02  东指廊 2 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-02（依赖于）
+  it:display:east-03  东指廊 3 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-03（依赖于）
+  it:display:east-04  东指廊 4 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-04（依赖于）
+  it:display:east-05  东指廊 5 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-05（依赖于）
+  it:display:east-06  东指廊 6 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-06（依赖于）
+  it:display:east-07  东指廊 7 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-07（依赖于）
+  it:display:east-08  东指廊 8 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-08（依赖于）
+  it:display:east-09  东指廊 9 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-09（依赖于）
+  it:display:east-10  东指廊 10 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-10（依赖于）
+  it:display:east-11  东指廊 11 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-11（依赖于）
+  it:display:east-12  东指廊 12 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:east-12（依赖于）
+  it:display:halls-01  大厅 1 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-01（依赖于）
+  it:display:halls-02  大厅 2 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-02（依赖于）
+  it:display:halls-03  大厅 3 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-03（依赖于）
+  it:display:halls-04  大厅 4 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-04（依赖于）
+  it:display:halls-05  大厅 5 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-05（依赖于）
+  it:display:halls-06  大厅 6 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-06（依赖于）
+  it:display:halls-07  大厅 7 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-07（依赖于）
+  it:display:halls-08  大厅 8 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-08（依赖于）
+  it:display:halls-09  大厅 9 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-09（依赖于）
+  it:display:halls-10  大厅 10 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-10（依赖于）
+  it:display:halls-11  大厅 11 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-11（依赖于）
+  it:display:halls-12  大厅 12 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-12（依赖于）
+  it:display:halls-13  大厅 13 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-13（依赖于）
+  it:display:halls-14  大厅 14 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-14（依赖于）
+  it:display:halls-15  大厅 15 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-15（依赖于）
+  it:display:halls-16  大厅 16 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:halls-16（依赖于）
+  it:display:west-01  西指廊 1 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-01（依赖于）
+  it:display:west-02  西指廊 2 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-02（依赖于）
+  it:display:west-03  西指廊 3 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-03（依赖于）
+  it:display:west-04  西指廊 4 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-04（依赖于）
+  it:display:west-05  西指廊 5 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-05（依赖于）
+  it:display:west-06  西指廊 6 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-06（依赖于）
+  it:display:west-07  西指廊 7 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-07（依赖于）
+  it:display:west-08  西指廊 8 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-08（依赖于）
+  it:display:west-09  西指廊 9 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-09（依赖于）
+  it:display:west-10  西指廊 10 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-10（依赖于）
+  it:display:west-11  西指廊 11 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-11（依赖于）
+  it:display:west-12  西指廊 12 号航显屏  P2
+    it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于） → it:application:fids-display（依赖于） → it:display:west-12（依赖于）
+有 1 个不确定条目未使用。查看命令：aco pending

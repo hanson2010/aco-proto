@@ -1,0 +1,42 @@
+{
+  "name": {
+    "en": "Flight updates are no longer passed on",
+    "zh-CN": "航班更新不再转发"
+  },
+  "ended_by": [
+    "restart"
+  ],
+  "target": {
+    "metrics": {
+      "data_age": {
+        "rise": {
+          "per_s": 1,
+          "clears_s": 60
+        }
+      },
+      "waiting_updates": {
+        "rise": {
+          "per_s": 10,
+          "clears_s": 60
+        }
+      }
+    }
+  },
+  "spread": [
+    {
+      "steps": 4,
+      "types": [
+        "display"
+      ],
+      "delay_s": 0,
+      "metrics": {
+        "data_age": {
+          "rise": {
+            "per_s": 1,
+            "clears_s": 60
+          }
+        }
+      }
+    }
+  ]
+}

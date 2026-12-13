@@ -1,0 +1,82 @@
+{
+  "name": {
+    "en": "Database connections are never released",
+    "zh-CN": "数据库连接不释放"
+  },
+  "ended_by": [
+    "restore_setting"
+  ],
+  "target": {
+    "metrics": {
+      "connections_used": {
+        "to": {
+          "field": "max_connections",
+          "share": 1
+        }
+      },
+      "refused_connections": {
+        "add": 60
+      }
+    },
+    "own_ms": 900,
+    "logs": [
+      {
+        "every_s": 10,
+        "level": "error",
+        "text": "connection refused: all connections are in use"
+      }
+    ]
+  },
+  "spread": [
+    {
+      "steps": 1,
+      "types": [
+        "application"
+      ],
+      "delay_s": 20,
+      "metrics": {
+        "response_time": {
+          "factor": 8
+        },
+        "error_share": {
+          "add": 18
+        }
+      },
+      "logs": [
+        {
+          "every_s": 15,
+          "level": "error",
+          "text": "timeout while waiting for a database connection"
+        }
+      ]
+    },
+    {
+      "steps": 2,
+      "types": [
+        "gateway"
+      ],
+      "delay_s": 40,
+      "metrics": {
+        "response_time": {
+          "factor": 9
+        },
+        "error_share": {
+          "add": 25
+        },
+        "waiting_requests": {
+          "add": 180
+        },
+        "completed_requests": {
+          "factor": 0.4
+        }
+      },
+      "logs": [
+        {
+          "every_s": 15,
+          "level": "error",
+          "text": "upstream request timed out"
+        }
+      ]
+    }
+  ]
+}

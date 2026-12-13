@@ -1,0 +1,18 @@
+{
+  "controller": "mec:controller:power",
+  "collected_by": "it:collection-point:terminal",
+  "protocol": "Modbus TCP",
+  "address": "127.0.0.1:15024",
+  "points": [
+    {"resource": "mec:power-supply:supply-1", "metric": "voltage_dips", "address": "input:1", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1000], "interval_s": 15},
+    {"resource": "mec:power-supply:supply-2", "metric": "voltage_dips", "address": "input:2", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1000], "interval_s": 15},
+    {"resource": "mec:ups:it-a", "metric": "on_battery", "address": "input:3", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:ups:it-a", "metric": "reserve_left", "address": "input:4", "form": "uint16", "unit": "min", "scale": 0.1, "valid": [0, 600], "interval_s": 15},
+    {"resource": "mec:ups:it-a", "metric": "battery_temperature", "address": "input:5", "form": "uint16", "unit": "°C", "scale": 0.1, "valid": [0, 150], "interval_s": 60},
+    {"resource": "mec:ups:it-b", "metric": "on_battery", "address": "input:6", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:ups:it-b", "metric": "reserve_left", "address": "input:7", "form": "uint16", "unit": "min", "scale": 0.1, "valid": [0, 600], "interval_s": 15},
+    {"resource": "mec:ups:it-b", "metric": "battery_temperature", "address": "input:8", "form": "uint16", "unit": "°C", "scale": 0.1, "valid": [0, 150], "interval_s": 60},
+    {"resource": "mec:circuit:chillers-1", "metric": "load_share", "address": "input:9", "form": "uint16", "unit": "%", "scale": 0.1, "valid": [0, 300], "interval_s": 300},
+    {"resource": "mec:circuit:chillers-2", "metric": "load_share", "address": "input:10", "form": "uint16", "unit": "%", "scale": 0.1, "valid": [0, 300], "interval_s": 300}
+  ]
+}

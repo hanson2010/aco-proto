@@ -1,0 +1,37 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Network switch",
+    "zh-CN": "网络交换机"
+  },
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    },
+    "ports": {
+      "kind": "number",
+      "name": {
+        "en": "ports",
+        "zh-CN": "端口数"
+      }
+    },
+    "role": {
+      "kind": "choice",
+      "name": {
+        "en": "role",
+        "zh-CN": "角色"
+      },
+      "required": true,
+      "choices": [
+        "core",
+        "distribution",
+        "access"
+      ]
+    }
+  }
+}

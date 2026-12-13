@@ -1,0 +1,155 @@
+{
+  "load": {
+    "name": {
+      "en": "load",
+      "zh-CN": "负载"
+    },
+    "unit": "bags/min",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 5,
+    "shows": "demand"
+  },
+  "speed": {
+    "name": {
+      "en": "belt speed",
+      "zh-CN": "皮带速度"
+    },
+    "unit": "m/s",
+    "interval_s": 60,
+    "abnormal": "low",
+    "smallest_change": 0.1,
+    "limit": {
+      "field": "rated_speed_mps",
+      "share": 0.8
+    }
+  },
+  "motor_current": {
+    "name": {
+      "en": "motor current",
+      "zh-CN": "电机电流"
+    },
+    "unit": "A",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 0.6,
+    "limit": {
+      "field": "rated_current_a",
+      "share": 1
+    },
+    "wear": {
+      "rise_share": 0.04,
+      "load": "load",
+      "running": {
+        "metric": "speed",
+        "above": 0.1
+      }
+    }
+  },
+  "vibration": {
+    "name": {
+      "en": "vibration",
+      "zh-CN": "振动"
+    },
+    "unit": "mm/s",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0.4,
+    "limit": 4.5,
+    "wear": {
+      "rise_share": 0.1,
+      "load": "load",
+      "running": {
+        "metric": "speed",
+        "above": 0.1
+      }
+    }
+  },
+  "temperature": {
+    "name": {
+      "en": "bearing temperature",
+      "zh-CN": "轴承温度"
+    },
+    "unit": "°C",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 4,
+    "limit": 80,
+    "wear": {
+      "rise_share": 0.08,
+      "load": "load",
+      "running": {
+        "metric": "speed",
+        "above": 0.1
+      }
+    }
+  },
+  "belt_tension": {
+    "name": {
+      "en": "belt tension",
+      "zh-CN": "皮带张力"
+    },
+    "unit": "kN",
+    "interval_s": 300,
+    "abnormal": "low",
+    "smallest_change": 0.25,
+    "limit": 2,
+    "wear": {
+      "rise_share": 0.1,
+      "load": "load",
+      "running": {
+        "metric": "speed",
+        "above": 0.1
+      }
+    }
+  },
+  "barrier_misses": {
+    "name": {
+      "en": "light-barrier misses per 1,000 bags",
+      "zh-CN": "每千件行李光电漏检数"
+    },
+    "unit": "‰",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 2,
+    "limit": 10,
+    "fixed": true
+  },
+  "barrier_covered": {
+    "name": {
+      "en": "longest time a light barrier was covered",
+      "zh-CN": "光电最长遮挡时间"
+    },
+    "unit": "s",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 1,
+    "limit": 6,
+    "fixed": true
+  },
+  "fault_code": {
+    "name": {
+      "en": "fault code",
+      "zh-CN": "故障代码"
+    },
+    "unit": "count",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0.5,
+    "limit": 0,
+    "fixed": true,
+    "shows": "state"
+  },
+  "waiting_bags": {
+    "name": {
+      "en": "waiting bags",
+      "zh-CN": "等待行李数"
+    },
+    "unit": "count",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 3,
+    "limit": 20,
+    "fixed": true
+  }
+}

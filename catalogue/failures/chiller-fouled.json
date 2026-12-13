@@ -1,0 +1,53 @@
+{
+  "name": {
+    "en": "Deposits in the heat exchanger",
+    "zh-CN": "换热器结垢"
+  },
+  "types": [
+    "chiller"
+  ],
+  "part": {
+    "en": "condenser and evaporator tubes",
+    "zh-CN": "冷凝器和蒸发器换热管"
+  },
+  "function": {
+    "en": "Passes the heat from the chilled water to the cooling water",
+    "zh-CN": "将冷冻水的热量传递给冷却水"
+  },
+  "failure": {
+    "en": "Less heat passes through, so the compressor works harder",
+    "zh-CN": "传热变差，压缩机负担加重"
+  },
+  "mechanism": {
+    "en": "Lime and dirt settle in the tubes",
+    "zh-CN": "水垢和污物在管内沉积"
+  },
+  "signs": [
+    {
+      "metric": "energy_per_cooling",
+      "shows": "slowly",
+      "required": true
+    }
+  ],
+  "unlike": [],
+  "checks": {
+    "energy_per_cooling": {
+      "en": "Compare electric and cooling power at the chiller",
+      "zh-CN": "在冷水机组上比对电功率和制冷功率"
+    }
+  },
+  "steps": [
+    {
+      "en": "Measure the temperature difference between refrigerant and water in the condenser",
+      "zh-CN": "测量冷凝器制冷剂与水的温差"
+    },
+    {
+      "en": "Clean the tubes at a time with little cooling demand",
+      "zh-CN": "在制冷需求较低时清洗换热管"
+    }
+  ],
+  "source": {
+    "en": "Assumption of ACO, not yet checked by maintenance staff",
+    "zh-CN": "ACO 的假设，尚未经维修人员核实"
+  }
+}

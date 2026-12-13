@@ -1,0 +1,13 @@
+{
+  "name": {
+    "en": "The safety interlock of a boarding bridge reports a fault",
+    "zh-CN": "登机桥安全联锁报告故障"
+  },
+  "target": {
+    "metrics": {
+      "interlock_fault": {
+        "to": 1
+      }
+    }
+  }
+}

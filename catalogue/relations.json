@@ -1,0 +1,72 @@
+{
+  "RUNS_ON": {
+    "affected": "source",
+    "name": {
+      "en": "runs on",
+      "zh-CN": "运行于"
+    }
+  },
+  "DEPENDS_ON": {
+    "affected": "source",
+    "name": {
+      "en": "depends on",
+      "zh-CN": "依赖于"
+    }
+  },
+  "LOCATED_IN": {
+    "affected": "source",
+    "name": {
+      "en": "located in",
+      "zh-CN": "位于"
+    }
+  },
+  "POWERS": {
+    "affected": "target",
+    "name": {
+      "en": "powers",
+      "zh-CN": "供电"
+    }
+  },
+  "CONTROLS": {
+    "affected": "target",
+    "name": {
+      "en": "controls",
+      "zh-CN": "控制"
+    }
+  },
+  "SERVES": {
+    "affected": "target",
+    "name": {
+      "en": "serves",
+      "zh-CN": "服务于"
+    }
+  },
+  "LINKS_TO": {
+    "affected": "none",
+    "name": {
+      "en": "links to",
+      "zh-CN": "联动"
+    }
+  },
+  "STANDBY_FOR": {
+    "affected": "none",
+    "name": {
+      "en": "is the standby for",
+      "zh-CN": "备用于"
+    }
+  },
+  "FEEDS": {
+    "affected": "target",
+    "name": {
+      "en": "feeds",
+      "zh-CN": "输送至"
+    }
+  },
+  "PART_OF": {
+    "affected": "none",
+    "name": {
+      "en": "is part of",
+      "zh-CN": "属于"
+    }
+  }
+}

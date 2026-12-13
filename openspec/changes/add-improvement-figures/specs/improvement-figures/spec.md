@@ -1,0 +1,55 @@
+# Spec Delta
+
+## Purpose
+
+Shows with comparable figures whether operations improve, and makes clear that figures from
+simulated faults do not prove results at a real airport.
+
+## ADDED Requirements
+
+### Requirement: Operating figures
+The system SHALL show for a chosen period the mean times to detect and recover, alerts per
+incident, the share of incidents with the correct cause among the first three, action success
+and undo rates, and the number of repeated faults.
+
+#### Scenario: Figures can be traced
+- **WHEN** the user opens the mean time to recover
+- **THEN** the incidents it was calculated from are listed
+
+#### Scenario: Too few incidents
+- **WHEN** a period contains no incident
+- **THEN** the figures are shown as not available instead of zero
+
+### Requirement: Prototype goals
+The system SHALL show the figures against these goals: detection within 2 minutes, the correct
+cause among the first three in at least 80% of incidents, and less time to recover than without ACO.
+
+#### Scenario: Goal missed
+- **WHEN** detection takes 3 minutes on average
+- **THEN** the goal is shown as missed
+
+### Requirement: Comparison of two runs
+The system SHALL compare two runs of the same scenario and seed that use different settings.
+
+#### Scenario: Fixed limits against normal ranges
+- **WHEN** the configuration fault is run once with fixed limits and once with normal ranges
+- **THEN** the detection time, number of alerts and incidents, and first-ranked cause of both runs are shown side by side
+
+#### Scenario: Different faults
+- **WHEN** the user selects runs of two different scenarios
+- **THEN** the comparison is refused with the reason
+
+### Requirement: Repeated faults
+The system SHALL count an incident as a repeat when it has the same confirmed cause and failure
+mode as an earlier one, and show whether a preventive record was in effect.
+
+#### Scenario: Repeat despite prevention
+- **WHEN** a fault returns after its change rule was accepted
+- **THEN** the incident is shown as a repeat and the rule is marked for review
+
+### Requirement: Simulated results marked
+The system SHALL mark every figure and comparison as based on simulated data.
+
+#### Scenario: Exported figures
+- **WHEN** the figures are exported
+- **THEN** the export contains this statement

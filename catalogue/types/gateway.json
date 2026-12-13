@@ -1,0 +1,16 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Interface gateway",
+    "zh-CN": "接口网关"
+  },
+  "fields": {
+    "response_limit_ms": {
+      "kind": "number",
+      "name": {
+        "en": "response time limit (ms)",
+        "zh-CN": "响应时间上限（ms）"
+      }
+    }
+  }
+}

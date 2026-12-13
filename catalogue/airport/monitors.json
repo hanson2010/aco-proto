@@ -1,0 +1,8 @@
+{
+  "resources": [
+    {"id": "mec:controller:power", "name": {"en": "Power monitor", "zh-CN": "电力监测装置"}, "criticality": "P1", "location": "apt:room:substation", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "in_service", "fields": {"protocol": "Modbus TCP"}},
+    {"id": "mec:controller:airfield-lighting", "name": {"en": "Airfield lighting monitor", "zh-CN": "助航灯光监测装置"}, "criticality": "P1", "location": "apt:room:lighting-station", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"protocol": "Modbus TCP"}},
+    {"id": "mec:controller:boarding-bridges", "name": {"en": "Boarding bridge monitor", "zh-CN": "登机桥监测装置"}, "criticality": "P1", "location": "apt:room:network-room-hall", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service", "fields": {"protocol": "Modbus TCP"}},
+    {"id": "mec:controller:fire-alarm", "name": {"en": "Fire alarm monitor", "zh-CN": "火灾报警监测装置"}, "criticality": "P1", "location": "apt:room:network-room-hall", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service", "fields": {"protocol": "BACnet/IP"}}
+  ]
+}

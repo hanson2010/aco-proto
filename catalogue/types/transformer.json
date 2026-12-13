@@ -1,0 +1,18 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Transformer",
+    "zh-CN": "变压器"
+  },
+  "always_safety_critical": true,
+  "fields": {
+    "rated_kva": {
+      "kind": "number",
+      "name": {
+        "en": "rated power (kVA)",
+        "zh-CN": "额定容量（kVA）"
+      },
+      "required": true
+    }
+  }
+}

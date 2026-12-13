@@ -1,0 +1,20 @@
+{
+  "resources": [
+    {"id": "apt:service:flight-displays-east", "name": {"en": "Flight displays, east pier", "zh-CN": "东指廊航班显示"}, "criticality": "P0"},
+    {"id": "apt:service:flight-displays-west", "name": {"en": "Flight displays, west pier", "zh-CN": "西指廊航班显示"}, "criticality": "P0"},
+    {"id": "apt:service:flight-displays-halls", "name": {"en": "Flight displays, halls", "zh-CN": "大厅航班显示"}, "criticality": "P0"},
+    {"id": "apt:service:airport-website", "name": {"en": "Flight information on the website", "zh-CN": "网站航班信息"}, "criticality": "P2"},
+    {"id": "apt:service:announcements", "name": {"en": "Passenger announcements", "zh-CN": "旅客广播"}, "criticality": "P1"},
+    {"id": "apt:service:gate-planning", "name": {"en": "Gate planning", "zh-CN": "机位分配"}, "criticality": "P1"},
+    {"id": "apt:service:passenger-wifi", "name": {"en": "Passenger wireless network", "zh-CN": "旅客无线网络"}, "criticality": "P3"},
+    {"id": "apt:service:baggage-sorting", "name": {"en": "Baggage sorting", "zh-CN": "行李分拣"}, "criticality": "P0"},
+    {"id": "apt:service:baggage-delivery", "name": {"en": "Baggage delivery to arriving passengers", "zh-CN": "到达行李提取"}, "criticality": "P1"},
+    {"id": "apt:service:boarding-east", "name": {"en": "Boarding, east pier", "zh-CN": "东指廊登机"}, "criticality": "P0"},
+    {"id": "apt:service:boarding-west", "name": {"en": "Boarding, west pier", "zh-CN": "西指廊登机"}, "criticality": "P0"},
+    {"id": "apt:service:comfort-east", "name": {"en": "Temperature and air, east pier", "zh-CN": "东指廊温度与空气"}, "criticality": "P2"},
+    {"id": "apt:service:comfort-west", "name": {"en": "Temperature and air, west pier", "zh-CN": "西指廊温度与空气"}, "criticality": "P2"},
+    {"id": "apt:service:comfort-halls", "name": {"en": "Temperature and air, halls", "zh-CN": "大厅温度与空气"}, "criticality": "P2"},
+    {"id": "apt:service:passenger-movement", "name": {"en": "Moving between floors", "zh-CN": "楼层间通行"}, "criticality": "P2"},
+    {"id": "apt:service:runway-operation", "name": {"en": "Runway operation at night and in fog", "zh-CN": "夜间及低能见度跑道运行"}, "criticality": "P0"}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Equipment controller",
+    "zh-CN": "设备控制器"
+  },
+  "fields": {
+    "protocol": {
+      "kind": "choice",
+      "name": {
+        "en": "protocol",
+        "zh-CN": "协议"
+      },
+      "required": true,
+      "choices": [
+        "Modbus TCP",
+        "BACnet/IP"
+      ]
+    },
+    "controls_cooling": {
+      "kind": "boolean",
+      "name": {
+        "en": "controls the cooling plant",
+        "zh-CN": "控制冷站"
+      }
+    }
+  }
+}

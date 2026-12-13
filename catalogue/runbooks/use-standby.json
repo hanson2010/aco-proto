@@ -1,0 +1,44 @@
+{
+  "name": {
+    "en": "Change to the standby connection",
+    "zh-CN": "切换到备用链路"
+  },
+  "tier": "T2",
+  "when": {
+    "types": [
+      "switch"
+    ],
+    "kinds": [
+      "silent"
+    ]
+  },
+  "targets": "cause",
+  "most_targets": 1,
+  "interrupts": true,
+  "do": "use_standby",
+  "undo": "use_main",
+  "steps": [
+    {
+      "en": "Connect everything behind {target} through {standby}",
+      "zh-CN": "将{target}后方的设备改由{standby}连接"
+    }
+  ],
+  "undo_steps": [
+    {
+      "en": "Connect everything through {target} again",
+      "zh-CN": "恢复由{target}连接"
+    }
+  ],
+  "repair": [
+    {
+      "en": "Check the power and the ports of {target} on site",
+      "zh-CN": "现场检查{target}的供电和端口"
+    },
+    {
+      "en": "Replace {target} if it does not start, then change back to it",
+      "zh-CN": "如无法启动，更换{target}，然后切换回主用"
+    }
+  ],
+  "wait_s": 120,
+  "check_s": 120
+}

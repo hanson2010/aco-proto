@@ -1,0 +1,14 @@
+{
+  "controller": "mec:controller:fire-alarm",
+  "collected_by": "it:collection-point:terminal",
+  "protocol": "BACnet/IP",
+  "address": "127.0.0.1:15028",
+  "points": [
+    {"resource": "mec:fire-panel:halls", "metric": "fire_alarm", "address": "analog-input:1", "unit": "count", "valid": [0, 1], "interval_s": 60},
+    {"resource": "mec:fire-panel:east", "metric": "fire_alarm", "address": "analog-input:2", "unit": "count", "valid": [0, 1], "interval_s": 60},
+    {"resource": "mec:fire-panel:west", "metric": "fire_alarm", "address": "analog-input:3", "unit": "count", "valid": [0, 1], "interval_s": 60},
+    {"resource": "mec:fire-panel:baggage", "metric": "fire_alarm", "address": "analog-input:4", "unit": "count", "valid": [0, 1], "interval_s": 60},
+    {"resource": "mec:fire-panel:server-room-a", "metric": "fire_alarm", "address": "analog-input:5", "unit": "count", "valid": [0, 1], "interval_s": 60},
+    {"resource": "mec:fire-panel:server-room-b", "metric": "fire_alarm", "address": "analog-input:6", "unit": "count", "valid": [0, 1], "interval_s": 60}
+  ]
+}

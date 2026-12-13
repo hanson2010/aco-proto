@@ -1,0 +1,9 @@
+{
+  "format": "chat-completions",
+  "address": null,
+  "model": "",
+  "form": "schema",
+  "outside": true,
+  "seconds": 60,
+  "queries": 5
+}

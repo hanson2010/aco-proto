@@ -1,0 +1,31 @@
+{
+  "resources": [
+    {"id": "mec:light-regulator:ccr-1", "name": {"en": "Regulator 1", "zh-CN": "1 号调光器"}, "criticality": "P0", "location": "apt:room:lighting-station", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"rated_kva": 30}},
+    {"id": "mec:light-circuit:approach-09", "name": {"en": "Approach lights 09", "zh-CN": "09 号进近灯"}, "criticality": "P0", "location": "apt:runway:09-27", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"lamps": 120, "insulation_limit_mohm": 1}},
+    {"id": "mec:light-regulator:ccr-2", "name": {"en": "Regulator 2", "zh-CN": "2 号调光器"}, "criticality": "P0", "location": "apt:room:lighting-station", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"rated_kva": 30}},
+    {"id": "mec:light-circuit:approach-27", "name": {"en": "Approach lights 27", "zh-CN": "27 号进近灯"}, "criticality": "P0", "location": "apt:runway:09-27", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"lamps": 120, "insulation_limit_mohm": 1}},
+    {"id": "mec:light-regulator:ccr-3", "name": {"en": "Regulator 3", "zh-CN": "3 号调光器"}, "criticality": "P0", "location": "apt:room:lighting-station", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"rated_kva": 30}},
+    {"id": "mec:light-circuit:runway-edge", "name": {"en": "Runway edge lights", "zh-CN": "跑道边灯"}, "criticality": "P0", "location": "apt:runway:09-27", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"lamps": 124, "insulation_limit_mohm": 1}},
+    {"id": "mec:light-regulator:ccr-4", "name": {"en": "Regulator 4", "zh-CN": "4 号调光器"}, "criticality": "P0", "location": "apt:room:lighting-station", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"rated_kva": 30}},
+    {"id": "mec:light-circuit:runway-centre", "name": {"en": "Runway centre line lights", "zh-CN": "跑道中线灯"}, "criticality": "P0", "location": "apt:runway:09-27", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"lamps": 240, "insulation_limit_mohm": 1}},
+    {"id": "mec:light-regulator:ccr-5", "name": {"en": "Regulator 5", "zh-CN": "5 号调光器"}, "criticality": "P0", "location": "apt:room:lighting-station", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"rated_kva": 30}},
+    {"id": "mec:light-circuit:taxiway-a", "name": {"en": "Taxiway A centre line lights", "zh-CN": "A 滑行道中线灯"}, "criticality": "P0", "location": "apt:taxiway:a", "team": {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}, "status": "in_service", "fields": {"lamps": 160, "insulation_limit_mohm": 1}}
+  ],
+  "relations": [
+    {"source": "mec:ups:airfield", "type": "POWERS", "target": "mec:light-regulator:ccr-1"},
+    {"source": "mec:light-regulator:ccr-1", "type": "POWERS", "target": "mec:light-circuit:approach-09"},
+    {"source": "mec:light-circuit:approach-09", "type": "SERVES", "target": "apt:service:runway-operation"},
+    {"source": "mec:ups:airfield", "type": "POWERS", "target": "mec:light-regulator:ccr-2"},
+    {"source": "mec:light-regulator:ccr-2", "type": "POWERS", "target": "mec:light-circuit:approach-27"},
+    {"source": "mec:light-circuit:approach-27", "type": "SERVES", "target": "apt:service:runway-operation"},
+    {"source": "mec:ups:airfield", "type": "POWERS", "target": "mec:light-regulator:ccr-3"},
+    {"source": "mec:light-regulator:ccr-3", "type": "POWERS", "target": "mec:light-circuit:runway-edge"},
+    {"source": "mec:light-circuit:runway-edge", "type": "SERVES", "target": "apt:service:runway-operation"},
+    {"source": "mec:ups:airfield", "type": "POWERS", "target": "mec:light-regulator:ccr-4"},
+    {"source": "mec:light-regulator:ccr-4", "type": "POWERS", "target": "mec:light-circuit:runway-centre"},
+    {"source": "mec:light-circuit:runway-centre", "type": "SERVES", "target": "apt:service:runway-operation"},
+    {"source": "mec:ups:airfield", "type": "POWERS", "target": "mec:light-regulator:ccr-5"},
+    {"source": "mec:light-regulator:ccr-5", "type": "POWERS", "target": "mec:light-circuit:taxiway-a"},
+    {"source": "mec:light-circuit:taxiway-a", "type": "SERVES", "target": "apt:service:runway-operation"}
+  ]
+}

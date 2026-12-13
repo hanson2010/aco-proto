@@ -1,0 +1,16 @@
+{
+  "resources": [
+    {"id": "it:people-counter:departures-hall", "name": {"en": "People counter departures hall", "zh-CN": "出发大厅客流计数器"}, "criticality": "P2", "location": "apt:area:departures-hall", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"counts_queue": false}},
+    {"id": "it:people-counter:arrivals-hall", "name": {"en": "People counter arrivals hall", "zh-CN": "到达大厅客流计数器"}, "criticality": "P2", "location": "apt:area:arrivals-hall", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"counts_queue": false}},
+    {"id": "it:people-counter:baggage-reclaim", "name": {"en": "People counter baggage reclaim hall", "zh-CN": "行李提取厅客流计数器"}, "criticality": "P2", "location": "apt:area:baggage-reclaim", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"counts_queue": true}},
+    {"id": "it:people-counter:east-pier", "name": {"en": "People counter east pier", "zh-CN": "东指廊客流计数器"}, "criticality": "P2", "location": "apt:area:east-pier", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"counts_queue": true}},
+    {"id": "it:people-counter:west-pier", "name": {"en": "People counter west pier", "zh-CN": "西指廊客流计数器"}, "criticality": "P2", "location": "apt:area:west-pier", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"counts_queue": true}}
+  ],
+  "relations": [
+    {"source": "it:application:passenger-counting", "type": "DEPENDS_ON", "target": "it:people-counter:departures-hall"},
+    {"source": "it:application:passenger-counting", "type": "DEPENDS_ON", "target": "it:people-counter:arrivals-hall"},
+    {"source": "it:application:passenger-counting", "type": "DEPENDS_ON", "target": "it:people-counter:baggage-reclaim"},
+    {"source": "it:application:passenger-counting", "type": "DEPENDS_ON", "target": "it:people-counter:east-pier"},
+    {"source": "it:application:passenger-counting", "type": "DEPENDS_ON", "target": "it:people-counter:west-pier"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": {
+    "en": "A conveyor stops",
+    "zh-CN": "输送机停机"
+  },
+  "target": {
+    "metrics": {
+      "load": {
+        "to": 0
+      },
+      "speed": {
+        "to": 0
+      },
+      "motor_current": {
+        "to": 0
+      },
+      "vibration": {
+        "to": 0
+      },
+      "fault_code": {
+        "to": 21
+      }
+    }
+  }
+}

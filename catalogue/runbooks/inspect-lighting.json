@@ -1,0 +1,31 @@
+{
+  "name": {
+    "en": "Inspect the lighting circuit",
+    "zh-CN": "检查助航灯光回路"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "light-circuit"
+    ],
+    "kinds": [
+      "declining"
+    ]
+  },
+  "targets": "cause",
+  "quiet_time": 20,
+  "steps": [
+    {
+      "en": "Agree on the time with the tower",
+      "zh-CN": "与塔台协调时间"
+    },
+    {
+      "en": "Measure the insulation of {target} and look for damaged cables and connectors",
+      "zh-CN": "测量{target}的绝缘电阻，检查电缆和接头是否受损"
+    },
+    {
+      "en": "Replace failed lamps",
+      "zh-CN": "更换失效灯具"
+    }
+  ]
+}

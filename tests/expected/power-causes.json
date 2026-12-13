@@ -1,0 +1,607 @@
+{
+  "start": "mec:chiller:ch-1",
+  "services": [],
+  "resources": [
+    {
+      "id": "apt:room:energy-centre",
+      "name": {
+        "en": "Energy centre",
+        "zh-CN": "能源中心"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "LOCATED_IN",
+          "id": "apt:room:energy-centre"
+        }
+      ]
+    },
+    {
+      "id": "mec:circuit:chillers-1",
+      "name": {
+        "en": "Power circuit Chillers 1 and 2",
+        "zh-CN": "1、2 号冷机供电回路"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:chillers-1"
+        }
+      ]
+    },
+    {
+      "id": "mec:controller:cooling",
+      "name": {
+        "en": "Cooling plant controller",
+        "zh-CN": "冷站控制器"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        }
+      ]
+    },
+    {
+      "id": "mec:cooling-tower:ct-1",
+      "name": {
+        "en": "Cooling tower 1",
+        "zh-CN": "1 号冷却塔"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "mec:cooling-tower:ct-1"
+        }
+      ]
+    },
+    {
+      "id": "mec:pump:chw-1",
+      "name": {
+        "en": "Chilled water pump 1",
+        "zh-CN": "1 号冷冻水泵"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "mec:pump:chw-1"
+        }
+      ]
+    },
+    {
+      "id": "apt:room:substation",
+      "name": {
+        "en": "Substation",
+        "zh-CN": "变电站"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:chillers-1"
+        },
+        {
+          "relation": "LOCATED_IN",
+          "id": "apt:room:substation"
+        }
+      ]
+    },
+    {
+      "id": "mec:transformer:tr-1b",
+      "name": {
+        "en": "Transformer 1B",
+        "zh-CN": "1B 变压器"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:chillers-1"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:transformer:tr-1b"
+        }
+      ]
+    },
+    {
+      "id": "it:application:building-control",
+      "name": {
+        "en": "Building control system",
+        "zh-CN": "楼宇控制系统"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        }
+      ]
+    },
+    {
+      "id": "apt:room:server-room-a",
+      "name": {
+        "en": "Server room A",
+        "zh-CN": "A 机房"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "LOCATED_IN",
+          "id": "apt:room:server-room-a"
+        }
+      ]
+    },
+    {
+      "id": "it:switch:core-b",
+      "name": {
+        "en": "Core switch B",
+        "zh-CN": "B 核心交换机"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:switch:core-b"
+        }
+      ]
+    },
+    {
+      "id": "mec:power-supply:supply-1",
+      "name": {
+        "en": "Incoming supply 1",
+        "zh-CN": "一路市电进线"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:chillers-1"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:transformer:tr-1b"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:power-supply:supply-1"
+        }
+      ]
+    },
+    {
+      "id": "it:vm:app-building-control-1",
+      "name": "vm-app-building-control-1",
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:vm:app-building-control-1"
+        }
+      ]
+    },
+    {
+      "id": "apt:room:server-room-b",
+      "name": {
+        "en": "Server room B",
+        "zh-CN": "B 机房"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:switch:core-b"
+        },
+        {
+          "relation": "LOCATED_IN",
+          "id": "apt:room:server-room-b"
+        }
+      ]
+    },
+    {
+      "id": "apt:terminal:t3",
+      "name": {
+        "en": "Terminal T3",
+        "zh-CN": "T3 航站楼"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "LOCATED_IN",
+          "id": "apt:room:server-room-a"
+        },
+        {
+          "relation": "LOCATED_IN",
+          "id": "apt:terminal:t3"
+        }
+      ]
+    },
+    {
+      "id": "it:host:a-03",
+      "name": "host-a-03",
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:vm:app-building-control-1"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:host:a-03"
+        }
+      ]
+    },
+    {
+      "id": "it:rack:b06",
+      "name": {
+        "en": "Rack B06",
+        "zh-CN": "B06 机柜"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:switch:core-b"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:b06"
+        }
+      ]
+    },
+    {
+      "id": "mec:ups:it-b",
+      "name": {
+        "en": "UPS server room B",
+        "zh-CN": "B 机房不间断电源"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:switch:core-b"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:b06"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:ups:it-b"
+        }
+      ]
+    },
+    {
+      "id": "it:rack:a02",
+      "name": {
+        "en": "Rack A02",
+        "zh-CN": "A02 机柜"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:vm:app-building-control-1"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:host:a-03"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:a02"
+        }
+      ]
+    },
+    {
+      "id": "mec:circuit:it-b",
+      "name": {
+        "en": "Power circuit Server room B",
+        "zh-CN": "B 机房供电回路"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:switch:core-b"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:b06"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:ups:it-b"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:it-b"
+        }
+      ]
+    },
+    {
+      "id": "mec:ups:it-a",
+      "name": {
+        "en": "UPS server room A",
+        "zh-CN": "A 机房不间断电源"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:vm:app-building-control-1"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:host:a-03"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:a02"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:ups:it-a"
+        }
+      ]
+    },
+    {
+      "id": "mec:circuit:it-a",
+      "name": {
+        "en": "Power circuit Server room A",
+        "zh-CN": "A 机房供电回路"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:vm:app-building-control-1"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:host:a-03"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:a02"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:ups:it-a"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:it-a"
+        }
+      ]
+    },
+    {
+      "id": "mec:transformer:tr-2a",
+      "name": {
+        "en": "Transformer 2A",
+        "zh-CN": "2A 变压器"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:switch:core-b"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:b06"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:ups:it-b"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:it-b"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:transformer:tr-2a"
+        }
+      ]
+    },
+    {
+      "id": "mec:power-supply:supply-2",
+      "name": {
+        "en": "Incoming supply 2",
+        "zh-CN": "二路市电进线"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:switch:core-b"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:b06"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:ups:it-b"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:it-b"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:transformer:tr-2a"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:power-supply:supply-2"
+        }
+      ]
+    },
+    {
+      "id": "mec:transformer:tr-1a",
+      "name": {
+        "en": "Transformer 1A",
+        "zh-CN": "1A 变压器"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "CONTROLS",
+          "id": "mec:controller:cooling"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:building-control"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:vm:app-building-control-1"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:host:a-03"
+        },
+        {
+          "relation": "RUNS_ON",
+          "id": "it:rack:a02"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:ups:it-a"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:circuit:it-a"
+        },
+        {
+          "relation": "POWERS",
+          "id": "mec:transformer:tr-1a"
+        }
+      ]
+    }
+  ],
+  "left_out": [
+    "mec:generator:gen-1 POWERS mec:circuit:it-a"
+  ]
+}

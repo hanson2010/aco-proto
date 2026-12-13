@@ -1,0 +1,26 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Escalator",
+    "zh-CN": "自动扶梯"
+  },
+  "always_safety_critical": true,
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    },
+    "rated_speed_mps": {
+      "kind": "number",
+      "name": {
+        "en": "rated speed (m/s)",
+        "zh-CN": "额定速度（m/s）"
+      },
+      "required": true
+    }
+  }
+}

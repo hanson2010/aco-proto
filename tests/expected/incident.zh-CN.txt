@@ -1,0 +1,62 @@
+事件 1，P0（处理中）
+  创建于 2026年12月12日 08:10:45 UTC+08:00，最早异常 08:10:00
+  尚无人接手
+  分析所用数据：07:10:00 至 08:15:45
+  很可能的原因：航班信息数据库 (it:database:fids-01)，性能下降，评分 1.0
+  可能的触发因素：08:08:00 对 航班信息数据库 (it:database:fids-01) 的变更：idle_timeout 由 60 秒改为 0（永不超时）
+优先级依据：
+  东指廊航班显示（P0）故障中：P0
+  大厅航班显示（P0）故障中：P0
+  西指廊航班显示（P0）故障中：P0
+  网站航班信息（P2）故障中：P2
+  旅客广播（P1）存在风险：P2
+可能的原因：
+  1. 航班信息数据库 (it:database:fids-01)，性能下降，评分 1.0
+    读数：已用连接数 200，08:10:00
+    读数：被拒绝的连接 60 1/min，08:10:00
+    日志 08:10:00：connection refused: all connections are in use
+    日志 08:10:10：connection refused: all connections are in use
+    日志 08:10:20：connection refused: all connections are in use
+    最慢的请求：1,088.7 ms，08:13:40
+    路径：it:database:fids-01 → it:application:fids-core（依赖于）
+    路径：it:database:fids-01 → it:application:fids-layout（依赖于）
+    路径：it:database:fids-01 → it:application:fids-search（依赖于）
+    路径：it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于）
+    变更 08:08:00：idle_timeout 由 60 秒改为 0（永不超时）
+  2. 航班信息核心服务 (it:application:fids-core)，性能下降，评分 0.44
+    读数：响应时间 909.75 ms，08:10:30
+    读数：错误率 18.25 %，08:10:30
+    日志 08:10:20：timeout while waiting for a database connection
+    日志 08:10:35：timeout while waiting for a database connection
+    日志 08:10:50：timeout while waiting for a database connection
+    路径：it:application:fids-core → it:gateway:flight-info（依赖于）
+  3. 显示版式服务 (it:application:fids-layout)，性能下降，评分 0.44
+    读数：响应时间 882.08 ms，08:10:30
+    读数：错误率 18.18 %，08:10:30
+    日志 08:10:20：timeout while waiting for a database connection
+    日志 08:10:35：timeout while waiting for a database connection
+    日志 08:10:50：timeout while waiting for a database connection
+    路径：it:application:fids-layout → it:gateway:flight-info（依赖于）
+告警（12 个）：
+  08:10:00  航班信息数据库 (it:database:fids-01)：已用连接数 200，正常范围 不超过 92.78，结束于 08:20:45
+  08:10:00  航班信息数据库 (it:database:fids-01)：被拒绝的连接 60 1/min，正常范围 不超过 3 1/min，结束于 08:20:45
+  08:10:30  航班信息核心服务 (it:application:fids-core)：响应时间 865.32 ms，正常范围 不超过 160.27 ms，结束于 08:21:15
+  08:10:30  航班信息核心服务 (it:application:fids-core)：错误率 18.33 %，正常范围 不超过 2.2 %，结束于 08:21:15
+  08:10:30  显示版式服务 (it:application:fids-layout)：响应时间 815.67 ms，正常范围 不超过 161 ms，结束于 08:21:15
+  08:10:30  显示版式服务 (it:application:fids-layout)：错误率 18.24 %，正常范围 不超过 2.21 %，结束于 08:21:15
+  08:10:30  航班查询服务 (it:application:fids-search)：响应时间 840.81 ms，正常范围 不超过 159.5 ms，结束于 08:21:15
+  08:10:30  航班查询服务 (it:application:fids-search)：错误率 18.19 %，正常范围 不超过 2.2 %，结束于 08:21:15
+  08:10:45  航班信息网关 (it:gateway:flight-info)：响应时间 1,208.8 ms，正常范围 不超过 188.82 ms，结束于 08:21:30
+  08:10:45  航班信息网关 (it:gateway:flight-info)：错误率 25.19 %，正常范围 不超过 2.2 %，结束于 08:21:30
+  08:10:45  航班信息网关 (it:gateway:flight-info)：等待中的请求 184.97，正常范围 不超过 14.61，结束于 08:21:30
+  08:10:45  航班信息网关 (it:gateway:flight-info)：完成的请求 144.47 1/s，正常范围 不低于 309.21 1/s，结束于 08:21:30
+本事件涉及的资源：
+  航班信息核心服务 (it:application:fids-core)：异常
+  显示版式服务 (it:application:fids-layout)：异常
+  航班查询服务 (it:application:fids-search)：异常
+  航班信息数据库 (it:database:fids-01)：异常
+  航班信息网关 (it:gateway:flight-info)：异常
+收到告警：12，合并后：12，事件：1，消息：3（3 人），升级通知：2
+处置：
+  08:12:30  处置 1，回滚配置变更：已提出
+未找到相似的历史事件。

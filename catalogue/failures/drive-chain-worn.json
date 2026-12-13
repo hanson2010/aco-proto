@@ -1,0 +1,60 @@
+{
+  "name": {
+    "en": "Worn drive chain",
+    "zh-CN": "驱动链磨损"
+  },
+  "types": [
+    "escalator"
+  ],
+  "part": {
+    "en": "drive chain",
+    "zh-CN": "驱动链"
+  },
+  "function": {
+    "en": "Moves the steps and the handrail at the same speed",
+    "zh-CN": "使梯级和扶手带同步运行"
+  },
+  "failure": {
+    "en": "The chain has become longer and no longer runs evenly",
+    "zh-CN": "链条伸长，运行不平稳"
+  },
+  "mechanism": {
+    "en": "The joints of the chain wear, which is faster with too little lubrication",
+    "zh-CN": "链节磨损，润滑不足时加快"
+  },
+  "signs": [
+    {
+      "metric": "chain_vibration",
+      "shows": "slowly",
+      "required": true
+    },
+    {
+      "metric": "handrail_speed",
+      "shows": "slowly"
+    },
+    {
+      "metric": "step_speed",
+      "shows": "outside"
+    }
+  ],
+  "checks": {
+    "chain_vibration": {
+      "en": "Measure the vibration of the drive chain",
+      "zh-CN": "测量驱动链振动"
+    }
+  },
+  "steps": [
+    {
+      "en": "Close the escalator and secure it against starting before any work",
+      "zh-CN": "作业前关闭扶梯并上锁"
+    },
+    {
+      "en": "Measure the length of the chain and replace it if it is beyond the limit of the manufacturer",
+      "zh-CN": "测量链条长度，超过制造商限值时更换"
+    }
+  ],
+  "source": {
+    "en": "Assumption of ACO, not yet checked by maintenance staff",
+    "zh-CN": "ACO 的假设，尚未经维修人员核实"
+  }
+}

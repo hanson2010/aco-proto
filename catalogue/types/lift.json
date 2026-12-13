@@ -1,0 +1,25 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Lift",
+    "zh-CN": "电梯"
+  },
+  "always_safety_critical": true,
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    },
+    "load_kg": {
+      "kind": "number",
+      "name": {
+        "en": "load (kg)",
+        "zh-CN": "载重（kg）"
+      }
+    }
+  }
+}

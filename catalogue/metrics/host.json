@@ -1,0 +1,24 @@
+{
+  "cpu_share": {
+    "name": {
+      "en": "processor in use",
+      "zh-CN": "处理器使用率"
+    },
+    "unit": "%",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 10,
+    "limit": 90
+  },
+  "memory_share": {
+    "name": {
+      "en": "memory in use",
+      "zh-CN": "内存使用率"
+    },
+    "unit": "%",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 10,
+    "limit": 95
+  }
+}

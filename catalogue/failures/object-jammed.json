@@ -1,0 +1,64 @@
+{
+  "name": {
+    "en": "Jammed object",
+    "zh-CN": "异物卡阻"
+  },
+  "types": [
+    "conveyor"
+  ],
+  "part": {
+    "en": "belt and drive",
+    "zh-CN": "皮带和驱动装置"
+  },
+  "function": {
+    "en": "Moves the baggage without resistance",
+    "zh-CN": "无阻力地输送行李"
+  },
+  "failure": {
+    "en": "The drive works against an object that blocks the belt",
+    "zh-CN": "皮带被异物阻挡，驱动装置阻力增大"
+  },
+  "mechanism": {
+    "en": "A bag or a loose part is caught between the belt and the frame",
+    "zh-CN": "行李或松脱部件卡在皮带与机架之间"
+  },
+  "signs": [
+    {
+      "metric": "motor_current",
+      "shows": "suddenly",
+      "required": true
+    },
+    {
+      "metric": "vibration",
+      "shows": "suddenly"
+    },
+    {
+      "metric": "speed",
+      "shows": "outside"
+    },
+    {
+      "metric": "barrier_covered",
+      "shows": "outside"
+    }
+  ],
+  "checks": {
+    "motor_current": {
+      "en": "Measure the current of the drive motor",
+      "zh-CN": "测量驱动电机电流"
+    }
+  },
+  "steps": [
+    {
+      "en": "Switch the conveyor off and secure it before anybody reaches into it",
+      "zh-CN": "接触输送机前先停机并上锁"
+    },
+    {
+      "en": "Remove the object and check the belt for damage",
+      "zh-CN": "取出异物并检查皮带是否损坏"
+    }
+  ],
+  "source": {
+    "en": "Assumption of ACO, not yet checked by maintenance staff",
+    "zh-CN": "ACO 的假设，尚未经维修人员核实"
+  }
+}

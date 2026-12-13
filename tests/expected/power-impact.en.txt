@@ -1,0 +1,25 @@
+If Power circuit Baggage hall 1 (mec:circuit:baggage-1) fails, this can be affected:
+Airport services:
+  apt:service:baggage-sorting  Baggage sorting  P0
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-004 (powers) → apt:service:baggage-sorting (serves)
+Resources:
+  mec:controller:baggage-1  Baggage controller 1  P0
+    mec:circuit:baggage-1 → mec:controller:baggage-1 (powers)
+  mec:sorter:st-1  Sorter 1  P0
+    mec:circuit:baggage-1 → mec:sorter:st-1 (powers)
+  mec:conveyor:cv-t3-001  Conveyor CV-T3-001  P1
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-001 (powers)
+  mec:conveyor:cv-t3-002  Conveyor CV-T3-002  P1
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-002 (powers)
+  mec:conveyor:cv-t3-003  Conveyor CV-T3-003  P1
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-003 (powers)
+  mec:conveyor:cv-t3-004  Conveyor CV-T3-004  P1
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-004 (powers)
+  mec:sorting-exit:01  Sorting exit 1  P1
+    mec:circuit:baggage-1 → mec:sorter:st-1 (powers) → mec:sorting-exit:01 (depends on)
+  mec:sorting-exit:02  Sorting exit 2  P1
+    mec:circuit:baggage-1 → mec:sorter:st-1 (powers) → mec:sorting-exit:02 (depends on)
+  mec:sorting-exit:03  Sorting exit 3  P1
+    mec:circuit:baggage-1 → mec:sorter:st-1 (powers) → mec:sorting-exit:03 (depends on)
+  mec:sorting-exit:04  Sorting exit 4  P1
+    mec:circuit:baggage-1 → mec:sorter:st-1 (powers) → mec:sorting-exit:04 (depends on)

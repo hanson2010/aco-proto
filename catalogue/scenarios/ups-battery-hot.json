@@ -1,0 +1,51 @@
+{
+  "name": {
+    "en": "The battery of a UPS overheats, then a fire alarm follows in the same room",
+    "zh-CN": "不间断电源电池过热，随后同一机房发生火灾报警"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 300,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "mec:controller:power",
+    "mec:controller:fire-alarm",
+    "mec:power-supply:supply-1",
+    "mec:power-supply:supply-2",
+    "mec:ups:it-a",
+    "mec:ups:it-b",
+    "mec:fire-panel:halls",
+    "mec:fire-panel:east",
+    "mec:fire-panel:west",
+    "mec:fire-panel:baggage",
+    "mec:fire-panel:server-room-a",
+    "mec:fire-panel:server-room-b"
+  ],
+  "faults": [
+    {
+      "fault": "battery-hot",
+      "target": "mec:ups:it-a",
+      "at_minute": 30,
+      "minutes": null
+    },
+    {
+      "fault": "fire-alarm",
+      "target": "mec:fire-panel:server-room-a",
+      "at_minute": 240,
+      "minutes": 30
+    }
+  ],
+  "expected": {
+    "incidents": 2,
+    "cause": "unknown",
+    "kind": "unknown",
+    "trigger": null,
+    "priority": "P0"
+  }
+}

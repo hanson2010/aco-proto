@@ -1,0 +1,9 @@
+{
+  "domain": "APT",
+  "name": {
+    "en": "Technical room",
+    "zh-CN": "设备机房"
+  },
+  "location": true,
+  "fields": {}
+}

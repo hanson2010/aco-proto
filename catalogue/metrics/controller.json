@@ -1,0 +1,37 @@
+{
+  "answer_time": {
+    "name": {
+      "en": "answer time",
+      "zh-CN": "应答时间"
+    },
+    "unit": "ms",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 20,
+    "limit": 200
+  },
+  "water_setting": {
+    "name": {
+      "en": "chilled water setting",
+      "zh-CN": "冷冻水设定温度"
+    },
+    "unit": "°C",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "measure",
+    "only_with": "controls_cooling"
+  },
+  "outside_temperature": {
+    "name": {
+      "en": "outside temperature",
+      "zh-CN": "室外温度"
+    },
+    "unit": "°C",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "measure",
+    "only_with": "controls_cooling"
+  }
+}

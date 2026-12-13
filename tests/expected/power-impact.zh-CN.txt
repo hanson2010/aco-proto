@@ -1,0 +1,25 @@
+如果 行李大厅一段供电回路 (mec:circuit:baggage-1) 发生故障，可能受影响的有：
+机场服务：
+  apt:service:baggage-sorting  行李分拣  P0
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-004（供电） → apt:service:baggage-sorting（服务于）
+资源：
+  mec:controller:baggage-1  行李控制器 1  P0
+    mec:circuit:baggage-1 → mec:controller:baggage-1（供电）
+  mec:sorter:st-1  1 号分拣机  P0
+    mec:circuit:baggage-1 → mec:sorter:st-1（供电）
+  mec:conveyor:cv-t3-001  CV-T3-001 输送机  P1
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-001（供电）
+  mec:conveyor:cv-t3-002  CV-T3-002 输送机  P1
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-002（供电）
+  mec:conveyor:cv-t3-003  CV-T3-003 输送机  P1
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-003（供电）
+  mec:conveyor:cv-t3-004  CV-T3-004 输送机  P1
+    mec:circuit:baggage-1 → mec:conveyor:cv-t3-004（供电）
+  mec:sorting-exit:01  1 号分拣口  P1
+    mec:circuit:baggage-1 → mec:sorter:st-1（供电） → mec:sorting-exit:01（依赖于）
+  mec:sorting-exit:02  2 号分拣口  P1
+    mec:circuit:baggage-1 → mec:sorter:st-1（供电） → mec:sorting-exit:02（依赖于）
+  mec:sorting-exit:03  3 号分拣口  P1
+    mec:circuit:baggage-1 → mec:sorter:st-1（供电） → mec:sorting-exit:03（依赖于）
+  mec:sorting-exit:04  4 号分拣口  P1
+    mec:circuit:baggage-1 → mec:sorter:st-1（供电） → mec:sorting-exit:04（依赖于）

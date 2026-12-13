@@ -1,0 +1,26 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Airfield lighting circuit",
+    "zh-CN": "助航灯光回路"
+  },
+  "always_safety_critical": true,
+  "fields": {
+    "lamps": {
+      "kind": "number",
+      "name": {
+        "en": "lamps",
+        "zh-CN": "灯具数量"
+      },
+      "required": true
+    },
+    "insulation_limit_mohm": {
+      "kind": "number",
+      "name": {
+        "en": "insulation limit (MΩ)",
+        "zh-CN": "绝缘下限（MΩ）"
+      },
+      "required": true
+    }
+  }
+}

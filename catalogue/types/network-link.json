@@ -1,0 +1,16 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Network connection",
+    "zh-CN": "网络链路"
+  },
+  "fields": {
+    "capacity_gbps": {
+      "kind": "number",
+      "name": {
+        "en": "capacity (Gbit/s)",
+        "zh-CN": "带宽（Gbit/s）"
+      }
+    }
+  }
+}

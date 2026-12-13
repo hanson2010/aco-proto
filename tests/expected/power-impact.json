@@ -1,0 +1,182 @@
+{
+  "start": "mec:circuit:baggage-1",
+  "services": [
+    {
+      "id": "apt:service:baggage-sorting",
+      "name": {
+        "en": "Baggage sorting",
+        "zh-CN": "行李分拣"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:conveyor:cv-t3-004"
+        },
+        {
+          "relation": "SERVES",
+          "id": "apt:service:baggage-sorting"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "mec:controller:baggage-1",
+      "name": {
+        "en": "Baggage controller 1",
+        "zh-CN": "行李控制器 1"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:controller:baggage-1"
+        }
+      ]
+    },
+    {
+      "id": "mec:sorter:st-1",
+      "name": {
+        "en": "Sorter 1",
+        "zh-CN": "1 号分拣机"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:sorter:st-1"
+        }
+      ]
+    },
+    {
+      "id": "mec:conveyor:cv-t3-001",
+      "name": {
+        "en": "Conveyor CV-T3-001",
+        "zh-CN": "CV-T3-001 输送机"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:conveyor:cv-t3-001"
+        }
+      ]
+    },
+    {
+      "id": "mec:conveyor:cv-t3-002",
+      "name": {
+        "en": "Conveyor CV-T3-002",
+        "zh-CN": "CV-T3-002 输送机"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:conveyor:cv-t3-002"
+        }
+      ]
+    },
+    {
+      "id": "mec:conveyor:cv-t3-003",
+      "name": {
+        "en": "Conveyor CV-T3-003",
+        "zh-CN": "CV-T3-003 输送机"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:conveyor:cv-t3-003"
+        }
+      ]
+    },
+    {
+      "id": "mec:conveyor:cv-t3-004",
+      "name": {
+        "en": "Conveyor CV-T3-004",
+        "zh-CN": "CV-T3-004 输送机"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:conveyor:cv-t3-004"
+        }
+      ]
+    },
+    {
+      "id": "mec:sorting-exit:01",
+      "name": {
+        "en": "Sorting exit 1",
+        "zh-CN": "1 号分拣口"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:sorter:st-1"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "mec:sorting-exit:01"
+        }
+      ]
+    },
+    {
+      "id": "mec:sorting-exit:02",
+      "name": {
+        "en": "Sorting exit 2",
+        "zh-CN": "2 号分拣口"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:sorter:st-1"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "mec:sorting-exit:02"
+        }
+      ]
+    },
+    {
+      "id": "mec:sorting-exit:03",
+      "name": {
+        "en": "Sorting exit 3",
+        "zh-CN": "3 号分拣口"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:sorter:st-1"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "mec:sorting-exit:03"
+        }
+      ]
+    },
+    {
+      "id": "mec:sorting-exit:04",
+      "name": {
+        "en": "Sorting exit 4",
+        "zh-CN": "4 号分拣口"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "POWERS",
+          "id": "mec:sorter:st-1"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "mec:sorting-exit:04"
+        }
+      ]
+    }
+  ],
+  "left_out": []
+}

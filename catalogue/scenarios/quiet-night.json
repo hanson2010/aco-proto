@@ -1,0 +1,100 @@
+{
+  "name": {
+    "en": "The flight data feed stalls at night while no updates are due",
+    "zh-CN": "夜间无航班更新时数据转发停止"
+  },
+  "start": "2026-12-12T02:00:00+08:00",
+  "minutes": 25,
+  "flight_updates": "none",
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "low"
+    }
+  ],
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls",
+    "it:display:east-01",
+    "it:display:east-02",
+    "it:display:east-03",
+    "it:display:east-04",
+    "it:display:east-05",
+    "it:display:east-06",
+    "it:display:east-07",
+    "it:display:east-08",
+    "it:display:east-09",
+    "it:display:east-10",
+    "it:display:east-11",
+    "it:display:east-12",
+    "it:display:west-01",
+    "it:display:west-02",
+    "it:display:west-03",
+    "it:display:west-04",
+    "it:display:west-05",
+    "it:display:west-06",
+    "it:display:west-07",
+    "it:display:west-08",
+    "it:display:west-09",
+    "it:display:west-10",
+    "it:display:west-11",
+    "it:display:west-12",
+    "it:display:halls-01",
+    "it:display:halls-02",
+    "it:display:halls-03",
+    "it:display:halls-04",
+    "it:display:halls-05",
+    "it:display:halls-06",
+    "it:display:halls-07",
+    "it:display:halls-08",
+    "it:display:halls-09",
+    "it:display:halls-10",
+    "it:display:halls-11",
+    "it:display:halls-12",
+    "it:display:halls-13",
+    "it:display:halls-14",
+    "it:display:halls-15",
+    "it:display:halls-16"
+  ],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "faults": [
+    {
+      "fault": "feed-stalled",
+      "target": "it:message-service:airport",
+      "at_minute": 10
+    }
+  ],
+  "expected": {
+    "incidents": 0
+  }
+}

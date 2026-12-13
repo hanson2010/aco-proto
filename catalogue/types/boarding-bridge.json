@@ -1,0 +1,25 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Boarding bridge",
+    "zh-CN": "登机桥"
+  },
+  "always_safety_critical": true,
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    },
+    "wind_limit_mps": {
+      "kind": "number",
+      "name": {
+        "en": "wind limit (m/s)",
+        "zh-CN": "风速限值（m/s）"
+      }
+    }
+  }
+}

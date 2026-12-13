@@ -1,0 +1,33 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Physical server",
+    "zh-CN": "物理服务器"
+  },
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    },
+    "cpu_cores": {
+      "kind": "number",
+      "name": {
+        "en": "CPU cores",
+        "zh-CN": "CPU 核数"
+      },
+      "required": true
+    },
+    "memory_gb": {
+      "kind": "number",
+      "name": {
+        "en": "memory (GB)",
+        "zh-CN": "内存（GB）"
+      },
+      "required": true
+    }
+  }
+}

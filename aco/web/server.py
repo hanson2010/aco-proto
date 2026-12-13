@@ -1,0 +1,116 @@
+"""Answers the browser. Only this computer can reach it, and only the pages of ACO can ask for data."""
+import hmac
+import json
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+PAGES = Path(__file__).parent / "pages"
+KINDS = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+         ".svg": "image/svg+xml"}
+LARGEST = 100_000  # bytes of a request
+SAFE = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self';"
+                                   " img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"}
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False  # otherwise two programs could use one port on Windows
+
+    def __init__(self, port, key, answer, start):
+        """answer: (change, name, values, person, language) -> data, (file name, text) or None; start: facts for the first page."""
+        self.key, self.answer = key, answer
+        self.files = {"/" + path.relative_to(PAGES).as_posix(): path for path in PAGES.rglob("*") if path.suffix in KINDS}
+        self.first = (PAGES / "index.html").read_text(encoding="utf-8").replace(
+            "{{start}}", json.dumps(start).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;"))
+        super().__init__(("127.0.0.1", port), Handler)
+        self.address = f"http://127.0.0.1:{self.server_port}"
+        self.hosts = {f"{name}:{self.server_port}" for name in ("127.0.0.1", "localhost")}
+
+    def close(self):
+        self.server_close()
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version, sys_version, protocol_version = "ACO", "", "HTTP/1.1"
+    timeout = 30
+
+    def log_message(self, *values):
+        pass
+
+    def do_GET(self):
+        self._handle(False)
+
+    def do_POST(self):
+        self._handle(True)
+
+    def _handle(self, change):
+        try:
+            self._respond(change)
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True  # the browser has gone
+
+    def _respond(self, change):
+        body = self._body()
+        if body is None:
+            return self._send(413, "")
+        # Another name for this computer or a page of another website must not get through.
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") not in self.server.hosts or \
+                origin is not None and origin.removeprefix("http://") not in self.server.hosts:
+            return self._send(403, "")
+        path, _, query = self.path.partition("?")
+        if not path.startswith("/api/"):
+            return self._file(path) if not change else self._send(405, "")
+        if not hmac.compare_digest(self.headers.get("X-ACO-Key", "").encode(), self.server.key.encode()):
+            return self._send(403, "")
+        try:
+            values = json.loads(body) if change else \
+                {name: found if name == "arguments" else found[-1]
+                 for name, found in urllib.parse.parse_qs(query, keep_blank_values=True).items()}
+            if not isinstance(values, dict):
+                raise ValueError
+        except ValueError:
+            return self._send(400, "")
+        try:
+            found = self.server.answer(change, path.removeprefix("/api/"), values,
+                                       urllib.parse.unquote(self.headers.get("X-ACO-Person", "")), self.headers.get("X-ACO-Language"))
+        except Exception as error:
+            return self._json(500, {"refused": [f"{type(error).__name__}: {error}"]})
+        if isinstance(found, tuple):
+            name, text = found
+            return self._send(200, text, KINDS[".html"], {"Content-Disposition": f'attachment; filename="{name}"'})
+        return self._json(404, {"refused": ["404"]}) if found is None else self._json(200, found)
+
+    def _body(self):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if not 0 <= length <= LARGEST or self.headers.get("Transfer-Encoding"):
+            self.close_connection = True
+            return None
+        return self.rfile.read(length)
+
+    def _file(self, path):
+        if path in ("/", "/index.html"):
+            return self._send(200, self.server.first, KINDS[".html"])
+        found = self.server.files.get(path)
+        if found is None:
+            return self._send(404, "")
+        kept = {"Cache-Control": "max-age=86400"} if path.startswith("/vendor/") else {}
+        return self._send(200, found.read_bytes(), KINDS[found.suffix], kept)
+
+    def _json(self, status, content):
+        self._send(status, json.dumps(content, ensure_ascii=False, separators=(",", ":")), "application/json; charset=utf-8")
+
+    def _send(self, status, content, kind="text/plain; charset=utf-8", more=()):
+        content = content.encode() if isinstance(content, str) else content
+        self.send_response(status)
+        for name, value in {**SAFE, "Content-Type": kind, "Content-Length": len(content), **dict(more)}.items():
+            self.send_header(name, str(value))
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(content)

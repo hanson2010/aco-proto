@@ -1,0 +1,28 @@
+{
+  "name": {
+    "en": "The drive chain of an escalator wears out",
+    "zh-CN": "扶梯驱动链磨损"
+  },
+  "target": {
+    "metrics": {
+      "chain_vibration": {
+        "rise": {
+          "per_s": 2.4802e-06,
+          "clears_s": 60
+        }
+      },
+      "handrail_speed": {
+        "rise": {
+          "per_s": -9.9206e-06,
+          "clears_s": 60
+        }
+      },
+      "step_speed": {
+        "rise": {
+          "per_s": -1.3228e-07,
+          "clears_s": 60
+        }
+      }
+    }
+  }
+}

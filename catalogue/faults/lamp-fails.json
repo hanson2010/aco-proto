@@ -1,0 +1,13 @@
+{
+  "name": {
+    "en": "A lamp fails",
+    "zh-CN": "灯具失效"
+  },
+  "target": {
+    "metrics": {
+      "lamps_working": {
+        "add": -0.8
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+Review of incident 1 of run 1 (incomplete)
+Summary:
+  Likely cause: Flight information database (it:database:fids-01), degraded, score 1.0
+  Possible trigger: change on Flight information database (it:database:fids-01) at 08:08:00: idle_timeout changed from 60 s to 0 (never)
+  Start of the fault: 12 Dec 2026 08:10:00 UTC+08:00
+  First alert after 45 s
+  Verified recovery after 6 min 35 s of simulated time, without the time for decisions made while the run waited
+Timeline:
+  08:08:00  Change on Flight information database (it:database:fids-01): idle_timeout changed from 60 s to 0 (never) [event 273]
+  08:10:45  First alert: Flight information database (it:database:fids-01), connections in use [alert 1]
+  08:11:30  Causes ranked for the last time: Flight information database (it:database:fids-01), degraded, score 1.0 [analysis 3]
+  08:12:30  Action 1, Undo the configuration change: proposed [step 1]
+  08:12:30  Action 1, Undo the configuration change: rehearsed with success [step 2]
+  08:12:30  Action 1, Undo the configuration change: approved by Li [step 3]
+  08:12:30  Taken by Li [entry 6]
+  08:12:35  Action 1, Undo the configuration change: carried out [step 5]
+  08:16:35  Action 1, Undo the configuration change: recovery verified [step 6]
+  08:16:35  Incident closed after the verified action [incident 1]
+Impact:
+  Flight information core (it:application:fids-core): abnormal for 2 min 30 s
+  Display layout service (it:application:fids-layout): abnormal for 2 min 30 s
+  Flight search (it:application:fids-search): abnormal for 2 min 30 s
+  Flight information database (it:database:fids-01): abnormal for 2 min 45 s
+  Flight information gateway (it:gateway:flight-info): abnormal for 2 min 30 s
+  Flight information on the website: possibly affected for 2 min 30 s, behind Flight information gateway (it:gateway:flight-info)
+  Passenger announcements: possibly affected for 2 min 30 s, behind Flight information gateway (it:gateway:flight-info)
+  Flight displays, east pier: possibly affected for 2 min 30 s, behind Flight information gateway (it:gateway:flight-info)
+  Flight displays, halls: possibly affected for 2 min 30 s, behind Flight information gateway (it:gateway:flight-info)
+  Flight displays, west pier: possibly affected for 2 min 30 s, behind Flight information gateway (it:gateway:flight-info)
+Preventive records:
+  1. Inspection item: Check the setting idle_timeout of all resources of the type Database for unusual values (waits for a decision)
+  2. Change rule: Type Database: a change of idle_timeout needs a second person to check it and a tested way back (waits for a decision)
+  3. Failure mode: Type Database: slowed down by a wrong value of idle_timeout (accepted)
+Follow-up work:
+  1. Type Database: slowed down by a wrong value of idle_timeout. Owner: Wang, due: 2099-12-31, open

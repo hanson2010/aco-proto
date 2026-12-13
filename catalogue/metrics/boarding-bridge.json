@@ -1,0 +1,15 @@
+{
+  "interlock_fault": {
+    "name": {
+      "en": "interlock fault",
+      "zh-CN": "安全联锁故障"
+    },
+    "unit": "count",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "limit": 0,
+    "shows": "state",
+    "fixed": true
+  }
+}

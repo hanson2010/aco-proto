@@ -1,0 +1,16 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Server rack",
+    "zh-CN": "机柜"
+  },
+  "fields": {
+    "height_units": {
+      "kind": "number",
+      "name": {
+        "en": "height units",
+        "zh-CN": "高度（U）"
+      }
+    }
+  }
+}

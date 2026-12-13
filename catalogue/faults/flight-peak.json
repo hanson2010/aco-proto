@@ -1,0 +1,68 @@
+{
+  "name": {
+    "en": "More requests than the service can handle",
+    "zh-CN": "请求量超过服务能力"
+  },
+  "target": {
+    "metrics": {
+      "requests": {
+        "factor": 2.5
+      },
+      "cpu_share": {
+        "to": 98
+      },
+      "response_time": {
+        "factor": 6
+      }
+    },
+    "own_ms": 500,
+    "logs": [
+      {
+        "every_s": 20,
+        "level": "warning",
+        "text": "request queue is growing, all workers are busy"
+      }
+    ]
+  },
+  "spread": [
+    {
+      "steps": 1,
+      "types": [
+        "gateway"
+      ],
+      "delay_s": 0,
+      "metrics": {
+        "requests": {
+          "factor": 2
+        }
+      }
+    },
+    {
+      "steps": 1,
+      "types": [
+        "gateway"
+      ],
+      "delay_s": 25,
+      "metrics": {
+        "response_time": {
+          "factor": 5
+        },
+        "waiting_requests": {
+          "add": 90
+        }
+      }
+    },
+    {
+      "steps": -1,
+      "types": [
+        "database"
+      ],
+      "delay_s": 0,
+      "metrics": {
+        "queries": {
+          "factor": 1.6
+        }
+      }
+    }
+  ]
+}

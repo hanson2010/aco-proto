@@ -1,0 +1,298 @@
+"""What the command line may use of the reviews."""
+import datetime
+import json
+
+from ..pkg import times
+from ..pkg.errors import Refused, problem
+from . import building, figures
+from .prevention import fitting, read_rules
+from .store import Store
+
+FIGURES = figures.FIGURES
+
+
+class Reviews:
+    def __init__(self, database, catalogue, graph, signals, incidents, actions, simulation, create=False):
+        self.graph, self.signals, self.incidents, self.people = graph, signals, incidents, graph.people
+        self.actions, self.simulation, self.paths = actions, simulation, graph.paths()
+        self.rules = read_rules(catalogue, graph.types.resources)
+        self.settings = figures.read_settings(catalogue)
+        self.store = Store(database, create=create)
+        self.update()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        self.store.close()
+
+    # --- new reviews
+
+    def update(self):
+        """Proposes preventive records for every incident that was closed since the last time."""
+        known = {row["incident"] for row in self.store.reviewed()}
+        for run in self.simulation.runs():
+            for item in self.incidents.list(run["run"]):
+                if item["state"] == "closed" and item["number"] not in known:
+                    with self.store.change():
+                        self._propose(self.incidents.show(item["number"]))
+
+    @staticmethod
+    def _sure(incident):
+        return incident["confirmed"] is not None or incident["result"] == "likely"
+
+    def _propose(self, incident):
+        number = incident["number"]
+        self.store.add("reviewed", incident=number, run=incident["run"])
+        resource, kind = self._cause(incident)
+        change = incident["trigger"]["change"]
+        kind_of_resource, setting = resource.split(":")[1], change and change.get("setting")
+        values = {"type": self.graph.types.resources[kind_of_resource]["name"], "setting": setting or "–",
+                  "target": self.signals.resources[resource]["name"], "run": incident["run"],
+                  "scenario": next(run["scenario"] for run in self.simulation.runs() if run["run"] == incident["run"])}
+        finding = incident["finding"] and incident["finding"]["found"]
+        for name, text in fitting(self.rules, kind_of_resource, kind, change, values, finding):
+            same = [item for item in self.store.records() if
+                    (item["kind"], item["type"], item["cause"], item["setting"], item["confirmed"])
+                    == (name, kind_of_resource, kind, setting, self._sure(incident))]
+            in_use = [item["number"] for item in same if item["state"] != "declined"]
+            declined = [item["number"] for item in same if item["state"] == "declined"]
+            record = in_use[-1] if in_use else self.store.add(
+                "record", kind=name, type=kind_of_resource, cause=kind, setting=setting,
+                confirmed=int(self._sure(incident)), text=json.dumps(text, ensure_ascii=False),
+                declined_before=max(declined, default=None))
+            self.store.add("reference", record=record, incident=number)
+
+    @staticmethod
+    def _cause(incident):
+        confirmed = incident["confirmed"]
+        return (confirmed["cause"], confirmed["kind"]) if confirmed else (incident["cause"], incident["cause_kind"])
+
+    # --- reading
+
+    def list(self):
+        found = []
+        for row in self.store.reviewed():
+            incident = self.incidents.show(row["incident"])
+            resource, kind = self._cause(incident)
+            found.append({"incident": row["incident"], "run": row["run"], "state": self._state(row["incident"]) if incident["state"] == "closed" else "open",
+                          "cause": resource, "kind": kind, "closed_at": incident["closed_at"]})
+        return found
+
+    def _state(self, incident):
+        """incomplete while a record waits for a decision or follow-up work has no owner."""
+        open_records = any(item["state"] == "proposed" for item in self.store.records(incident))
+        no_owner = any(item["owner"] is None for item in self.store.follow_ups(incident)
+                       if item["record_state"] != "declined")
+        return "incomplete" if open_records or no_owner else "complete"
+
+    def show(self, number):
+        if not self.store.reviewed(number) or self.incidents.show(number)["state"] != "closed":
+            if self.incidents.show(number)["state"] == "merged":
+                raise Refused(problem("refused.incident_merged", number=str(number)))
+            raise Refused(problem("refused.not_closed", number=str(number)))
+        incident = self.incidents.show(number)
+        actions = self.actions.list(incident=number)
+        resource, kind = self._cause(incident)
+        involved = {resource, *(alert["resource"] for alert in incident["alerts"])}
+        started = self.simulation.fault_start(incident["run"], building.seconds(incident["first"]), involved)
+        types = self.graph.types.resources
+        return {
+            "incident": number, "run": incident["run"], "state": self._state(number),
+            "cause": {"resource": resource, "kind": kind, "score": incident["confidence"],
+                      "confirmed_by": incident["confirmed"] and incident["confirmed"]["by"],
+                      "sure": self._sure(incident)},
+            "finding": incident["finding"],
+            "trigger": incident["trigger"], "response": building.response(incident, actions, started),
+            "timeline": building.timeline(incident, actions, self.actions.work_orders(incident=number)),
+            "impact": building.impact(incident, self.paths, self.signals.resources,
+                                      lambda other: types[other.split(":")[1]].get("airport_service", False)),
+            "records": self.records(number), "follow_ups": self.follow_ups(number)}
+
+    def follow_ups(self, incident=None):
+        today, again = datetime.date.today().isoformat(), self._came_back()
+        return [{**item, "came_back": again.get(item["record"], []),
+                 "overdue": item["state"] == "open" and item["record_state"] != "declined" and item["due"] is not None
+                 and item["due"] < today}
+                for item in self.store.follow_ups(incident)]
+
+    def records(self, incident):
+        again = self._came_back()
+        return [{**item, "came_back": again.get(item["number"], [])} for item in self.store.records(incident)]
+
+    # --- figures over several runs
+
+    def _repeats(self):
+        """Incidents with the confirmed cause and the failure of an earlier one: incident -> what is known about it.
+
+        The second result has the incidents with a confirmed cause. Runs that were made for a comparison do not count.
+        """
+        found, confirmed, earlier, runs = {}, set(), {}, self.simulation.facts()
+        for run, item in sorted(runs.items()):
+            for incident in [] if item["special"] else self.incidents.list(run):
+                if incident["state"] == "merged" or not incident["confirmed"]:
+                    continue
+                number, finding = incident["number"], self.incidents.finding(incident["number"])
+                confirmed.add(number)
+                key = incident["confirmed"]["cause"], incident["confirmed"]["kind"], finding and finding["found"]
+                before = earlier.setdefault(key, [])
+                if before:
+                    records = {record["number"]: record for other in before for record in self.store.records(other)
+                               if record["state"] == "accepted" and record["kind"] != "failure_mode"}
+                    found[number] = {"incident": number, "run": run, "earlier": before[-1], "records": sorted(
+                        name for name, record in records.items() if item["recorded"] and record["decided"] <= item["recorded"])}
+                before.append(number)
+        return found, confirmed
+
+    def _came_back(self):
+        """Preventive record -> the repeats that it did not prevent and that no admin has looked at."""
+        found = {}
+        if any(item["state"] == "accepted" for item in self.store.records()):
+            kept = {item["number"]: item["kept"] or 0 for item in self.store.records()}
+            for number, item in self._repeats()[0].items():
+                for record in item["records"]:
+                    if number > kept[record]:
+                        found.setdefault(record, []).append(number)
+        return found
+
+    def _facts(self, run):
+        """What the figures need from every incident of a run."""
+        known = self.simulation.facts()[run]
+        listed = [item for item in self.incidents.list(run) if item["state"] != "merged"]
+        named = next((item["number"] for item in listed if item["cause"] == known["cause"]), listed[0]["number"] if listed else None)
+        found = []
+        for item in listed:
+            shown, actions = self.incidents.show(item["number"]), self.actions.list(incident=item["number"])
+            involved = {shown["cause"], *(alert["resource"] for alert in shown["alerts"])}
+            started = self.simulation.fault_start(run, building.seconds(shown["first"]), involved)
+            right = figures.right(shown, known["cause"]) if known["cause"] and item["number"] == named else None
+            found.append(figures.fact(shown, building.response(shown, actions, started), actions, right, known["end"],
+                                      self.settings["approval_minutes"] * 60))
+        return found, named
+
+    def figures(self, period=None):
+        """The figures of a period such as 1-5, or of all runs, and whether the goals are met."""
+        runs, facts = self.simulation.facts(), {}
+        first, last = figures.parse(period) if period else (1, max(runs, default=0))
+        chosen = [item for run, item in sorted(runs.items()) if first <= run <= last]
+        counted = [item["run"] for item in chosen if not item["special"] and item["state"] == "finished"]
+        mine = [item for run in counted for item in self._facts(run)[0]]
+
+        def without(fact):
+            run = runs[fact["run"]]
+            same = [item["run"] for item in runs.values() if item["special"] and item["state"] == "finished"
+                    and not item["settings"]["actions"] and item["settings"]["limits"] == "usual"
+                    and all(item[name] == run[name] for name in ("scenario", "seed", "content"))]
+            if not same:
+                return None
+            if same[-1] not in facts:
+                facts[same[-1]] = self._facts(same[-1])[0]
+            return next((item for item in facts[same[-1]] if item["cause"] == fact["cause"]), None)
+
+        repeats, confirmed = self._repeats()
+        numbers = {item["incident"] for item in mine}
+        found = figures.calculate(mine, [item for number, item in repeats.items() if number in numbers], len(confirmed & numbers))
+        goals = figures.goals(found, mine, without, self.settings)
+        goals["recover"]["missing"] = [{name: runs[run][name] for name in ("run", "scenario", "seed")}
+                                       for run in goals["recover"]["missing"]]
+        return {"simulated": True, "first": first, "last": last, "runs": counted, "incidents": len(mine),
+                "left_out": {"comparison": sum(item["special"] for item in chosen),
+                             "unfinished": sum(not item["special"] and item["state"] != "finished" for item in chosen)},
+                "figures": found, "goals": goals}
+
+    def compare(self, one, other):
+        runs = self.simulation.facts()
+        for run in (one, other):
+            if run not in runs:
+                raise Refused(problem("refused.unknown_run", run=str(run)))
+        differences, sides = figures.differences(runs[one], runs[other]), []
+        for run in (one, other):
+            facts, named = self._facts(run)
+            first = next((item for item in facts if item["incident"] == named), None)
+            # A false incident has no fault, so the times come from one that has.
+            timed = first if first and first["known"] else next((item for item in facts if item["known"]), None)
+            sides.append({"run": run, "incidents": len(facts), "alerts": self.incidents.noise(run)["combined"], "right": runs[run]["right"],
+                          **{name: timed and timed[name] for name in ("detect_s", "recover_s")},
+                          **{name: first and first[name] for name in ("cause", "confidence", "result")}})
+        return {"simulated": True, "scenario": runs[one]["scenario"], "seed": runs[one]["seed"], "differences": differences, "sides": sides}
+
+    # --- decisions of people
+
+    @staticmethod
+    def _needed(text, missing):
+        if not (text or "").strip():
+            raise Refused(problem(missing))
+        return text.strip()
+
+    @staticmethod
+    def _date(text):
+        try:
+            return None if text is None else datetime.date.fromisoformat(text).isoformat()
+        except ValueError:
+            raise Refused(problem("refused.bad_date", value=text)) from None
+
+    def _undecided(self, number):
+        record = self.store.record(number)
+        if record["state"] != "proposed" and not self._came_back().get(number):
+            raise Refused(problem(f"refused.record_{record['state']}", number=str(number)))
+        return record
+
+    def accept(self, number, person, owner=None, due=None):
+        """Puts a record into effect and returns the number of its follow-up work."""
+        person, due = self.people.need(person, "decide", "accept", number), self._date(due)
+        owner = None if owner is None else self._needed(owner, "refused.no_name")
+        record = self._undecided(number)
+        if record["state"] == "accepted":  # the fault came back, and the record stays in effect
+            follow_up, = [item["number"] for item in self.store.follow_ups() if item["record"] == number]
+            self.store.update("record", number, kept=max(self._came_back()[number]))
+            if owner or due:
+                self.store.update("follow_up", follow_up, **{name: value for name, value in (("owner", owner), ("due", due)) if value},
+                                  person=person, changed=times.stamp(times.utc_now()))
+            return follow_up
+        if record["kind"] == "failure_mode" and not record["confirmed"]:
+            raise Refused(problem("refused.record_unconfirmed", number=str(number)))
+        now = times.stamp(times.utc_now())
+        with self.store.change():
+            self.store.update("record", number, state="accepted", person=person, decided=now)
+            follow_up = self.store.add("follow_up", record=number, incident=record["incidents"][0], owner=owner,
+                                       due=due, person=person, changed=now)
+        if record["kind"] == "failure_mode":
+            self.incidents.learn(record["incidents"][0], record["text"])
+        return follow_up
+
+    def add_lesson(self, kind, incidents, text, person, owner=None, due=None):
+        """Puts a lesson into effect that the LLM drafted from several closed incidents. Returns its follow-up work."""
+        person, due = self.people.need(person, "decide", "accept-draft"), self._date(due)
+        owner, now = None if owner is None else self._needed(owner, "refused.no_name"), times.stamp(times.utc_now())
+        resource, _ = self._cause(self.incidents.show(incidents[0]))
+        with self.store.change():
+            # The cause "lesson" keeps it apart from the records that the rules propose for a single incident.
+            record = self.store.add("record", kind=kind, type=resource.split(":")[1], cause="lesson", confirmed=1,
+                                    text=json.dumps(text, ensure_ascii=False), state="accepted", person=person, decided=now)
+            for incident in incidents:
+                self.store.add("reference", record=record, incident=incident)
+            return self.store.add("follow_up", record=record, incident=incidents[0], owner=owner, due=due, person=person,
+                                  changed=now)
+
+    def decline(self, number, reason, person):
+        person, reason = self.people.need(person, "decide", "decline", number), self._needed(reason, "refused.no_reason")
+        with self.store.change():
+            self._undecided(number)
+            self.store.update("record", number, state="declined", person=person, reason=reason,
+                              decided=times.stamp(times.utc_now()))
+
+    def change_follow_up(self, number, person, owner=None, due=None, done=False):
+        person, due = self.people.need(person, "work", "follow-up", number), self._date(due)
+        with self.store.change():
+            found = self.store.follow_ups(number=number)
+            if not found:
+                raise Refused(problem("refused.unknown_follow_up", number=str(number)))
+            if found[0]["state"] == "done":
+                raise Refused(problem("refused.follow_up_done", number=str(number)))
+            values = {"owner": owner and owner.strip(), "due": due, "state": "done" if done else None}
+            values = {name: value for name, value in values.items() if value}
+            if not values:
+                raise Refused(problem("refused.nothing_to_change"))
+            if done and not (owner or found[0]["owner"]):
+                values["owner"] = person
+            self.store.update("follow_up", number, **values, person=person, changed=times.stamp(times.utc_now()))

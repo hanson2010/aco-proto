@@ -1,0 +1,374 @@
+"""The web interface: requests, rights, data of the pages, runs in the background and documents."""
+import functools
+import http.client
+import json
+import re
+import threading
+import time
+import urllib.parse
+from unittest import mock
+
+from aco.__main__ import execute
+from aco.pkg import i18n
+from aco.pkg.errors import Refused
+from aco.web import server
+from aco.web.service import CHANGES, EXPORTS, READS, Web
+
+from .support import Airport, Case
+from .test_assistant import CORE, DATABASE, GATEWAY, WithModel
+
+PAGES = ("names", "overview", "incidents", "services", "equipment", "reviews", "simulation", "settings")
+KEYS = re.compile(r"\b[tT]\('(\w+)'|none\('(\w+)'\)")  # texts that the scripts ask for by name
+FAMILIES = {  # texts whose names are put together from a value
+    "flight": ("affected", "at_risk"), "group": ("change", "alert", "log", "incident", "action", "order", "review"),
+    "step": ("detected", "cause", "proposal", "approval", "action", "check", "review", "lesson"), "risk": ("low", "medium", "high"),
+    "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "airport"),
+    "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "lane": ("services", "IT", "MEC", "places"),
+    "was": ("failing", "at_risk", "unknown"), "inspection": ("done", "due", "later"),
+    "head": ("service", "level", "state", "target", "downtime", "left", "incidents", "run", "scenario", "span", "result", "empty")}
+SINGLE = ("abnormal", "reached", "normal", "unknown", "failing", "at_risk", "departure", "arrival", "lost", "restarted",
+          "speed_most", "speed_real", "speed_30", "speed_120", *PAGES[1:])
+
+
+class Client:
+    """Sends requests to the web interface like its pages."""
+
+    def open(self):
+        self.web = Web(self.database, self.catalogue, execute, "Li", i18n.Translator("en"))
+        self.addCleanup(self.web.__exit__)
+        self.addCleanup(self.web.server.shutdown)
+        threading.Thread(target=functools.partial(self.web.server.serve_forever, poll_interval=0.02), daemon=True).start()
+
+    def send(self, path, body=None, person="Li", language="en", **headers):
+        """Status, headers and text of an answer. A header with the value None is left out."""
+        connection = http.client.HTTPConnection("127.0.0.1", self.web.server.server_port, timeout=60)
+        self.addCleanup(connection.close)
+        sent = {"X-ACO-Key": self.web.key, "X-ACO-Person": urllib.parse.quote(person), "X-ACO-Language": language,
+                **{name.replace("_", "-"): value for name, value in headers.items()}}
+        connection.request("GET" if body is None else "POST", path, body if isinstance(body, (str, type(None))) else json.dumps(body),
+                           {name: value for name, value in sent.items() if value is not None})
+        answer = connection.getresponse()
+        return answer.status, dict(answer.getheaders()), answer.read().decode()
+
+    def get(self, name, person="Li", language="en", **values):
+        status, _, text = self.send(f"/api/{name}?{urllib.parse.urlencode(values, doseq=True)}", person=person, language=language)
+        self.assertEqual(status, 200, text)
+        return json.loads(text)
+
+    def post(self, name, person="Li", language="en", **values):
+        status, _, text = self.send(f"/api/{name}", values, person, language)
+        self.assertEqual(status, 200, text)
+        return json.loads(text)
+
+    def do(self, *arguments, **options):
+        """The lines of a command, or why it was refused."""
+        found = self.post("do", arguments=list(arguments), **options)
+        return found if "refused" in found else [text for _, text in found["lines"]]
+
+    def wait(self):
+        limit = time.monotonic() + 60
+        while self.web.runs.active():
+            self.assertLess(time.monotonic(), limit)
+            time.sleep(0.02)
+        self.assertIsNone(self.web.runs.error)
+
+
+class Requests(Client, Airport):
+    def setUp(self):
+        super().setUp()
+        Airport.open(self)
+        self.close_all()
+        self.open()
+
+    def test_only_this_computer_and_own_pages(self):
+        port = self.web.server.server_port
+        self.assertEqual(self.web.server.server_address[0], "127.0.0.1")
+        for headers, status in (({}, 200), ({"Host": f"localhost:{port}"}, 200), ({"Origin": f"http://127.0.0.1:{port}"}, 200),
+                                ({"Host": f"aco.example:{port}"}, 403), ({"Origin": "http://aco.example"}, 403),
+                                ({"Origin": "null"}, 403), ({"Origin": f"https://127.0.0.1:{port + 1}"}, 403),
+                                ({"X-ACO-Key": None}, 403), ({"X-ACO-Key": "wrong"}, 403)):
+            for body in (None, {"arguments": ["messages"]}):
+                path = "/api/people" if body is None else "/api/do"
+                self.assertEqual(self.send(path, body, **headers)[0], status, headers)
+
+    def test_unknown_and_wrong_requests(self):
+        for path, body, status in (("/nothing", None, 404), ("/../server.py", None, 404), ("/%2e%2e/server.py", None, 404),
+                                   ("/api/nothing", None, 404), ("/api/do", None, 404), ("/api/overview", {}, 404), ("/", {}, 405),
+                                   ("/api/do", "{", 400), ("/api/do", "[1]", 400), ("/api/do", "x" * (server.LARGEST + 1), 413)):
+            self.assertEqual(self.send(path, body)[0], status, path)
+        for values in ({}, {"arguments": []}, {"arguments": "mode"}, {"arguments": ["load", "x"]}, {"arguments": ["serve"]},
+                       {"arguments": ["review", 1]}, {"arguments": ["mode", "maybe"]}, {"arguments": ["mode", "--help"]},
+                       {"arguments": ["messages", "--by", "Wang", "--db"]}, {"arguments": ["figures", "--export", "figures.md"]}):
+            self.assertIn("refused", self.post("do", **values), values)
+        self.assertIn("cannot run this", self.do("load", "x")["refused"][0])
+
+    def test_person_and_place_cannot_be_given(self):
+        self.assertIn("refused", self.do("mode", "act", "--by", "Li", person="Chen"))
+        self.do("messages", "--db", str(self.folder / "other.db"))
+        self.assertFalse((self.folder / "other.db").exists())
+
+    def test_files(self):
+        status, headers, page = self.send("/")
+        self.assertEqual(status, 200)
+        self.assertIn("script-src 'self'", headers["Content-Security-Policy"])
+        self.assertNotIn("{{start}}", page)
+        self.assertNotRegex(page, r"<script(?![^>]*\bsrc=\"/)")
+        for path in server.PAGES.rglob("*"):
+            if path.suffix in server.KINDS:
+                name = path.relative_to(server.PAGES).as_posix()
+                self.assertEqual(self.send(f"/{name}")[0], 200, name)
+                if "vendor" not in path.parts:  # nothing is loaded from the internet
+                    self.assertEqual(set(re.findall(r"https?://[^\s\"'`)]+", path.read_text(encoding="utf-8"))) - {"http://www.w3.org/1999/xhtml"}, set())
+        scripts = "".join(path.read_text(encoding="utf-8") for path in server.PAGES.glob("*.js"))
+        icons = set(re.findall(r"ic\('([a-z-]+)'\)", scripts))
+        self.assertLessEqual(icons, {path.stem for path in (server.PAGES / "vendor/icons").glob("*.svg")})
+
+    def test_start_text_cannot_end_the_attribute(self):
+        with Web(self.database, self.catalogue, execute, "\"><script>alert(1)</script>", i18n.Translator("en")) as web:
+            self.assertNotIn("<script>alert", web.server.first)
+            with self.assertRaises(Refused):  # the port is in use
+                Web(self.database, self.catalogue, execute, "Li", i18n.Translator("en"), web.server.server_port)
+
+    def test_roles(self):
+        self.assertEqual(self.get("people", person="")["people"][0]["name"], "Chen")
+        for person in ("", "Nobody"):
+            for name in (*PAGES, "state"):
+                self.assertIn("refused", self.get(name, person=person), name)
+            self.assertIn("refused", self.do("messages", person=person))
+        for name in (*PAGES, "state"):
+            self.assertNotIn("refused", self.get(name, person="Chen"), name)
+        self.assertIn("Chen", self.do("mode", "act", person="Chen")["refused"][0])
+        self.assertIn("refused", self.post("run", person="Chen", do="start", scenario="configuration-fault"))
+        self.assertIn("refused", self.do("person", "--role=admin", "--", "Zhao", person="Zhao"))
+        self.assertNotIn("refused", self.do("mode", "act"))
+        self.assertEqual(self.get("people")["rights"]["viewer"], ["see"])
+
+    def test_person_in_chinese(self):
+        self.do("person", "--role=viewer", "--", "王芳")
+        self.assertEqual(self.get("settings", person="王芳")["own"]["name"], "王芳")
+
+    def test_own_language_and_view(self):
+        self.send("/api/own", {"language": "zh-CN", "view": "airport"})
+        own = self.get("settings")["own"]
+        self.assertEqual((own["language"], own["view"]), ("zh-CN", "airport"))
+
+    def test_change_is_noticed(self):
+        before = self.get("state")["change"]
+        self.assertEqual(self.get("state")["change"], before)
+        self.do("choices", "--priority=P0")
+        self.assertNotEqual(self.get("state")["change"], before)
+
+
+class Texts(Case):
+    def test_every_text_exists_and_is_used(self):
+        scripts = "".join(path.read_text(encoding="utf-8") for path in server.PAGES.glob("*.js"))
+        wanted = {one or other for one, other in KEYS.findall(scripts)} | set(SINGLE) | \
+            {f"{family}_{name}" for family, names in FAMILIES.items() for name in names}
+        python = "".join(path.read_text(encoding="utf-8") for path in server.PAGES.parent.glob("*.py"))
+        here = set(i18n.Translator("en").texts("web"))
+        known = {key.removeprefix("web.") for key in here}
+        self.assertEqual(wanted - known, set())
+        started = {key for key in known if re.search(rf"web\.{key}\b", python) or re.match("(cause|usual|limit)_", key)}
+        rest = {key for key in known - wanted - started if not key.endswith("_one") and f"'{key}'" not in scripts}
+        self.assertEqual(rest, set())
+
+    def test_lists_of_commands_do_not_overlap(self):
+        self.assertFalse({"load", "serve", "run", "continue", "learn", "measure", "receive", "expire"} & {*CHANGES, *READS})
+        self.assertLessEqual(set(EXPORTS), set(READS))
+
+
+class Work(Client, WithModel):
+    """An incident from its start to the lesson, only with requests."""
+
+    def setUp(self):
+        super().setUp()
+        self.close_all()
+        Client.open(self)
+
+    def open(self, *arguments):
+        WithModel.open(self, *arguments)
+
+    def begin(self, scenario="configuration-fault", **options):
+        found = self.post("run", do="start", scenario=scenario, speed=0, **options)
+        self.assertNotIn("refused", found)
+        self.wait()
+
+    def test_from_start_to_lesson(self):
+        self.assertIsNone(self.get("overview")["run"])
+        self.begin()
+        shown = self.get("overview")
+        self.assertEqual(shown["run"]["state"], "waiting")
+        self.assertEqual([item["incident"] for item in shown["waiting"]], [1])
+        self.assertEqual(shown["states"][DATABASE], "abnormal")
+        self.assertEqual(shown["states"]["it:display:east-01"], "unknown")  # it sends no data
+        self.assertEqual(shown["states"]["it:host:a-01"], "normal")
+        incident = self.get("incident", number=1)
+        self.assertEqual([step["state"] for step in incident["steps"]], ["done", "done", "done", "now", "none", "none", "none", "none"])
+        self.assertEqual(incident["steps"][-1]["text"], "Not done yet")  # a missing step is named
+        chart = incident["charts"][0]
+        self.assertTrue(chart["change"] and chart["high"] and chart["limit"])
+        number = str(self.get("incident", number=1)["actions"][0]["number"])
+        self.assertIn("refused", self.do("approve", number, person="Zhao"))
+        self.assertIn("refused", self.do("approve", number, person="Chen"))
+        self.do("take", "1", person="Zhao")
+        self.assertEqual(self.get("incident", number=1)["taken_by"], "Zhao")
+        self.assertNotIn("refused", self.do("confirm-cause", "1", DATABASE, person="Zhao"))
+        self.assertNotIn("refused", self.do("approve", number))
+        self.assertNotIn("refused", self.post("run", do="continue", run=1, speed=0))
+        self.wait()
+        incident = self.get("incident", number=1)
+        self.assertEqual([step["state"] for step in incident["steps"]][:6], ["done"] * 6)
+        self.assertEqual(incident["state"], "closed")
+        self.assertIsNotNone(incident["review"])
+        times = [item["at"] for item in incident["timeline"]]
+        self.assertEqual(times, sorted(times))
+        self.assertEqual({item["group"] for item in incident["timeline"]}, {"change", "alert", "log", "incident", "action", "review"})
+        records = self.get("reviews")["records"]
+        self.assertTrue(records)
+        self.assertNotIn("refused", self.do("accept", str(records[0]["number"]), "--owner=Zhao"))
+        self.assertEqual(self.get("reviews")["follow_ups"][0]["owner"], "Zhao")
+        self.assertEqual(self.get("incident", number=1)["steps"][-1]["state"], "done")
+
+        # What the commands say and what the pages show is the same.
+        services = json.loads(self.run_aco("services", "--json", "--by", "Li")[1])
+        shown = {item["service"]: item["measured"] for item in self.get("services")["services"] if item["measured"]}
+        self.assertEqual({item["service"]: item["used"] for item in services}, {name: item["used"] for name, item in shown.items()})
+        for command in ("figures", "services", "condition"):
+            output = self.run_aco(command, "--by", "Li", "--lang", "en")[1]
+            if command in READS:
+                self.assertEqual("\n".join("  " * level + text for level, text in self.get("show", arguments=[command])["lines"]), output.rstrip("\n"))
+
+        # Documents: for every role, with the source, the time and the statement about simulated data.
+        status, headers, text = self.send("/api/export?arguments=review&arguments=1", person="Chen")
+        self.assertEqual(status, 200)
+        self.assertIn("aco-review-1.html", headers["Content-Disposition"])
+        for part in ("All data in this document is simulated.", "by Chen", "aco review 1", "waits for a decision"):
+            self.assertIn(part, text)
+        self.assertNotRegex(text, r"<script|src=|https?://")
+
+    def test_two_admins_and_every_refusal(self):
+        self.begin()
+        number = str(self.get("incident", number=1)["actions"][0]["number"])
+        with mock.patch("aco.actions.service.Actions._needed_now", lambda *_: 2):
+            self.assertNotIn("refused", self.do("approve", number))
+            shown = self.get("incident", number=1)["actions"][0]
+            self.assertEqual((shown["waits"], shown["approvals"]), (True, ["Li"]))
+            self.assertIn("Li", shown["against"])  # the same admin cannot approve twice
+            self.assertIn("refused", self.do("approve", number))
+            self.assertIsNone(self.get("incident", number=1, person="Wang")["actions"][0]["against"])
+            self.assertNotIn("refused", self.do("approve", number, person="Wang"))
+        self.assertNotIn("refused", self.do("reject", number, "--reason=too late"))
+        self.assertIn("refused", self.do("approve", number))
+        self.assertIn("refused", self.do("confirm-cause", "1", "it:host:nothing"))
+        self.assertIn("refused", self.get("incident", number=99))
+        self.assertIn("refused", self.get("incident", number="x"))
+        self.assertIn("refused", self.get("overview", run=7))
+        self.assertIn("refused", self.get("resource", id="it:host:nothing"))
+
+    def test_note_and_original_records(self):
+        fault = {"fault": "own", "target": DATABASE, "at_minute": 10, "minutes": 10}
+        self.fault(DATABASE, metrics={"connections_used": {"to": 200}}, logs=[{"every_s": 10, "level": "error", "text": "数据库连接已用尽 <b>"}])
+        self.begin(self.scenario(changes=[], faults=[{**fault, "spread": False}]))
+        numbers = [item["number"] for item in self.get("incidents")["incidents"] if item["state"] == "open"]
+        self.assertTrue(numbers)
+        number = str(numbers[0])
+        self.assertNotIn("refused", self.do("close", number, "--note=- 已检查 <i>both</i> lines"))
+        timeline = self.get("incident", number=number)["timeline"]
+        originals = [item["original"] for item in timeline if item.get("original")]
+        self.assertIn("数据库连接已用尽 <b>", originals)  # an English reader sees the Chinese entry as it was written
+        self.assertIn("- 已检查 <i>both</i> lines", originals)
+        self.assertIn("- 已检查 <i>both</i> lines", self.run_aco("incident", number, "--by", "Li", "--lang", "en")[1])
+        text = self.send(f"/api/export?arguments=review&arguments={number}")[2]
+        self.assertNotIn("<i>both", text)
+
+    def test_every_page_in_both_languages(self):
+        self.begin()
+        for language in ("en", "zh-CN"):
+            for name, values in (*((name, {}) for name in PAGES), ("incident", {"number": 1}), ("resource", {"id": DATABASE}),
+                                 ("resource", {"id": "it:display:east-01"})):
+                text = json.dumps(self.get(name, language=language, **values), ensure_ascii=False)
+                self.assertNotIn("refused", text[:12], name)
+                self.assertNotRegex(text, r"\"(web|action|cause|review|event|prevention)\.\w+\"", name)
+        self.assertEqual(self.get("resource", id="it:display:east-01")["charts"], [])
+        self.assertEqual(self.get("names", language="zh-CN")["resources"][GATEWAY][0], "航班信息网关")
+
+    def test_speeds_second_run_and_end(self):
+        for value in ({"do": "start", "speed": 7, "scenario": "configuration-fault"}, {"do": "jump"}, {"do": "start", "scenario": "nothing"},
+                      {"do": "start", "scenario": "configuration-fault", "seed": "1"}, {"do": "continue"}):
+            self.assertIn("refused", self.post("run", **value), value)
+        self.post("run", do="start", scenario="configuration-fault", speed=1)
+        self.assertEqual(self.get("state")["run"], {"active": True, "speed": 1, "error": None})
+        self.assertIn("already active", self.post("run", do="start", scenario="configuration-fault")["refused"][0])
+        at = self.get("overview")["run"]["at"]
+        self.post("run", do="speed", speed=120)
+        limit = time.monotonic() + 30
+        while self.get("overview")["run"]["at"] <= at:
+            self.assertLess(time.monotonic(), limit)
+            time.sleep(0.1)
+        self.post("run", do="stop")
+        self.assertFalse(self.get("state")["run"]["active"])
+        self.assertEqual(self.get("simulation")["runs"][0]["state"], "stopped")
+        self.post("run", do="start", scenario="configuration-fault", speed=1)
+        self.web.server.shutdown()
+        self.web.__exit__()  # ACO is closed during a run
+        self.assertFalse(self.web.runs.active())
+        self.open()
+        self.assertEqual(self.simulation.runs()[-1]["state"], "stopped")
+
+    def test_failed_run_is_shown(self):
+        with mock.patch("aco.incidents.service.Incidents.analyse", side_effect=ValueError("broken"), create=True), \
+                mock.patch("aco.simulation.service.Simulation._steps", side_effect=ValueError("broken")):
+            self.post("run", do="start", scenario="configuration-fault", speed=0)
+            limit = time.monotonic() + 30
+            while self.web.runs.active() and time.monotonic() < limit:
+                time.sleep(0.02)
+        self.assertEqual(self.get("state")["run"]["error"], "ValueError: broken")
+
+    def test_model_only_suggests(self):
+        self.begin()
+        with mock.patch.dict("os.environ", {"ACO_LLM_KEY": "sk-test-5f2c"}):
+            self.do("assistant", "--on")
+            self.assertTrue(self.get("incident", number=1)["assistant"])
+            self.answers(self.cause())
+            self.assertIn("Connections were refused.", " ".join(self.do("explain", "1")))
+            use = self.get("incident", number=1)["uses"][0]
+            self.assertTrue(use["answered"])
+            self.assertNotIn("refused", self.do("judge", "1", "--right"))
+            self.assertEqual((use["number"], use["person"]), (1, "Li"))
+            self.assertIn("refused", self.do("suggest", "1", person="Chen"))
+
+    def test_exported_draft_is_marked(self):
+        text = self.web.t("review.record_state_proposed")
+        with mock.patch("aco.web.service.Web._command", lambda *_: [(0, f"Draft 1: report ({text})"), (1, "One <b> line"), (0, "Part:"), (1, "a")]):
+            found = self.send("/api/export?arguments=drafts&arguments=1")[2]
+        self.assertIn(text, found)
+        self.assertIn("One &lt;b&gt; line", found)
+        self.assertIn("<h2>Part</h2>", found)
+
+
+class FailurePath(Client, WithModel):
+    def test_voltage_dip(self):
+        self.collection.load("Li")
+        self.simulation.run("voltage-dip")
+        Client.open(self)
+        incident = self.get("incident", number=1)
+        boxes, edges = incident["diagram"]["boxes"], incident["diagram"]["edges"]
+        place = {name: number for number, box in enumerate(boxes) for name in box["resources"]}
+        self.assertEqual(boxes[0]["resources"], ["mec:power-supply:supply-1"])
+        after = {}
+        for here, there in edges:
+            self.assertLess(boxes[here]["column"], boxes[there]["column"])
+            after.setdefault(here, set()).add(there)
+        reached, waiting = set(), [0]
+        while waiting:
+            for there in after.get(waiting.pop(), set()) - reached:
+                reached.add(there)
+                waiting.append(there)
+        for name in ("apt:service:baggage-sorting", "mec:chiller:ch-1", "apt:service:comfort-halls", "mec:ups:it-a"):
+            self.assertIn(place[name], reached, name)
+        self.assertLessEqual(len(boxes), 24)
+        self.assertGreater(incident["diagram"]["left_out"], 0)
+        self.assertNotIn(CORE, place)
+
+    def open(self, *arguments):
+        WithModel.open(self, *arguments)

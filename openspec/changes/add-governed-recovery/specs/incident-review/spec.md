@@ -1,0 +1,100 @@
+# Spec Delta
+
+## Purpose
+
+Turns each closed incident into a factual review and preventive records, so that the same fault
+becomes less likely or is recognised sooner.
+
+## ADDED Requirements
+
+### Requirement: Automatic review
+The system SHALL create a review when an incident closes, with its timeline, cause, possible
+trigger, affected resources and actions.
+
+#### Scenario: Configuration fault closes
+- **WHEN** the configuration fault incident is closed after a verified rollback
+- **THEN** a review lists the change, the first alert, the cause, the approval, the rollback and the recovery in time order
+
+#### Scenario: Missing information
+- **WHEN** an incident closes without a known trigger
+- **THEN** the review states that the trigger is unknown
+
+### Requirement: Traceable statements
+The system SHALL link every fact in a review to the stored record it came from.
+
+#### Scenario: Check a statement
+- **WHEN** the user follows the link of a timeline entry
+- **THEN** the original event, alert or action is shown
+
+### Requirement: Response times
+The system SHALL report the time from fault to first alert and from fault to verified recovery,
+in simulated time.
+
+#### Scenario: Known fault times
+- **WHEN** a scenario starts a fault at minute 0, the first alert is at minute 1 and recovery is verified at minute 8
+- **THEN** the review reports 1 minute to detect and 8 minutes to recover
+
+#### Scenario: Unknown start of the fault
+- **WHEN** the incident does not belong to a known simulated fault
+- **THEN** the review counts from the first abnormal reading and states this
+
+### Requirement: Preventive proposals
+The system SHALL propose preventive records that fit the cause of the incident: inspection items,
+change rules, failure modes, drill scenarios or capacity measures.
+
+#### Scenario: Configuration fault
+- **WHEN** the review of the configuration fault is created
+- **THEN** an inspection item, a change rule and a failure mode are proposed, each referring to the incident and the affected resource type
+
+#### Scenario: No trigger
+- **WHEN** the load-peak incident is reviewed
+- **THEN** an inspection item, a capacity measure and a drill scenario are proposed, and no change rule
+
+### Requirement: Human decision on preventive records
+The system SHALL put a preventive proposal into effect only after a person with the right to accept it does so.
+
+#### Scenario: Accepted failure mode
+- **WHEN** a person accepts the failure mode and the same fault is replayed
+- **THEN** the new incident refers to that failure mode and the earlier incident
+
+#### Scenario: Rejected proposal
+- **WHEN** a person rejects a proposal
+- **THEN** it is kept with the reason and is not used in later incidents
+
+#### Scenario: Same proposal again
+- **WHEN** a repeated fault would produce a proposal that is already accepted
+- **THEN** the existing record gains a reference to the new incident and no copy is created
+
+### Requirement: Measured impact
+The system SHALL state in each review how long the fault lasted and which resources and airport
+services it affected.
+
+#### Scenario: Flight displays affected
+- **WHEN** the gateway that supplies the flight displays was abnormal for 7 minutes
+- **THEN** the review names the flight displays as possibly affected and states 7 minutes
+
+### Requirement: Unconfirmed conclusions marked
+The system SHALL mark every conclusion in a review whose confidence is below the configured limit
+and that no person has confirmed.
+
+#### Scenario: Uncertain cause
+- **WHEN** an incident closes with a cause below the limit that nobody confirmed
+- **THEN** the review marks the cause as unconfirmed, and no failure mode can be accepted from it
+
+### Requirement: Improvement list
+The system SHALL list the follow-up work of each review with an owner, a due date and a state.
+
+#### Scenario: Follow-up without an owner
+- **WHEN** a review has follow-up work that nobody owns
+- **THEN** the review is shown as incomplete
+
+### Requirement: Readable export
+The system SHALL export a review as a readable document in the chosen language.
+
+#### Scenario: Export
+- **WHEN** the user exports the review of the configuration fault in Chinese
+- **THEN** the file contains the whole review in Chinese
+
+#### Scenario: File exists
+- **WHEN** the chosen file already exists
+- **THEN** the export is refused and the file stays unchanged

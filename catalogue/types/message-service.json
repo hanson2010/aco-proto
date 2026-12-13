@@ -1,0 +1,16 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Message service",
+    "zh-CN": "消息服务"
+  },
+  "fields": {
+    "max_data_age_s": {
+      "kind": "number",
+      "name": {
+        "en": "maximum age of data (s)",
+        "zh-CN": "数据最大延迟（s）"
+      }
+    }
+  }
+}

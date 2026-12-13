@@ -1,0 +1,53 @@
+{
+  "insulation": {
+    "name": {
+      "en": "insulation",
+      "zh-CN": "绝缘电阻"
+    },
+    "unit": "MΩ",
+    "interval_s": 300,
+    "abnormal": "low",
+    "smallest_change": 0.5,
+    "limit": {
+      "field": "insulation_limit_mohm",
+      "share": 2
+    },
+    "safety_limit": {
+      "low": 1,
+      "advice": {
+        "en": "Decide now whether the runway or taxiway can stay in use",
+        "zh-CN": "请立即决定跑道或滑行道能否继续使用"
+      }
+    },
+    "wear": {
+      "rise_share": 0.05,
+      "running": {
+        "metric": "circuit_current",
+        "above": 1
+      }
+    }
+  },
+  "lamps_working": {
+    "name": {
+      "en": "working lamps",
+      "zh-CN": "完好灯具比例"
+    },
+    "unit": "%",
+    "interval_s": 300,
+    "abnormal": "low",
+    "smallest_change": 0,
+    "limit": 95,
+    "fixed": true
+  },
+  "circuit_current": {
+    "name": {
+      "en": "circuit current",
+      "zh-CN": "回路电流"
+    },
+    "unit": "A",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 1,
+    "limit": 8
+  }
+}

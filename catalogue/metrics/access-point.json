@@ -1,0 +1,13 @@
+{
+  "connected_devices": {
+    "name": {
+      "en": "connected devices",
+      "zh-CN": "已连接设备"
+    },
+    "unit": "count",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 10,
+    "shows": "demand"
+  }
+}

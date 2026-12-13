@@ -1,0 +1,9 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Fire alarm panel",
+    "zh-CN": "火灾报警控制器"
+  },
+  "always_safety_critical": true,
+  "fields": {}
+}

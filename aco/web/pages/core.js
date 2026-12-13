@@ -1,0 +1,88 @@
+// What every part of the pages needs: the state of the page, texts, names, numbers, times and requests to the server.
+const start = JSON.parse(document.documentElement.dataset.start)
+const kept = name => { try { return localStorage.getItem('aco.' + name) } catch { return null } }
+
+export const S = {
+  person: kept('person') || start.person, lang: kept('lang') || start.language,
+  theme: kept('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+  run: null, // an older run that a person looks at; null is the latest one
+  texts: {}, people: [], rights: {}, names: null, data: null, route: null, live: {active: false, speed: 30},
+  open: null, detail: null, sheet: null, // the side panel: a resource, or a title with lines or resources
+  filter: null, view: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
+}
+
+export function keep(name, value) {
+  S[name] = value
+  try { localStorage.setItem('aco.' + name, value) } catch { /* the choice then lasts until the page is closed */ }
+}
+
+export async function api(name, values = {}, change = false) {
+  const query = new URLSearchParams()
+  if (!change) {
+    for (const [key, value] of Object.entries(values)) for (const one of [value].flat()) if (one != null) query.append(key, one)
+  }
+  let answer
+  try {
+    answer = await fetch(`/api/${name}${query.size ? '?' + query : ''}`, {
+      method: change ? 'POST' : 'GET', body: change ? JSON.stringify(values) : undefined,
+      headers: {'X-ACO-Key': start.key, 'X-ACO-Person': encodeURIComponent(S.person || ''), 'X-ACO-Language': S.lang},
+    })
+  } catch {
+    S.lost = 'lost'
+    throw {refused: [t('lost')]}
+  }
+  S.lost = answer.status == 403 ? 'restarted' : null
+  if (S.lost) throw {refused: [t('restarted')]}
+  if (name == 'export' && answer.headers.get('Content-Disposition')) {
+    return {name: answer.headers.get('Content-Disposition').match(/"(.+)"/)[1], document: await answer.blob()}
+  }
+  const found = await answer.json()
+  if (found.refused) throw found
+  return found
+}
+
+// --- texts
+
+/** The text in the language of the reader. With a count of 1 a text of its own may exist. */
+export function t(key, values = {}) {
+  const one = values.count === 1 && S.texts[`web.${key}_one`]
+  return (one || (S.texts[`web.${key}`] ?? key)).replace(/\{\{(\w+)\}\}/g, (_, name) => values[name] ?? '')
+}
+export const esc = text => String(text ?? '').replace(/[&<>"']/g, sign => `&#${sign.charCodeAt()};`)
+export const T = (key, values) => esc(t(key, values))
+export const ic = name => `<i class="i" style="--i:url(/vendor/icons/${name}.svg)"></i>`
+export const nf = value => value == null ? '–' : Number(value).toLocaleString('en', {maximumFractionDigits: Math.abs(value) < 10 ? 2 : 1})
+export const comma = () => S.lang.startsWith('zh') ? '，' : ', '
+export const colon = () => S.lang.startsWith('zh') ? '：' : ': '
+
+// --- times, always those of the airport
+
+export const seconds = at => typeof at == 'number' ? at : Date.parse(at) / 1000
+const local = at => new Date((seconds(at) + S.names.offset) * 1000).toISOString()
+export const clock = (at, withSeconds) => local(at).slice(11, withSeconds ? 19 : 16)
+export const moment = at => at == null ? '–' : `${local(at).slice(0, 10)} ${local(at).slice(11, 16)}`
+/** Today of the run only the time, otherwise with the date. */
+export const when = at => {
+  const now = S.data?.run?.now
+  return now && local(at).slice(0, 10) == local(now).slice(0, 10) ? clock(at, true) : moment(at)
+}
+
+// --- resources
+
+export const resource = id => S.names.resources[id] || [id, id.split(':')[1], null, null]
+export const nm = id => resource(id)[0]
+export const type = id => S.names.types[resource(id)[1]] || ['', '', false]
+export const metric = (id, name) => S.names.metrics[resource(id)[1]]?.[name] || [name, '']
+export const unit = text => !text || text == 'count' ? '' : ` ${text}`
+export const may = right => {
+  const role = S.people.find(item => item.name == S.person)?.role
+  return Boolean(S.rights[role]?.includes(right))
+}
+
+/** abnormal, reached (depends on a cause), normal or unknown. */
+export const ORDER = ['abnormal', 'reached', 'normal', 'unknown']
+export function stateOf(id, data) {
+  const service = data.services?.[id], state = data.states?.[id]
+  return service == 'failing' || state == 'abnormal' ? 'abnormal' : service || data.reach?.has(id) ? 'reached' : state || 'unknown'
+}
+export const cell = (state, rest = '') => `<i class="cell ${state}" ${rest}></i>`

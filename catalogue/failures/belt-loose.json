@@ -1,0 +1,60 @@
+{
+  "name": {
+    "en": "Loose belt",
+    "zh-CN": "皮带松弛"
+  },
+  "types": [
+    "conveyor"
+  ],
+  "part": {
+    "en": "belt",
+    "zh-CN": "皮带"
+  },
+  "function": {
+    "en": "Carries the baggage at constant speed",
+    "zh-CN": "以恒定速度输送行李"
+  },
+  "failure": {
+    "en": "The belt slips and runs more slowly than the drive",
+    "zh-CN": "皮带打滑，速度低于驱动速度"
+  },
+  "mechanism": {
+    "en": "The belt stretches or its tensioner moves, so the tension falls",
+    "zh-CN": "皮带伸长或张紧装置移位，张力随之下降"
+  },
+  "signs": [
+    {
+      "metric": "belt_tension",
+      "shows": "slowly",
+      "required": true
+    },
+    {
+      "metric": "vibration",
+      "shows": "slowly"
+    },
+    {
+      "metric": "speed",
+      "shows": "outside"
+    }
+  ],
+  "checks": {
+    "belt_tension": {
+      "en": "Measure the belt tension",
+      "zh-CN": "测量皮带张力"
+    }
+  },
+  "steps": [
+    {
+      "en": "Check the belt for stretch and wear",
+      "zh-CN": "检查皮带是否伸长和磨损"
+    },
+    {
+      "en": "Set the belt tension to the value of the manufacturer",
+      "zh-CN": "将皮带张力调整到制造商规定值"
+    }
+  ],
+  "source": {
+    "en": "Assumption of ACO, not yet checked by maintenance staff",
+    "zh-CN": "ACO 的假设，尚未经维修人员核实"
+  }
+}

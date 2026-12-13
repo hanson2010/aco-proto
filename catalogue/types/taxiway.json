@@ -1,0 +1,9 @@
+{
+  "domain": "APT",
+  "name": {
+    "en": "Taxiway",
+    "zh-CN": "滑行道"
+  },
+  "location": true,
+  "fields": {}
+}

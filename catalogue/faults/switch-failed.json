@@ -1,0 +1,31 @@
+{
+  "name": {
+    "en": "A switch fails with everything behind it",
+    "zh-CN": "交换机故障，其后方设备全部失联"
+  },
+  "ended_by": [
+    "use_standby"
+  ],
+  "target": {
+    "silent": true
+  },
+  "spread": [
+    {
+      "steps": 1,
+      "types": [
+        "switch"
+      ],
+      "delay_s": 0,
+      "silent": true
+    },
+    {
+      "steps": 2,
+      "types": [
+        "display",
+        "access-point"
+      ],
+      "delay_s": 0,
+      "silent": true
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "fire_alarm": {
+    "name": {
+      "en": "fire alarm",
+      "zh-CN": "火灾报警"
+    },
+    "unit": "count",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "limit": 0,
+    "shows": "alarm",
+    "fixed": true,
+    "safety_limit": {
+      "high": 0.5,
+      "advice": {
+        "en": "Follow the fire plan of the area",
+        "zh-CN": "请执行该区域的消防预案"
+      }
+    }
+  }
+}

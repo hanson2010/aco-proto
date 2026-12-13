@@ -1,0 +1,7 @@
+{
+  "relations": [
+    {"source": "it:application:gate-planning", "type": "DEPENDS_ON", "target": "it:database:fids-01", "origin": "discovery", "confidence": 0.55},
+    {"source": "it:application:passenger-counting", "type": "DEPENDS_ON", "target": "it:message-service:airport", "origin": "discovery", "confidence": 0.6},
+    {"source": "mec:generator:gen-1", "type": "POWERS", "target": "mec:circuit:it-a", "origin": "discovery", "confidence": 0.4}
+  ]
+}

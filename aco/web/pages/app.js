@@ -1,0 +1,353 @@
+// Keeps the page up to date: asks the server, draws, and carries out what a person clicks.
+import {S, api, keep, t, T, esc, ic, nm, clock, colon, may, stateOf} from './core.js'
+import {mount, nameOf, tip} from './draw.js'
+import {PAGES, SPEEDS, panel} from './pages.js'
+
+const $ = selector => document.querySelector(selector)
+const NAV = [['overview', 'layout-dashboard'], ['incidents', 'alert-triangle'], ['services', 'building-airport'], ['equipment', 'engine'],
+  ['reviews', 'clipboard-check'], ['simulation', 'player-play'], ['settings', 'settings']]
+const EVERY = 2000 // milliseconds between two questions to the server
+
+const routeOf = () => {
+  const [, page, id] = location.hash.split('/')
+  return {page: PAGES[page] ? page : 'overview', id}
+}
+const known = () => S.people.some(item => item.name == S.person)
+
+// --- get
+
+let turn = 0, loading = 0
+async function load() {
+  loading++
+  try { await fetched() } finally { loading-- }
+}
+async function fetched() {
+  const mine = ++turn, route = routeOf()
+  let data
+  try {
+    data = await api(route.page, {run: S.run, number: route.page == 'incident' ? route.id : null})
+  } catch (problem) {
+    if (S.lost) return strip()
+    data = {failed: problem.refused}
+  }
+  if (mine != turn) return
+  if (S.route && (S.route.page != route.page || S.route.id != route.id)) S.lines = {}
+  Object.assign(S, {data, route})
+  for (const found of Object.values(S.lines)) Object.assign(found, {stale: true, used: false})
+  await detail()
+  if (mine == turn) draw()
+}
+
+async function detail() {
+  if (!S.open) return
+  const id = S.open
+  try {
+    const found = await api('resource', {id, run: S.data?.run?.number})
+    if (S.open == id) S.detail = found
+  } catch (problem) {
+    say('refused', problem.refused)
+    S.open = null
+  }
+}
+
+async function texts() {
+  Object.assign(S, await api('people'))
+  S.names = known() ? await api('names') : null
+}
+
+/** Texts of commands that stand on the page. */
+async function embedded() {
+  const wanted = Object.values(S.lines).filter(found => found.used && found.stale)
+  if (!wanted.length) return
+  await Promise.all(wanted.map(async found => {
+    found.stale = false
+    try { found.lines = (await api('show', {arguments: found.args})).lines; found.refused = null } catch (problem) { found.refused = problem.refused }
+  }))
+  draw()
+}
+
+async function ask() {
+  if (document.hidden || !known() || loading) return // a slow answer is never overtaken by the next question
+  const before = S.lost
+  try {
+    const {change, run} = await api('state'), moved = change != S.change || JSON.stringify(run) != JSON.stringify(S.live)
+    Object.assign(S, {change, live: run})
+    if (moved || before) await load()
+  } catch { strip() }
+}
+
+// --- draw
+
+const drawn = {}
+function put(selector, html) {
+  if (drawn[selector] === html) return
+  drawn[selector] = html
+  $(selector).innerHTML = html
+}
+/** Finds an element again after its page was drawn again. */
+const sign = element => [element.tagName, JSON.stringify(element.dataset), element.name, element.value && element.type == 'checkbox' ? element.value : '', element.getAttribute('href'), element.closest('form')?.dataset.key].join('|')
+
+function draw() {
+  const active = document.activeElement
+  if (active?.tagName == 'SELECT' && active.closest('main')) return void active.addEventListener('blur', draw, {once: true}) // it may be open
+  const mark = active && active != document.body ? sign(active) : null, caret = mark && [active.selectionStart, active.selectionEnd]
+  document.documentElement.dataset.theme = S.theme
+  document.documentElement.lang = S.lang
+  header()
+  strip()
+  if (!known()) put('#page', welcome())
+  else if (S.data) {
+    put('#page', S.data.failed ? `<div class="empty">${S.data.failed.map(text => `<p>${esc(text)}</p>`).join('')}</div>` : PAGES[S.route.page](S.data, S.route.id))
+  }
+  const beside = $('#drawer'), open = known() && Boolean(S.open || S.sheet)
+  beside.hidden = !open
+  beside.classList.toggle('wide', Boolean(S.sheet && !S.sheet.members))
+  put('#drawer', open ? panel() : '')
+  restore()
+  const again = mark && !active.isConnected && [...document.querySelectorAll('a,button,input,select,textarea,summary,g.node')].find(element => sign(element) == mark)
+  if (again) {
+    again.focus({preventScroll: true})
+    try { if (caret[0] != null) again.setSelectionRange(...caret) } catch { /* fields such as dates have no caret */ }
+  }
+  mount()
+  embedded()
+}
+
+/** Puts back what was typed. */
+function restore() {
+  for (const form of document.querySelectorAll('form[data-key]')) {
+    const typed = S.typed[form.dataset.key]
+    for (const one of typed ? form.elements : []) {
+      if (!(one.name in typed)) continue
+      if (one.type == 'checkbox') one.checked = typed[one.name].includes(one.value)
+      else one.value = typed[one.name][0] ?? ''
+    }
+  }
+}
+
+function header() {
+  const page = routeOf().page, here = page == 'incident' ? 'incidents' : page, run = S.data?.run
+  put('#top', `<a class="mark" href="#/overview">ACO</a><nav>${known() ? NAV.map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
+    <div class="tools">${known() ? `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
+    <span class="seg"><button data-lang="en" aria-pressed="${S.lang == 'en'}">EN</button><button data-lang="zh-CN" aria-pressed="${S.lang == 'zh-CN'}">中文</button></span>
+    <button class="btn lite solo" data-theme-to aria-label="${T('theme')}">${ic(S.theme == 'light' ? 'moon' : 'sun')}</button></div>
+    <div class="clock">${run && S.names ? `<b class="num">${clock(run.now, true)}</b>` : ''}<div class="small sub">${T('simulated')}</div></div>`)
+}
+
+/** What concerns the whole page: the connection, the active run, and which run is shown. */
+function strip() {
+  const {live, data} = S, run = data?.run, parts = []
+  if (S.lost) parts.push(`<span>${T(S.lost)}</span>${S.lost == 'restarted' ? `<button class="btn lite" data-reload>${ic('refresh')}${T('reload')}</button>` : ''}`)
+  if (live.active) {
+    parts.push(`<span class="pulse"></span><span>${T('run_goes_on')}</span>${may('run') ? `<select data-speed aria-label="${T('speed')}">${SPEEDS.map(([value, key]) => `<option value="${value}" ${live.speed == value ? 'selected' : ''}>${T(key)}</option>`).join('')}</select>
+      <button class="btn lite" data-stop>${ic('player-stop')}${T('stop_run')}</button>` : ''}`)
+  } else if (live.error) parts.push(`<span>${T('run_failed')}${colon()}${esc(live.error)}</span>`)
+  if (S.run != null) parts.push(`<span>${T('older_run', {run: S.run})}</span><button class="btn lite" data-look="">${T('latest_run')}</button>`)
+  if (!live.active && run?.state == 'waiting' && may('run') && !(data.waiting || data.actions?.filter(item => item.waits) || [1]).length) {
+    parts.push(`<span>${T('run_can_go_on')}</span><button class="btn main lite" data-continue="${run.number}">${ic('player-play')}${T('continue')}</button>`)
+  }
+  put('#strip', parts.map(part => `<div>${part}</div>`).join(''))
+}
+
+const welcome = () => `<div class="empty"><h1>${T('who')}</h1>${S.people.length ? `<p class="sub">${T('no_passwords')}</p><div class="row">${S.people.map(item => `<button class="btn" data-be="${esc(item.name)}">${ic('user')}${esc(item.name)} <span class="sub">${esc(item.role_name)}</span></button>`).join('')}</div>`
+  : `<p class="sub">${T('nobody_yet')}</p><code>python -m aco person NAME --role admin</code>`}</div>`
+
+let quiet
+function say(kind, found) {
+  clearTimeout(quiet)
+  const box = $('#said')
+  box.hidden = !found?.length
+  box.className = kind
+  box.innerHTML = `<div>${(found || []).slice(0, 6).map(text => `<p>${esc(text)}</p>`).join('')}</div><button class="btn lite solo" data-quiet aria-label="${T('close')}">${ic('x')}</button>`
+  if (kind == 'done') quiet = setTimeout(() => { box.hidden = true }, 8000)
+}
+
+// --- change
+
+let busy = false
+/** sheet: title under which a long answer is shown. Returns whether it worked. */
+async function carryOut(request, sheet) {
+  if (busy) return false
+  busy = true
+  const wait = setTimeout(() => say('wait', [t('working')]), 600)
+  try {
+    const found = await request()
+    clearTimeout(wait)
+    if (sheet) {
+      Object.assign(S, {open: null, sheet: {title: sheet, found: found.lines}})
+      say('done', null)
+    } else say('done', found.lines ? found.lines.map(([, text]) => text).slice(0, 4) : null)
+    if (found.speed != null) S.live = found
+    return true
+  } catch (problem) {
+    clearTimeout(wait)
+    if (!problem.refused) throw problem
+    say('refused', problem.refused)
+    return false
+  } finally {
+    busy = false
+    await load()
+  }
+}
+
+const command = (args, sheet) => carryOut(() => api('do', {arguments: args}, true), sheet)
+const background = values => carryOut(() => api('run', values, true))
+
+async function reader() {
+  await texts()
+  if (S.sheet?.args) await showSheet(S.sheet.args, S.sheet.title)
+  await load()
+  if (!known()) draw()
+}
+
+async function become(name) {
+  keep('person', name)
+  S.view = null
+  const language = S.people.find(item => item.name == name)?.language
+  if (language) keep('lang', language)
+  await reader()
+}
+
+async function showSheet(args, title) {
+  Object.assign(S, {open: null, sheet: {args, title}})
+  draw()
+  try {
+    const {lines} = await api('show', {arguments: args})
+    if (S.sheet?.args == args) S.sheet.found = lines
+  } catch (problem) {
+    S.sheet = null
+    say('refused', problem.refused)
+  }
+  draw()
+}
+
+async function save(args) {
+  try {
+    const found = await api('export', {arguments: args}), link = document.createElement('a')
+    link.href = URL.createObjectURL(found.document)
+    link.download = found.name
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+    say('done', [t('exported', {file: found.name})])
+  } catch (problem) { say('refused', problem.refused) }
+}
+
+/** Fills the fields of a form into its arguments; an empty field leaves its argument out. */
+function filled(form) {
+  const values = new FormData(form)
+  return JSON.parse(form.dataset.args).flatMap(part => {
+    const place = part.match(/^(.*)@(\w+)$/)
+    if (!place) return [part]
+    const value = values.getAll(place[2]).map(one => one.trim()).filter(Boolean).join(',')
+    // Without any tick the choice is empty, which is something else than no answer.
+    return value || form.querySelector(`[type=checkbox][name=${place[2]}]`) ? [place[1] + value] : []
+  })
+}
+
+const ACTIONS = {
+  do: (value, data) => command(JSON.parse(value), data.answer),
+  sheet: (value, data) => showSheet(JSON.parse(value), data.title),
+  export: value => save(JSON.parse(value)),
+  r: async id => {
+    Object.assign(S, {open: id, sheet: null, detail: null})
+    draw()
+    await detail()
+    draw()
+  },
+  box: number => {
+    const box = S.data.diagram.boxes[number]
+    const states = Object.fromEntries(box.resources.map(id => [id, box.state == 'failing' ? 'abnormal' : box.state == 'at_risk' ? 'reached' : stateOf(id, {states: S.data.states})]))
+    Object.assign(S, {open: null, sheet: {title: nameOf(box), members: box.resources, states}})
+    draw()
+  },
+  close: () => { Object.assign(S, {open: null, sheet: null, detail: null}); draw() },
+  filter: value => { S.filter = S.filter == value ? null : value; draw() },
+  view: value => { S.view = value; draw() },
+  lang: async value => {
+    if (value == S.lang) return
+    keep('lang', value)
+    say('done', null)
+    if (known()) await api('own', {language: value}, true).catch(() => {})
+    await reader()
+  },
+  themeTo: () => { keep('theme', S.theme == 'light' ? 'dark' : 'light'); draw() },
+  be: become,
+  look: value => { S.run = value ? Number(value) : null; load() },
+  continue: value => background({do: 'continue', run: Number(value), speed: S.live.speed}),
+  stop: () => background({do: 'stop'}),
+  quiet: () => { $('#said').hidden = true },
+  reload: () => location.reload(),
+}
+
+document.addEventListener('click', event => {
+  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-continue],[data-stop],[data-quiet],[data-reload]'); element;) {
+    const name = Object.keys(ACTIONS).find(name => name in element.dataset)
+    return void ACTIONS[name](element.dataset[name], element.dataset)
+  }
+})
+document.addEventListener('submit', async event => {
+  event.preventDefault()
+  const form = event.target, values = new FormData(form)
+  if ('pair' in form.dataset) {
+    S.typed.pair = [values.get('first'), values.get('second')]
+    return draw()
+  }
+  const done = 'run' in form.dataset
+    ? await background({do: 'start', scenario: values.get('scenario'), seed: Number(values.get('seed')), speed: Number(values.get('speed')), fixed: values.has('fixed'), without_actions: values.has('without_actions')})
+    : await command(filled(form), form.dataset.answer)
+  if (!done) return
+  delete S.typed[form.dataset.key]
+  for (const fold of [...S.opened]) if (form.closest(`[data-fold="${CSS.escape(fold)}"]`)) S.opened.delete(fold)
+  form.reset()
+  if ('run' in form.dataset) {
+    S.run = null
+    location.hash = '#/overview'
+  } else draw()
+})
+document.addEventListener('input', event => {
+  const form = event.target.closest('form[data-key]')
+  if (form) (S.typed[form.dataset.key] ||= {})[event.target.name] = new FormData(form).getAll(event.target.name)
+})
+document.addEventListener('change', async event => {
+  const {dataset, value} = event.target
+  if (event.target.tagName == 'SELECT') event.target.blur() // otherwise the page waits with drawing until the field is left
+  if ('person' in dataset) await become(value)
+  if ('speed' in dataset) await background({do: 'speed', speed: Number(value)})
+  if ('role' in dataset) await command(['person', `--role=${value}`, '--', dataset.role])
+  if ('figure' in dataset) { S.typed.figure = {name: value}; draw() }
+  if ('own' in dataset) {
+    S.view = null
+    await carryOut(() => api('own', {view: value}, true))
+    Object.assign(S, await api('people'))
+  }
+})
+document.addEventListener('toggle', event => {
+  const key = event.target.dataset?.fold
+  if (key) S.opened[event.target.open ? 'add' : 'delete'](key)
+}, true)
+document.addEventListener('keydown', event => {
+  if (event.key == 'Escape' && (S.open || S.sheet)) ACTIONS.close()
+  if ((event.key == 'Enter' || event.key == ' ') && event.target.matches?.('g.node')) {
+    event.preventDefault()
+    event.target.dispatchEvent(new MouseEvent('click', {bubbles: true}))
+  }
+})
+document.addEventListener('mousemove', event => tip(event.target.closest?.('[data-tip]')?.dataset.tip, event))
+addEventListener('resize', () => mount())
+addEventListener('hashchange', () => { Object.assign(S, {open: null, sheet: null, detail: null}); scrollTo(0, 0)
+  header()
+  const late = setTimeout(() => $('#page').classList.add('late'), 250)
+  load().finally(() => { clearTimeout(late); $('#page').classList.remove('late') })
+})
+document.addEventListener('visibilitychange', ask)
+
+document.documentElement.dataset.theme = S.theme
+try {
+  await texts()
+  if (!known()) draw()
+  else {
+    Object.assign(S, await api('state').then(({change, run}) => ({change, live: run})))
+    await load()
+  }
+} catch (problem) { say('refused', problem.refused || [String(problem)]) }
+setInterval(ask, EVERY)

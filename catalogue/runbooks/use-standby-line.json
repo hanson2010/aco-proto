@@ -1,0 +1,77 @@
+{
+  "name": {
+    "en": "Change to the standby line",
+    "zh-CN": "切换到备用输送线"
+  },
+  "tier": "T2",
+  "when": {
+    "types": [
+      "conveyor"
+    ],
+    "kinds": [
+      "declining"
+    ]
+  },
+  "targets": "whole",
+  "most_targets": 1,
+  "interrupts": true,
+  "do": "use_standby",
+  "undo": "use_main",
+  "quiet_time": 120,
+  "steps": [
+    {
+      "en": "Start {standby}, wait for its rated speed, move the baggage over, then stop {target}",
+      "zh-CN": "启动{standby}，达到额定速度后转移行李，再停止{target}"
+    }
+  ],
+  "undo_steps": [
+    {
+      "en": "Start {target}, wait for its rated speed, move the baggage back, then stop {standby}",
+      "zh-CN": "启动{target}，达到额定速度后移回行李，再停止{standby}"
+    }
+  ],
+  "repair": [
+    {
+      "en": "Secure {cause} against starting and repair it",
+      "zh-CN": "将{cause}上锁后维修"
+    },
+    {
+      "en": "Test {target}, then change back to it",
+      "zh-CN": "测试{target}后切换回来"
+    }
+  ],
+  "wait_s": 300,
+  "check_s": 600,
+  "goals": [
+    {
+      "of": "fed",
+      "types": [
+        "sorter"
+      ],
+      "metric": "sorting_success",
+      "at_least": 99.5
+    },
+    {
+      "of": "standby",
+      "metric": "waiting_bags",
+      "fewer_than_before": true
+    },
+    {
+      "of": "target",
+      "metric": "speed",
+      "at_most": 0.1
+    },
+    {
+      "of": "standby",
+      "metric": "speed",
+      "at_least": 1.6
+    }
+  ],
+  "loses": [
+    "sorting-exit"
+  ],
+  "delay": {
+    "per_minute": "load",
+    "seconds": 120
+  }
+}

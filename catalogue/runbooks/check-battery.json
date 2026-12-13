@@ -1,0 +1,30 @@
+{
+  "name": {
+    "en": "Check the UPS and its battery",
+    "zh-CN": "检查不间断电源及其电池"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "ups"
+    ],
+    "kinds": [
+      "degraded"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Check the battery of {target} for swelling, leaks and smell; keep a safe distance",
+      "zh-CN": "检查{target}的电池是否鼓包、漏液或有异味，并保持安全距离"
+    },
+    {
+      "en": "Check the cooling of the room and the charger",
+      "zh-CN": "检查机房制冷和充电器"
+    },
+    {
+      "en": "Decide whether the battery is taken out of service",
+      "zh-CN": "决定是否停用该电池"
+    }
+  ]
+}

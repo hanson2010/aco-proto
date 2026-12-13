@@ -1,0 +1,17 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Baggage reclaim belt",
+    "zh-CN": "行李提取转盘"
+  },
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    }
+  }
+}

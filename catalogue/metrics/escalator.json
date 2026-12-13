@@ -1,0 +1,56 @@
+{
+  "step_speed": {
+    "name": {
+      "en": "step speed",
+      "zh-CN": "梯级速度"
+    },
+    "unit": "m/s",
+    "interval_s": 60,
+    "abnormal": "low",
+    "smallest_change": 0.02,
+    "limit": {
+      "field": "rated_speed_mps",
+      "share": 0.9
+    }
+  },
+  "handrail_speed": {
+    "name": {
+      "en": "handrail speed compared with the steps",
+      "zh-CN": "扶手带相对梯级速度"
+    },
+    "unit": "%",
+    "interval_s": 60,
+    "abnormal": "low",
+    "smallest_change": 1,
+    "limit": 90,
+    "safety_limit": {
+      "low": 85,
+      "high": 115
+    },
+    "wear": {
+      "rise_share": 0.01,
+      "running": {
+        "metric": "step_speed",
+        "above": 0.05
+      }
+    }
+  },
+  "chain_vibration": {
+    "name": {
+      "en": "drive chain vibration",
+      "zh-CN": "驱动链振动"
+    },
+    "unit": "mm/s",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0.3,
+    "limit": 4,
+    "wear": {
+      "rise_share": 0.1,
+      "running": {
+        "metric": "step_speed",
+        "above": 0.05
+      }
+    }
+  }
+}

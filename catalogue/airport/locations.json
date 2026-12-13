@@ -1,0 +1,33 @@
+{
+  "resources": [
+    {"id": "apt:terminal:t3", "name": {"en": "Terminal T3", "zh-CN": "T3 航站楼"}, "criticality": "P0"},
+    {"id": "apt:area:departures-hall", "name": {"en": "Departures hall", "zh-CN": "出发大厅"}, "criticality": "P1", "location": "apt:terminal:t3", "fields": {"occupancy_limit": 3000}},
+    {"id": "apt:area:arrivals-hall", "name": {"en": "Arrivals hall", "zh-CN": "到达大厅"}, "criticality": "P1", "location": "apt:terminal:t3", "fields": {"occupancy_limit": 2000}},
+    {"id": "apt:area:baggage-reclaim", "name": {"en": "Baggage reclaim hall", "zh-CN": "行李提取厅"}, "criticality": "P1", "location": "apt:terminal:t3", "fields": {"occupancy_limit": 1500}},
+    {"id": "apt:area:east-pier", "name": {"en": "East pier", "zh-CN": "东指廊"}, "criticality": "P1", "location": "apt:terminal:t3", "fields": {"occupancy_limit": 1800}},
+    {"id": "apt:area:west-pier", "name": {"en": "West pier", "zh-CN": "西指廊"}, "criticality": "P1", "location": "apt:terminal:t3", "fields": {"occupancy_limit": 1800}},
+    {"id": "apt:area:baggage-hall", "name": {"en": "Baggage hall", "zh-CN": "行李分拣大厅"}, "criticality": "P0", "location": "apt:terminal:t3"},
+    {"id": "apt:gate:e01", "name": {"en": "Gate E01", "zh-CN": "E01 登机口"}, "criticality": "P1", "location": "apt:area:east-pier", "fields": {"stand": "101"}},
+    {"id": "apt:gate:e02", "name": {"en": "Gate E02", "zh-CN": "E02 登机口"}, "criticality": "P1", "location": "apt:area:east-pier", "fields": {"stand": "102"}},
+    {"id": "apt:gate:e03", "name": {"en": "Gate E03", "zh-CN": "E03 登机口"}, "criticality": "P1", "location": "apt:area:east-pier", "fields": {"stand": "103"}},
+    {"id": "apt:gate:e04", "name": {"en": "Gate E04", "zh-CN": "E04 登机口"}, "criticality": "P1", "location": "apt:area:east-pier", "fields": {"stand": "104"}},
+    {"id": "apt:gate:e05", "name": {"en": "Gate E05", "zh-CN": "E05 登机口"}, "criticality": "P1", "location": "apt:area:east-pier", "fields": {"stand": "105"}},
+    {"id": "apt:gate:e06", "name": {"en": "Gate E06", "zh-CN": "E06 登机口"}, "criticality": "P1", "location": "apt:area:east-pier", "fields": {"stand": "106"}},
+    {"id": "apt:gate:w01", "name": {"en": "Gate W01", "zh-CN": "W01 登机口"}, "criticality": "P1", "location": "apt:area:west-pier", "fields": {"stand": "201"}},
+    {"id": "apt:gate:w02", "name": {"en": "Gate W02", "zh-CN": "W02 登机口"}, "criticality": "P1", "location": "apt:area:west-pier", "fields": {"stand": "202"}},
+    {"id": "apt:gate:w03", "name": {"en": "Gate W03", "zh-CN": "W03 登机口"}, "criticality": "P1", "location": "apt:area:west-pier", "fields": {"stand": "203"}},
+    {"id": "apt:gate:w04", "name": {"en": "Gate W04", "zh-CN": "W04 登机口"}, "criticality": "P1", "location": "apt:area:west-pier", "fields": {"stand": "204"}},
+    {"id": "apt:gate:w05", "name": {"en": "Gate W05", "zh-CN": "W05 登机口"}, "criticality": "P1", "location": "apt:area:west-pier", "fields": {"stand": "205"}},
+    {"id": "apt:gate:w06", "name": {"en": "Gate W06", "zh-CN": "W06 登机口"}, "criticality": "P1", "location": "apt:area:west-pier", "fields": {"stand": "206"}},
+    {"id": "apt:room:server-room-a", "name": {"en": "Server room A", "zh-CN": "A 机房"}, "criticality": "P0", "location": "apt:terminal:t3"},
+    {"id": "apt:room:server-room-b", "name": {"en": "Server room B", "zh-CN": "B 机房"}, "criticality": "P0", "location": "apt:terminal:t3"},
+    {"id": "apt:room:network-room-east", "name": {"en": "Network room east pier", "zh-CN": "东指廊弱电间"}, "criticality": "P0", "location": "apt:area:east-pier"},
+    {"id": "apt:room:network-room-west", "name": {"en": "Network room west pier", "zh-CN": "西指廊弱电间"}, "criticality": "P0", "location": "apt:area:west-pier"},
+    {"id": "apt:room:network-room-hall", "name": {"en": "Network room halls", "zh-CN": "大厅弱电间"}, "criticality": "P0", "location": "apt:terminal:t3"},
+    {"id": "apt:room:energy-centre", "name": {"en": "Energy centre", "zh-CN": "能源中心"}, "criticality": "P0"},
+    {"id": "apt:room:substation", "name": {"en": "Substation", "zh-CN": "变电站"}, "criticality": "P0"},
+    {"id": "apt:room:lighting-station", "name": {"en": "Airfield lighting station", "zh-CN": "助航灯光站"}, "criticality": "P0"},
+    {"id": "apt:runway:09-27", "name": {"en": "Runway 09/27", "zh-CN": "09/27 跑道"}, "criticality": "P0", "fields": {"length_m": 3600}},
+    {"id": "apt:taxiway:a", "name": {"en": "Taxiway A", "zh-CN": "A 滑行道"}, "criticality": "P1"}
+  ]
+}

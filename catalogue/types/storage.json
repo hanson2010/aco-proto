@@ -1,0 +1,24 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Storage system",
+    "zh-CN": "存储系统"
+  },
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    },
+    "capacity_tb": {
+      "kind": "number",
+      "name": {
+        "en": "capacity (TB)",
+        "zh-CN": "容量（TB）"
+      }
+    }
+  }
+}

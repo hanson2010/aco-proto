@@ -1,0 +1,1292 @@
+{
+  "start": "it:database:fids-01",
+  "services": [
+    {
+      "id": "apt:service:airport-website",
+      "name": {
+        "en": "Flight information on the website",
+        "zh-CN": "网站航班信息"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "SERVES",
+          "id": "apt:service:airport-website"
+        }
+      ]
+    },
+    {
+      "id": "apt:service:announcements",
+      "name": {
+        "en": "Passenger announcements",
+        "zh-CN": "旅客广播"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:announcements"
+        },
+        {
+          "relation": "SERVES",
+          "id": "apt:service:announcements"
+        }
+      ]
+    },
+    {
+      "id": "apt:service:flight-displays-east",
+      "name": {
+        "en": "Flight displays, east pier",
+        "zh-CN": "东指廊航班显示"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-01"
+        },
+        {
+          "relation": "SERVES",
+          "id": "apt:service:flight-displays-east"
+        }
+      ]
+    },
+    {
+      "id": "apt:service:flight-displays-halls",
+      "name": {
+        "en": "Flight displays, halls",
+        "zh-CN": "大厅航班显示"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-01"
+        },
+        {
+          "relation": "SERVES",
+          "id": "apt:service:flight-displays-halls"
+        }
+      ]
+    },
+    {
+      "id": "apt:service:flight-displays-west",
+      "name": {
+        "en": "Flight displays, west pier",
+        "zh-CN": "西指廊航班显示"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-01"
+        },
+        {
+          "relation": "SERVES",
+          "id": "apt:service:flight-displays-west"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "it:application:fids-core",
+      "name": {
+        "en": "Flight information core",
+        "zh-CN": "航班信息核心服务"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        }
+      ]
+    },
+    {
+      "id": "it:application:fids-layout",
+      "name": {
+        "en": "Display layout service",
+        "zh-CN": "显示版式服务"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-layout"
+        }
+      ]
+    },
+    {
+      "id": "it:application:fids-search",
+      "name": {
+        "en": "Flight search",
+        "zh-CN": "航班查询服务"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-search"
+        }
+      ]
+    },
+    {
+      "id": "it:gateway:flight-info",
+      "name": {
+        "en": "Flight information gateway",
+        "zh-CN": "航班信息网关"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        }
+      ]
+    },
+    {
+      "id": "it:application:fids-display",
+      "name": {
+        "en": "Display control",
+        "zh-CN": "航显控制服务"
+      },
+      "criticality": "P0",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        }
+      ]
+    },
+    {
+      "id": "it:application:announcements",
+      "name": {
+        "en": "Announcement service",
+        "zh-CN": "广播服务"
+      },
+      "criticality": "P1",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:announcements"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-01",
+      "name": {
+        "en": "Flight display east pier 1",
+        "zh-CN": "东指廊 1 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-01"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-02",
+      "name": {
+        "en": "Flight display east pier 2",
+        "zh-CN": "东指廊 2 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-02"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-03",
+      "name": {
+        "en": "Flight display east pier 3",
+        "zh-CN": "东指廊 3 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-03"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-04",
+      "name": {
+        "en": "Flight display east pier 4",
+        "zh-CN": "东指廊 4 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-04"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-05",
+      "name": {
+        "en": "Flight display east pier 5",
+        "zh-CN": "东指廊 5 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-05"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-06",
+      "name": {
+        "en": "Flight display east pier 6",
+        "zh-CN": "东指廊 6 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-06"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-07",
+      "name": {
+        "en": "Flight display east pier 7",
+        "zh-CN": "东指廊 7 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-07"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-08",
+      "name": {
+        "en": "Flight display east pier 8",
+        "zh-CN": "东指廊 8 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-08"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-09",
+      "name": {
+        "en": "Flight display east pier 9",
+        "zh-CN": "东指廊 9 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-09"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-10",
+      "name": {
+        "en": "Flight display east pier 10",
+        "zh-CN": "东指廊 10 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-10"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-11",
+      "name": {
+        "en": "Flight display east pier 11",
+        "zh-CN": "东指廊 11 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-11"
+        }
+      ]
+    },
+    {
+      "id": "it:display:east-12",
+      "name": {
+        "en": "Flight display east pier 12",
+        "zh-CN": "东指廊 12 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:east-12"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-01",
+      "name": {
+        "en": "Flight display halls 1",
+        "zh-CN": "大厅 1 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-01"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-02",
+      "name": {
+        "en": "Flight display halls 2",
+        "zh-CN": "大厅 2 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-02"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-03",
+      "name": {
+        "en": "Flight display halls 3",
+        "zh-CN": "大厅 3 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-03"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-04",
+      "name": {
+        "en": "Flight display halls 4",
+        "zh-CN": "大厅 4 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-04"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-05",
+      "name": {
+        "en": "Flight display halls 5",
+        "zh-CN": "大厅 5 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-05"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-06",
+      "name": {
+        "en": "Flight display halls 6",
+        "zh-CN": "大厅 6 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-06"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-07",
+      "name": {
+        "en": "Flight display halls 7",
+        "zh-CN": "大厅 7 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-07"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-08",
+      "name": {
+        "en": "Flight display halls 8",
+        "zh-CN": "大厅 8 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-08"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-09",
+      "name": {
+        "en": "Flight display halls 9",
+        "zh-CN": "大厅 9 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-09"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-10",
+      "name": {
+        "en": "Flight display halls 10",
+        "zh-CN": "大厅 10 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-10"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-11",
+      "name": {
+        "en": "Flight display halls 11",
+        "zh-CN": "大厅 11 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-11"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-12",
+      "name": {
+        "en": "Flight display halls 12",
+        "zh-CN": "大厅 12 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-12"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-13",
+      "name": {
+        "en": "Flight display halls 13",
+        "zh-CN": "大厅 13 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-13"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-14",
+      "name": {
+        "en": "Flight display halls 14",
+        "zh-CN": "大厅 14 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-14"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-15",
+      "name": {
+        "en": "Flight display halls 15",
+        "zh-CN": "大厅 15 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-15"
+        }
+      ]
+    },
+    {
+      "id": "it:display:halls-16",
+      "name": {
+        "en": "Flight display halls 16",
+        "zh-CN": "大厅 16 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:halls-16"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-01",
+      "name": {
+        "en": "Flight display west pier 1",
+        "zh-CN": "西指廊 1 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-01"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-02",
+      "name": {
+        "en": "Flight display west pier 2",
+        "zh-CN": "西指廊 2 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-02"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-03",
+      "name": {
+        "en": "Flight display west pier 3",
+        "zh-CN": "西指廊 3 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-03"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-04",
+      "name": {
+        "en": "Flight display west pier 4",
+        "zh-CN": "西指廊 4 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-04"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-05",
+      "name": {
+        "en": "Flight display west pier 5",
+        "zh-CN": "西指廊 5 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-05"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-06",
+      "name": {
+        "en": "Flight display west pier 6",
+        "zh-CN": "西指廊 6 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-06"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-07",
+      "name": {
+        "en": "Flight display west pier 7",
+        "zh-CN": "西指廊 7 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-07"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-08",
+      "name": {
+        "en": "Flight display west pier 8",
+        "zh-CN": "西指廊 8 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-08"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-09",
+      "name": {
+        "en": "Flight display west pier 9",
+        "zh-CN": "西指廊 9 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-09"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-10",
+      "name": {
+        "en": "Flight display west pier 10",
+        "zh-CN": "西指廊 10 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-10"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-11",
+      "name": {
+        "en": "Flight display west pier 11",
+        "zh-CN": "西指廊 11 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-11"
+        }
+      ]
+    },
+    {
+      "id": "it:display:west-12",
+      "name": {
+        "en": "Flight display west pier 12",
+        "zh-CN": "西指廊 12 号航显屏"
+      },
+      "criticality": "P2",
+      "path": [
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-core"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:gateway:flight-info"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:application:fids-display"
+        },
+        {
+          "relation": "DEPENDS_ON",
+          "id": "it:display:west-12"
+        }
+      ]
+    }
+  ],
+  "left_out": [
+    "it:application:gate-planning DEPENDS_ON it:database:fids-01"
+  ]
+}

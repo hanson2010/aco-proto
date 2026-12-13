@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "Vibration rises quickly and then returns to normal",
+    "zh-CN": "振动快速上升后恢复正常"
+  },
+  "target": {
+    "metrics": {
+      "vibration": {
+        "rise": {
+          "per_s": 1.73611e-05,
+          "clears_s": 60
+        }
+      }
+    }
+  }
+}

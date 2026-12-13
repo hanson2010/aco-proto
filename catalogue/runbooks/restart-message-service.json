@@ -1,0 +1,28 @@
+{
+  "name": {
+    "en": "Restart the message service",
+    "zh-CN": "重启消息服务"
+  },
+  "tier": "T2",
+  "when": {
+    "types": [
+      "message-service"
+    ],
+    "kinds": [
+      "degraded"
+    ]
+  },
+  "targets": "cause",
+  "most_targets": 1,
+  "interrupts": true,
+  "do": "restart",
+  "undo": null,
+  "steps": [
+    {
+      "en": "Restart {target}",
+      "zh-CN": "重启{target}"
+    }
+  ],
+  "wait_s": 120,
+  "check_s": 120
+}

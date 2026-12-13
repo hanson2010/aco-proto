@@ -1,0 +1,14 @@
+{
+  "controller": "mec:controller:escalators",
+  "collected_by": "it:collection-point:terminal",
+  "protocol": "BACnet/IP",
+  "address": "127.0.0.1:15023",
+  "points": [
+    {"resource": "mec:escalator:es-01", "metric": "step_speed", "address": "analog-input:10", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
+    {"resource": "mec:escalator:es-01", "metric": "handrail_speed", "address": "analog-input:11", "unit": "%", "valid": [0, 200], "interval_s": 60},
+    {"resource": "mec:escalator:es-01", "metric": "chain_vibration", "address": "analog-input:12", "unit": "mm/s", "valid": [0, 50], "interval_s": 300},
+    {"resource": "mec:escalator:es-02", "metric": "step_speed", "address": "analog-input:20", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
+    {"resource": "mec:escalator:es-02", "metric": "handrail_speed", "address": "analog-input:21", "unit": "%", "valid": [0, 200], "interval_s": 60},
+    {"resource": "mec:escalator:es-02", "metric": "chain_vibration", "address": "analog-input:22", "unit": "mm/s", "valid": [0, 50], "interval_s": 300}
+  ]
+}

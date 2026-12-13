@@ -1,0 +1,14 @@
+{
+  "sorting_success": {
+    "name": {
+      "en": "sorting success",
+      "zh-CN": "分拣成功率"
+    },
+    "unit": "%",
+    "interval_s": 60,
+    "abnormal": "low",
+    "smallest_change": 0.1,
+    "limit": 99.5,
+    "fixed": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "domain": "APT",
+  "name": {
+    "en": "Gate",
+    "zh-CN": "登机口"
+  },
+  "location": true,
+  "fields": {
+    "stand": {
+      "kind": "text",
+      "name": {
+        "en": "aircraft stand",
+        "zh-CN": "机位"
+      }
+    }
+  }
+}

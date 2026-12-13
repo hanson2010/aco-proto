@@ -1,0 +1,43 @@
+{
+  "name": {
+    "en": "Six more departures crowd the east pier",
+    "zh-CN": "增加六个出港航班导致东指廊拥挤"
+  },
+  "start": "2026-12-12T06:00:00+08:00",
+  "minutes": 150,
+  "step_s": 60,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    },
+    {
+      "from_minute": 60,
+      "load": "peak"
+    }
+  ],
+  "senders": [
+    "it:people-counter:departures-hall",
+    "it:people-counter:arrivals-hall",
+    "it:people-counter:baggage-reclaim",
+    "it:people-counter:east-pier",
+    "it:people-counter:west-pier"
+  ],
+  "faults": [],
+  "more_flights": [
+    {
+      "flight": "departure",
+      "area": "apt:area:east-pier",
+      "count": 6,
+      "from_minute": 180,
+      "until_minute": 210,
+      "passengers": 260
+    }
+  ],
+  "expected": {
+    "incidents": 0,
+    "crowded": [
+      "apt:area:east-pier"
+    ]
+  }
+}

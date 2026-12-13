@@ -1,0 +1,20 @@
+{
+  "controller": "mec:controller:boarding-bridges",
+  "collected_by": "it:collection-point:terminal",
+  "protocol": "Modbus TCP",
+  "address": "127.0.0.1:15027",
+  "points": [
+    {"resource": "mec:boarding-bridge:e01", "metric": "interlock_fault", "address": "input:1", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:e02", "metric": "interlock_fault", "address": "input:2", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:e03", "metric": "interlock_fault", "address": "input:3", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:e04", "metric": "interlock_fault", "address": "input:4", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:e05", "metric": "interlock_fault", "address": "input:5", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:e06", "metric": "interlock_fault", "address": "input:6", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:w01", "metric": "interlock_fault", "address": "input:7", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:w02", "metric": "interlock_fault", "address": "input:8", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:w03", "metric": "interlock_fault", "address": "input:9", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:w04", "metric": "interlock_fault", "address": "input:10", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:w05", "metric": "interlock_fault", "address": "input:11", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:boarding-bridge:w06", "metric": "interlock_fault", "address": "input:12", "form": "uint16", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "domain": "APT",
+  "name": {
+    "en": "Area",
+    "zh-CN": "区域"
+  },
+  "location": true,
+  "fields": {
+    "occupancy_limit": {
+      "kind": "number",
+      "name": {
+        "en": "occupancy limit (persons)",
+        "zh-CN": "人数上限"
+      }
+    }
+  }
+}

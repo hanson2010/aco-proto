@@ -1,0 +1,30 @@
+{
+  "name": {
+    "en": "Secure and check the boarding bridge",
+    "zh-CN": "锁定并检查登机桥"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "boarding-bridge"
+    ],
+    "kinds": [
+      "failed"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Stop the use of {target} and secure it against movement",
+      "zh-CN": "停止使用{target}并防止其移动"
+    },
+    {
+      "en": "Check the interlock on site before anyone resets it",
+      "zh-CN": "复位前先到现场检查联锁"
+    }
+  ],
+  "airport_advice": {
+    "en": "Assign another gate to the flights that need {target}",
+    "zh-CN": "为需要{target}的航班另行分配登机口"
+  }
+}

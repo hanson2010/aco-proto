@@ -1,0 +1,70 @@
+{
+  "stopped": {
+    "name": {
+      "en": "stopped although it should run",
+      "zh-CN": "应运行但已停机"
+    },
+    "unit": "count",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "limit": 0,
+    "shows": "state",
+    "fixed": true
+  },
+  "electric_power": {
+    "name": {
+      "en": "electric power",
+      "zh-CN": "电功率"
+    },
+    "unit": "kW",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "measure"
+  },
+  "cooling_power": {
+    "name": {
+      "en": "cooling power",
+      "zh-CN": "制冷功率"
+    },
+    "unit": "kW",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "measure"
+  },
+  "water_temperature": {
+    "name": {
+      "en": "chilled water temperature",
+      "zh-CN": "冷冻水出水温度"
+    },
+    "unit": "°C",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "measure"
+  },
+  "energy_per_cooling": {
+    "name": {
+      "en": "corrected energy for cooling",
+      "zh-CN": "修正后单位制冷耗电"
+    },
+    "unit": "W/kW",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 25,
+    "calculated": true,
+    "limit": {
+      "field": "highest_energy_per_cooling",
+      "share": 1
+    },
+    "wear": {
+      "rise_share": 0.04,
+      "running": {
+        "metric": "cooling_power",
+        "above": 100
+      }
+    }
+  }
+}

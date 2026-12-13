@@ -1,0 +1,5 @@
+{
+  "detect_minutes": 2,
+  "cause_share": 0.8,
+  "approval_minutes": 3
+}

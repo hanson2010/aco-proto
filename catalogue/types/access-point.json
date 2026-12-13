@@ -1,0 +1,17 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Wireless access point",
+    "zh-CN": "无线接入点"
+  },
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    }
+  }
+}

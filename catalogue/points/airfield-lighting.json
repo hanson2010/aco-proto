@@ -1,0 +1,23 @@
+{
+  "controller": "mec:controller:airfield-lighting",
+  "collected_by": "it:collection-point:terminal",
+  "protocol": "Modbus TCP",
+  "address": "127.0.0.1:15026",
+  "points": [
+    {"resource": "mec:light-circuit:approach-09", "metric": "insulation", "address": "input:1", "form": "uint16", "unit": "MΩ", "scale": 0.01, "valid": [0, 600], "interval_s": 300},
+    {"resource": "mec:light-circuit:approach-09", "metric": "lamps_working", "address": "input:2", "form": "uint16", "unit": "%", "scale": 0.1, "valid": [0, 100], "interval_s": 300},
+    {"resource": "mec:light-circuit:approach-09", "metric": "circuit_current", "address": "input:3", "form": "uint16", "unit": "A", "scale": 0.01, "valid": [0, 20], "interval_s": 60},
+    {"resource": "mec:light-circuit:approach-27", "metric": "insulation", "address": "input:4", "form": "uint16", "unit": "MΩ", "scale": 0.01, "valid": [0, 600], "interval_s": 300},
+    {"resource": "mec:light-circuit:approach-27", "metric": "lamps_working", "address": "input:5", "form": "uint16", "unit": "%", "scale": 0.1, "valid": [0, 100], "interval_s": 300},
+    {"resource": "mec:light-circuit:approach-27", "metric": "circuit_current", "address": "input:6", "form": "uint16", "unit": "A", "scale": 0.01, "valid": [0, 20], "interval_s": 60},
+    {"resource": "mec:light-circuit:runway-edge", "metric": "insulation", "address": "input:7", "form": "uint16", "unit": "MΩ", "scale": 0.01, "valid": [0, 600], "interval_s": 300},
+    {"resource": "mec:light-circuit:runway-edge", "metric": "lamps_working", "address": "input:8", "form": "uint16", "unit": "%", "scale": 0.1, "valid": [0, 100], "interval_s": 300},
+    {"resource": "mec:light-circuit:runway-edge", "metric": "circuit_current", "address": "input:9", "form": "uint16", "unit": "A", "scale": 0.01, "valid": [0, 20], "interval_s": 60},
+    {"resource": "mec:light-circuit:runway-centre", "metric": "insulation", "address": "input:10", "form": "uint16", "unit": "MΩ", "scale": 0.01, "valid": [0, 600], "interval_s": 300},
+    {"resource": "mec:light-circuit:runway-centre", "metric": "lamps_working", "address": "input:11", "form": "uint16", "unit": "%", "scale": 0.1, "valid": [0, 100], "interval_s": 300},
+    {"resource": "mec:light-circuit:runway-centre", "metric": "circuit_current", "address": "input:12", "form": "uint16", "unit": "A", "scale": 0.01, "valid": [0, 20], "interval_s": 60},
+    {"resource": "mec:light-circuit:taxiway-a", "metric": "insulation", "address": "input:13", "form": "uint16", "unit": "MΩ", "scale": 0.01, "valid": [0, 600], "interval_s": 300},
+    {"resource": "mec:light-circuit:taxiway-a", "metric": "lamps_working", "address": "input:14", "form": "uint16", "unit": "%", "scale": 0.1, "valid": [0, 100], "interval_s": 300},
+    {"resource": "mec:light-circuit:taxiway-a", "metric": "circuit_current", "address": "input:15", "form": "uint16", "unit": "A", "scale": 0.01, "valid": [0, 20], "interval_s": 60}
+  ]
+}

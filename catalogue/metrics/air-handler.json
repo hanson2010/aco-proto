@@ -1,0 +1,49 @@
+{
+  "fan_power": {
+    "name": {
+      "en": "fan power",
+      "zh-CN": "风机功率"
+    },
+    "unit": "kW",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "measure"
+  },
+  "temperature": {
+    "name": {
+      "en": "air temperature",
+      "zh-CN": "空气温度"
+    },
+    "unit": "°C",
+    "interval_s": 300,
+    "abnormal": "both",
+    "smallest_change": 0,
+    "shows": "measure",
+    "only_with": "measures_area"
+  },
+  "humidity": {
+    "name": {
+      "en": "relative humidity",
+      "zh-CN": "相对湿度"
+    },
+    "unit": "%",
+    "interval_s": 300,
+    "abnormal": "both",
+    "smallest_change": 0,
+    "shows": "measure",
+    "only_with": "measures_area"
+  },
+  "co2": {
+    "name": {
+      "en": "CO₂",
+      "zh-CN": "CO₂ 浓度"
+    },
+    "unit": "ppm",
+    "interval_s": 300,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "shows": "measure",
+    "only_with": "measures_area"
+  }
+}

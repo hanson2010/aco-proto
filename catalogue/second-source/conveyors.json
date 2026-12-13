@@ -1,0 +1,5 @@
+{
+  "resources": [
+    {"id": "mec:conveyor:cv-t3-012", "name": {"en": "Conveyor CV-T3-012", "zh-CN": "CV-T3-012 输送机"}, "criticality": "P1", "location": "apt:area:baggage-reclaim", "team": {"en": "Baggage maintenance", "zh-CN": "行李系统维护组"}, "status": "in_service", "tags": ["line-b"], "fields": {"model": "Sample Conveyor 8", "length_m": 24, "rated_speed_mps": 2.0, "rated_current_a": 15.2}}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "data_age": {
+    "name": {
+      "en": "age of the oldest missing update",
+      "zh-CN": "最早缺失更新的时延"
+    },
+    "unit": "s",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 5,
+    "limit": 30
+  }
+}

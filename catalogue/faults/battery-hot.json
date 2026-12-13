@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "The battery of a UPS overheats",
+    "zh-CN": "不间断电源电池过热"
+  },
+  "target": {
+    "metrics": {
+      "battery_temperature": {
+        "rise": {
+          "per_s": 0.0025,
+          "clears_s": 3600
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Baggage tag reader",
+    "zh-CN": "行李标签读取器"
+  },
+  "fields": {}
+}

@@ -1,0 +1,50 @@
+A failure of Chiller 1 (mec:chiller:ch-1) can be caused by:
+  apt:room:energy-centre  Energy centre  P0
+    mec:chiller:ch-1 → apt:room:energy-centre (located in)
+  mec:circuit:chillers-1  Power circuit Chillers 1 and 2  P1
+    mec:chiller:ch-1 → mec:circuit:chillers-1 (powers)
+  mec:controller:cooling  Cooling plant controller  P1
+    mec:chiller:ch-1 → mec:controller:cooling (controls)
+  mec:cooling-tower:ct-1  Cooling tower 1  P2
+    mec:chiller:ch-1 → mec:cooling-tower:ct-1 (depends on)
+  mec:pump:chw-1  Chilled water pump 1  P2
+    mec:chiller:ch-1 → mec:pump:chw-1 (depends on)
+  apt:room:substation  Substation  P0
+    mec:chiller:ch-1 → mec:circuit:chillers-1 (powers) → apt:room:substation (located in)
+  mec:transformer:tr-1b  Transformer 1B  P0
+    mec:chiller:ch-1 → mec:circuit:chillers-1 (powers) → mec:transformer:tr-1b (powers)
+  it:application:building-control  Building control system  P1
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on)
+  apt:room:server-room-a  Server room A  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → apt:room:server-room-a (located in)
+  it:switch:core-b  Core switch B  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:switch:core-b (depends on)
+  mec:power-supply:supply-1  Incoming supply 1  P0
+    mec:chiller:ch-1 → mec:circuit:chillers-1 (powers) → mec:transformer:tr-1b (powers) → mec:power-supply:supply-1 (powers)
+  it:vm:app-building-control-1  vm-app-building-control-1  P1
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:vm:app-building-control-1 (runs on)
+  apt:room:server-room-b  Server room B  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:switch:core-b (depends on) → apt:room:server-room-b (located in)
+  apt:terminal:t3  Terminal T3  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → apt:room:server-room-a (located in) → apt:terminal:t3 (located in)
+  it:host:a-03  host-a-03  P1
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:vm:app-building-control-1 (runs on) → it:host:a-03 (runs on)
+  it:rack:b06  Rack B06  P1
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:switch:core-b (depends on) → it:rack:b06 (runs on)
+  mec:ups:it-b  UPS server room B  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:switch:core-b (depends on) → it:rack:b06 (runs on) → mec:ups:it-b (powers)
+  it:rack:a02  Rack A02  P1
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:vm:app-building-control-1 (runs on) → it:host:a-03 (runs on) → it:rack:a02 (runs on)
+  mec:circuit:it-b  Power circuit Server room B  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:switch:core-b (depends on) → it:rack:b06 (runs on) → mec:ups:it-b (powers) → mec:circuit:it-b (powers)
+  mec:ups:it-a  UPS server room A  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:vm:app-building-control-1 (runs on) → it:host:a-03 (runs on) → it:rack:a02 (runs on) → mec:ups:it-a (powers)
+  mec:circuit:it-a  Power circuit Server room A  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:vm:app-building-control-1 (runs on) → it:host:a-03 (runs on) → it:rack:a02 (runs on) → mec:ups:it-a (powers) → mec:circuit:it-a (powers)
+  mec:transformer:tr-2a  Transformer 2A  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:switch:core-b (depends on) → it:rack:b06 (runs on) → mec:ups:it-b (powers) → mec:circuit:it-b (powers) → mec:transformer:tr-2a (powers)
+  mec:power-supply:supply-2  Incoming supply 2  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:switch:core-b (depends on) → it:rack:b06 (runs on) → mec:ups:it-b (powers) → mec:circuit:it-b (powers) → mec:transformer:tr-2a (powers) → mec:power-supply:supply-2 (powers)
+  mec:transformer:tr-1a  Transformer 1A  P0
+    mec:chiller:ch-1 → mec:controller:cooling (controls) → it:application:building-control (depends on) → it:vm:app-building-control-1 (runs on) → it:host:a-03 (runs on) → it:rack:a02 (runs on) → mec:ups:it-a (powers) → mec:circuit:it-a (powers) → mec:transformer:tr-1a (powers)
+1 uncertain entry was left out. See: aco pending

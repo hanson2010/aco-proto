@@ -1,0 +1,13 @@
+{
+  "name": {
+    "en": "Vibration jumps once and then stays level",
+    "zh-CN": "振动突升一次后保持平稳"
+  },
+  "target": {
+    "metrics": {
+      "vibration": {
+        "add": 0.5
+      }
+    }
+  }
+}

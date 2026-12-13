@@ -1,0 +1,27 @@
+{
+  "inspections": [
+    {
+      "name": {
+        "en": "Approach lights",
+        "zh-CN": "进近灯检查"
+      },
+      "resources": [
+        "mec:light-circuit:approach-09",
+        "mec:light-circuit:approach-27"
+      ],
+      "per_day": 1
+    },
+    {
+      "name": {
+        "en": "Runway and taxiway lights",
+        "zh-CN": "跑道与滑行道灯检查"
+      },
+      "resources": [
+        "mec:light-circuit:runway-edge",
+        "mec:light-circuit:runway-centre",
+        "mec:light-circuit:taxiway-a"
+      ],
+      "per_day": 3
+    }
+  ]
+}

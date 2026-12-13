@@ -1,0 +1,25 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Power circuit",
+    "zh-CN": "供电回路"
+  },
+  "always_safety_critical": true,
+  "fields": {
+    "rated_a": {
+      "kind": "number",
+      "name": {
+        "en": "rated current (A)",
+        "zh-CN": "额定电流（A）"
+      },
+      "required": true
+    },
+    "measures_load": {
+      "kind": "boolean",
+      "name": {
+        "en": "measures its load",
+        "zh-CN": "测量负载"
+      }
+    }
+  }
+}

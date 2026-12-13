@@ -1,0 +1,47 @@
+{
+  "name": {
+    "en": "The six more departures are delayed by one hour",
+    "zh-CN": "增加的六个出港航班延误一小时"
+  },
+  "start": "2026-12-12T06:00:00+08:00",
+  "minutes": 210,
+  "step_s": 60,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    },
+    {
+      "from_minute": 60,
+      "load": "peak"
+    }
+  ],
+  "senders": [
+    "it:people-counter:departures-hall",
+    "it:people-counter:arrivals-hall",
+    "it:people-counter:baggage-reclaim",
+    "it:people-counter:east-pier",
+    "it:people-counter:west-pier"
+  ],
+  "faults": [],
+  "more_flights": [
+    {
+      "flight": "departure",
+      "area": "apt:area:east-pier",
+      "count": 6,
+      "from_minute": 180,
+      "until_minute": 210,
+      "passengers": 260,
+      "delay": {
+        "at_minute": 30,
+        "minutes": 60
+      }
+    }
+  ],
+  "expected": {
+    "incidents": 0,
+    "crowded": [
+      "apt:area:east-pier"
+    ]
+  }
+}

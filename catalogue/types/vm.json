@@ -1,0 +1,25 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Virtual machine",
+    "zh-CN": "虚拟机"
+  },
+  "fields": {
+    "cpu_cores": {
+      "kind": "number",
+      "name": {
+        "en": "CPU cores",
+        "zh-CN": "CPU 核数"
+      },
+      "required": true
+    },
+    "memory_gb": {
+      "kind": "number",
+      "name": {
+        "en": "memory (GB)",
+        "zh-CN": "内存（GB）"
+      },
+      "required": true
+    }
+  }
+}

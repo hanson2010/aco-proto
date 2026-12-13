@@ -1,0 +1,53 @@
+{
+  "calm_minutes": 15,
+  "measures": {
+    "apt:area:east-pier": [
+      {
+        "en": "Move flights to a gate in the west pier",
+        "zh-CN": "将部分航班调整到西指廊登机口"
+      },
+      {
+        "en": "Start boarding earlier",
+        "zh-CN": "提前开始登机"
+      },
+      {
+        "en": "Send more staff to the gates",
+        "zh-CN": "为登机口增派人员"
+      }
+    ],
+    "apt:area:west-pier": [
+      {
+        "en": "Move flights to a gate in the east pier",
+        "zh-CN": "将部分航班调整到东指廊登机口"
+      },
+      {
+        "en": "Start boarding earlier",
+        "zh-CN": "提前开始登机"
+      },
+      {
+        "en": "Send more staff to the gates",
+        "zh-CN": "为登机口增派人员"
+      }
+    ],
+    "apt:area:baggage-reclaim": [
+      {
+        "en": "Move arriving flights to belts with fewer people",
+        "zh-CN": "将到达航班调整到人数较少的行李转盘"
+      },
+      {
+        "en": "Send more staff to unload baggage",
+        "zh-CN": "为行李卸载增派人员"
+      }
+    ],
+    "other": [
+      {
+        "en": "Send more staff",
+        "zh-CN": "增派人员"
+      },
+      {
+        "en": "Guide people to other areas",
+        "zh-CN": "引导旅客前往其他区域"
+      }
+    ]
+  }
+}

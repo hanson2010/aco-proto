@@ -1,0 +1,67 @@
+{
+  "name": {
+    "en": "The insulation of the runway edge lights falls within a week",
+    "zh-CN": "跑道边灯绝缘在一周内下降"
+  },
+  "start": "2026-12-12T00:00:00+08:00",
+  "minutes": 10080,
+  "step_s": 60,
+  "through_points": true,
+  "flights": {
+    "each_day": [
+      {
+        "from_minute": 0,
+        "load": "low"
+      },
+      {
+        "from_minute": 300,
+        "load": "normal"
+      },
+      {
+        "from_minute": 420,
+        "load": "peak"
+      },
+      {
+        "from_minute": 600,
+        "load": "normal"
+      },
+      {
+        "from_minute": 1020,
+        "load": "peak"
+      },
+      {
+        "from_minute": 1200,
+        "load": "normal"
+      }
+    ]
+  },
+  "senders": [
+    "mec:controller:airfield-lighting",
+    "mec:light-circuit:approach-09",
+    "mec:light-circuit:approach-27",
+    "mec:light-circuit:runway-edge",
+    "mec:light-circuit:runway-centre",
+    "mec:light-circuit:taxiway-a"
+  ],
+  "faults": [
+    {
+      "fault": "insulation-falls",
+      "target": "mec:light-circuit:runway-edge",
+      "at_minute": 0,
+      "minutes": null
+    },
+    {
+      "fault": "lamp-fails",
+      "target": "mec:light-circuit:runway-edge",
+      "at_minute": 4320,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:light-circuit:runway-edge",
+    "kind": "declining",
+    "trigger": null,
+    "priority": "P0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "target": 99.95,
+  "period_days": 30,
+  "period_start": "2026-12-01",
+  "metrics": ["response_time", "error_share", "data_age"],
+  "services": {
+    "apt:service:flight-displays-east": {"measured_by": [
+      "it:gateway:flight-info", "it:application:fids-display", "it:message-service:airport", "it:switch:dist-east"]},
+    "apt:service:flight-displays-west": {"measured_by": [
+      "it:gateway:flight-info", "it:application:fids-display", "it:message-service:airport", "it:switch:dist-west"]},
+    "apt:service:flight-displays-halls": {"measured_by": [
+      "it:gateway:flight-info", "it:application:fids-display", "it:message-service:airport", "it:switch:dist-halls"]},
+    "apt:service:airport-website": {"measured_by": ["it:gateway:flight-info"]},
+    "apt:service:announcements": {"measured_by": ["it:application:announcements"]}
+  }
+}

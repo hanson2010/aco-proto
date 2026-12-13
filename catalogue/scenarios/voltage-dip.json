@@ -1,0 +1,58 @@
+{
+  "name": {
+    "en": "A voltage dip stops baggage handling and cooling, and a server room runs on its UPS",
+    "zh-CN": "电压暂降导致行李与制冷停机，机房转由不间断电源供电"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 35,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "mec:controller:baggage-1",
+    "mec:controller:baggage-2",
+    "mec:controller:power",
+    "mec:controller:cooling",
+    "mec:conveyor:cv-t3-001",
+    "mec:conveyor:cv-t3-002",
+    "mec:conveyor:cv-t3-003",
+    "mec:conveyor:cv-t3-004",
+    "mec:conveyor:cv-t3-005",
+    "mec:conveyor:cv-t3-006",
+    "mec:conveyor:cv-t3-007",
+    "mec:conveyor:cv-t3-008",
+    "mec:conveyor:cv-t3-009",
+    "mec:conveyor:cv-t3-010",
+    "mec:conveyor:cv-t3-011",
+    "mec:conveyor:cv-t3-012",
+    "mec:sorter:st-1",
+    "mec:sorter:st-2",
+    "mec:power-supply:supply-1",
+    "mec:power-supply:supply-2",
+    "mec:ups:it-a",
+    "mec:ups:it-b",
+    "mec:chiller:ch-1",
+    "mec:chiller:ch-2",
+    "mec:chiller:ch-3"
+  ],
+  "faults": [
+    {
+      "fault": "voltage-dip",
+      "target": "mec:power-supply:supply-1",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:power-supply:supply-1",
+    "kind": "degraded",
+    "trigger": null,
+    "priority": "P0"
+  }
+}

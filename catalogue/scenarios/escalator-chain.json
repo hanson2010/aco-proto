@@ -1,0 +1,58 @@
+{
+  "name": {
+    "en": "The drive chain of an escalator wears out within a week",
+    "zh-CN": "扶梯驱动链在一周内磨损"
+  },
+  "start": "2026-12-12T00:00:00+08:00",
+  "minutes": 10080,
+  "step_s": 60,
+  "through_points": true,
+  "flights": {
+    "each_day": [
+      {
+        "from_minute": 0,
+        "load": "low"
+      },
+      {
+        "from_minute": 300,
+        "load": "normal"
+      },
+      {
+        "from_minute": 420,
+        "load": "peak"
+      },
+      {
+        "from_minute": 600,
+        "load": "normal"
+      },
+      {
+        "from_minute": 1020,
+        "load": "peak"
+      },
+      {
+        "from_minute": 1200,
+        "load": "normal"
+      }
+    ]
+  },
+  "senders": [
+    "mec:controller:escalators",
+    "mec:escalator:es-01",
+    "mec:escalator:es-02"
+  ],
+  "faults": [
+    {
+      "fault": "chain-wear",
+      "target": "mec:escalator:es-01",
+      "at_minute": 0,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "trigger": null,
+    "cause": "mec:escalator:es-01",
+    "kind": "declining",
+    "failure": "drive-chain-worn"
+  }
+}

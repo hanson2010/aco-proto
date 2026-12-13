@@ -1,0 +1,49 @@
+{
+  "response_time": {
+    "name": {
+      "en": "response time",
+      "zh-CN": "响应时间"
+    },
+    "unit": "ms",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 50,
+    "limit": {
+      "field": "response_limit_ms",
+      "share": 1
+    }
+  },
+  "error_share": {
+    "name": {
+      "en": "share of errors",
+      "zh-CN": "错误率"
+    },
+    "unit": "%",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 2,
+    "limit": 5
+  },
+  "cpu_share": {
+    "name": {
+      "en": "processor in use",
+      "zh-CN": "处理器使用率"
+    },
+    "unit": "%",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 10,
+    "limit": 90
+  },
+  "requests": {
+    "name": {
+      "en": "requests",
+      "zh-CN": "请求量"
+    },
+    "unit": "1/s",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 10,
+    "shows": "demand"
+  }
+}

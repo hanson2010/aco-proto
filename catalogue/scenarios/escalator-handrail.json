@@ -1,0 +1,58 @@
+{
+  "name": {
+    "en": "The handrail of an escalator suddenly falls behind the steps",
+    "zh-CN": "扶梯扶手带突然落后于梯级"
+  },
+  "start": "2026-12-12T00:00:00+08:00",
+  "minutes": 720,
+  "step_s": 60,
+  "through_points": true,
+  "flights": {
+    "each_day": [
+      {
+        "from_minute": 0,
+        "load": "low"
+      },
+      {
+        "from_minute": 300,
+        "load": "normal"
+      },
+      {
+        "from_minute": 420,
+        "load": "peak"
+      },
+      {
+        "from_minute": 600,
+        "load": "normal"
+      },
+      {
+        "from_minute": 1020,
+        "load": "peak"
+      },
+      {
+        "from_minute": 1200,
+        "load": "normal"
+      }
+    ]
+  },
+  "senders": [
+    "mec:controller:escalators",
+    "mec:escalator:es-01",
+    "mec:escalator:es-02"
+  ],
+  "faults": [
+    {
+      "fault": "handrail-slow",
+      "target": "mec:escalator:es-01",
+      "at_minute": 600,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "trigger": null,
+    "cause": "unknown",
+    "kind": "unknown",
+    "priority": "P0"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": {
+    "en": "An object blocks a conveyor belt",
+    "zh-CN": "异物卡住输送带"
+  },
+  "target": {
+    "metrics": {
+      "motor_current": {
+        "factor": 1.5
+      },
+      "vibration": {
+        "factor": 1.5
+      },
+      "speed": {
+        "factor": 0.8
+      },
+      "barrier_covered": {
+        "to": 12
+      },
+      "waiting_bags": {
+        "add": 5
+      }
+    }
+  }
+}

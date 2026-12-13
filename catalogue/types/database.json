@@ -1,0 +1,17 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Database",
+    "zh-CN": "数据库"
+  },
+  "fields": {
+    "max_connections": {
+      "kind": "number",
+      "name": {
+        "en": "maximum connections",
+        "zh-CN": "最大连接数"
+      },
+      "required": true
+    }
+  }
+}

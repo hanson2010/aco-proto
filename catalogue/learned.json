@@ -1,0 +1,74 @@
+{
+  "source": {
+    "en": "Assumptions of ACO, not checked by maintenance staff",
+    "zh-CN": "ACO 的假设，未经维护人员核实"
+  },
+  "type": "conveyor",
+  "days": 18,
+  "runs": {
+    "learn": 2000,
+    "compare": 1000
+  },
+  "least_seen": 20,
+  "costs": {
+    "wear_day": 1,
+    "missed": 40,
+    "false_warning": 100
+  },
+  "speed": {
+    "from": 0.35,
+    "to": 2
+  },
+  "cases": [
+    {
+      "wear": false,
+      "change": "none"
+    },
+    {
+      "wear": false,
+      "change": "one_day"
+    },
+    {
+      "wear": false,
+      "change": "jump"
+    },
+    {
+      "wear": false,
+      "change": "drift"
+    },
+    {
+      "wear": true,
+      "fault": "bearing-wear"
+    },
+    {
+      "wear": true,
+      "fault": "bearing-wear",
+      "faster": 0.12
+    },
+    {
+      "wear": true,
+      "fault": "bearing-wear",
+      "also": {
+        "temperature": 3.5
+      }
+    },
+    {
+      "wear": true,
+      "fault": "belt-loose"
+    }
+  ],
+  "repair": {
+    "minutes": {
+      "escalator": 180,
+      "other": 120
+    },
+    "watch_days": 7,
+    "cost": {
+      "low": 2,
+      "normal": 5,
+      "peak": 8,
+      "unused_day": 0.4,
+      "failure": 60
+    }
+  }
+}

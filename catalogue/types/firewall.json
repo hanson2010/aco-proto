@@ -1,0 +1,17 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Firewall",
+    "zh-CN": "防火墙"
+  },
+  "fields": {
+    "model": {
+      "kind": "text",
+      "name": {
+        "en": "model",
+        "zh-CN": "型号"
+      },
+      "required": true
+    }
+  }
+}

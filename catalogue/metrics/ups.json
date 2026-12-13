@@ -1,0 +1,52 @@
+{
+  "on_battery": {
+    "name": {
+      "en": "runs on battery",
+      "zh-CN": "电池供电"
+    },
+    "unit": "count",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "limit": 0,
+    "fixed": true
+  },
+  "reserve_left": {
+    "name": {
+      "en": "reserve time left",
+      "zh-CN": "剩余后备时间"
+    },
+    "unit": "min",
+    "interval_s": 15,
+    "abnormal": "low",
+    "smallest_change": 0,
+    "limit": 20,
+    "fixed": true,
+    "safety_limit": {
+      "low": 10,
+      "advice": {
+        "en": "Decide now: restore the supply, start the generator or shut down servers in order",
+        "zh-CN": "请立即决定：恢复供电、启动发电机或按顺序关闭服务器"
+      }
+    }
+  },
+  "battery_temperature": {
+    "name": {
+      "en": "battery temperature",
+      "zh-CN": "电池温度"
+    },
+    "unit": "°C",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 1,
+    "limit": 35,
+    "fixed": true,
+    "safety_limit": {
+      "high": 50,
+      "advice": {
+        "en": "Decide now whether the battery is taken out of service, and keep people away from it",
+        "zh-CN": "请立即决定是否停用该电池，并让人员远离"
+      }
+    }
+  }
+}

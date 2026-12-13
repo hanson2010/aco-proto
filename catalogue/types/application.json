@@ -1,0 +1,16 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Application service",
+    "zh-CN": "应用服务"
+  },
+  "fields": {
+    "response_limit_ms": {
+      "kind": "number",
+      "name": {
+        "en": "response time limit (ms)",
+        "zh-CN": "响应时间上限（ms）"
+      }
+    }
+  }
+}

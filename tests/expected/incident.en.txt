@@ -1,0 +1,62 @@
+Incident 1, P0 (open)
+  Opened 12 Dec 2026 08:10:45 UTC+08:00, first sign 08:10:00
+  Nobody has taken charge yet
+  Data used: 07:10:00 to 08:15:45
+  Likely cause: Flight information database (it:database:fids-01), degraded, score 1.0
+  Possible trigger: change on Flight information database (it:database:fids-01) at 08:08:00: idle_timeout changed from 60 s to 0 (never)
+Reasons for the priority:
+  Flight displays, east pier (P0) is failing: P0
+  Flight displays, halls (P0) is failing: P0
+  Flight displays, west pier (P0) is failing: P0
+  Flight information on the website (P2) is failing: P2
+  Passenger announcements (P1) is at risk: P2
+Possible causes:
+  1. Flight information database (it:database:fids-01), degraded, score 1.0
+    Reading: connections in use 200 at 08:10:00
+    Reading: refused connections 60 1/min at 08:10:00
+    Log at 08:10:00: connection refused: all connections are in use
+    Log at 08:10:10: connection refused: all connections are in use
+    Log at 08:10:20: connection refused: all connections are in use
+    Slowest request: 1,088.7 ms at 08:13:40
+    Path: it:database:fids-01 → it:application:fids-core (depends on)
+    Path: it:database:fids-01 → it:application:fids-layout (depends on)
+    Path: it:database:fids-01 → it:application:fids-search (depends on)
+    Path: it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on)
+    Change at 08:08:00: idle_timeout changed from 60 s to 0 (never)
+  2. Flight information core (it:application:fids-core), degraded, score 0.44
+    Reading: response time 909.75 ms at 08:10:30
+    Reading: share of errors 18.25 % at 08:10:30
+    Log at 08:10:20: timeout while waiting for a database connection
+    Log at 08:10:35: timeout while waiting for a database connection
+    Log at 08:10:50: timeout while waiting for a database connection
+    Path: it:application:fids-core → it:gateway:flight-info (depends on)
+  3. Display layout service (it:application:fids-layout), degraded, score 0.44
+    Reading: response time 882.08 ms at 08:10:30
+    Reading: share of errors 18.18 % at 08:10:30
+    Log at 08:10:20: timeout while waiting for a database connection
+    Log at 08:10:35: timeout while waiting for a database connection
+    Log at 08:10:50: timeout while waiting for a database connection
+    Path: it:application:fids-layout → it:gateway:flight-info (depends on)
+Alerts (12):
+  08:10:00  Flight information database (it:database:fids-01): connections in use 200, usual up to 92.78, ended 08:20:45
+  08:10:00  Flight information database (it:database:fids-01): refused connections 60 1/min, usual up to 3 1/min, ended 08:20:45
+  08:10:30  Flight information core (it:application:fids-core): response time 865.32 ms, usual up to 160.27 ms, ended 08:21:15
+  08:10:30  Flight information core (it:application:fids-core): share of errors 18.33 %, usual up to 2.2 %, ended 08:21:15
+  08:10:30  Display layout service (it:application:fids-layout): response time 815.67 ms, usual up to 161 ms, ended 08:21:15
+  08:10:30  Display layout service (it:application:fids-layout): share of errors 18.24 %, usual up to 2.21 %, ended 08:21:15
+  08:10:30  Flight search (it:application:fids-search): response time 840.81 ms, usual up to 159.5 ms, ended 08:21:15
+  08:10:30  Flight search (it:application:fids-search): share of errors 18.19 %, usual up to 2.2 %, ended 08:21:15
+  08:10:45  Flight information gateway (it:gateway:flight-info): response time 1,208.8 ms, usual up to 188.82 ms, ended 08:21:30
+  08:10:45  Flight information gateway (it:gateway:flight-info): share of errors 25.19 %, usual up to 2.2 %, ended 08:21:30
+  08:10:45  Flight information gateway (it:gateway:flight-info): waiting requests 184.97, usual up to 14.61, ended 08:21:30
+  08:10:45  Flight information gateway (it:gateway:flight-info): completed requests 144.47 1/s, usual at least 309.21 1/s, ended 08:21:30
+Resources in this incident:
+  Flight information core (it:application:fids-core): abnormal
+  Display layout service (it:application:fids-layout): abnormal
+  Flight search (it:application:fids-search): abnormal
+  Flight information database (it:database:fids-01): abnormal
+  Flight information gateway (it:gateway:flight-info): abnormal
+Alerts received: 12, after combining: 12, incidents: 1, messages: 3 to 3 people, escalations: 2
+Actions:
+  08:12:30  Action 1, Undo the configuration change: proposed
+No similar earlier incident was found.

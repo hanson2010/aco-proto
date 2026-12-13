@@ -1,0 +1,24 @@
+{
+  "port_errors": {
+    "name": {
+      "en": "port errors",
+      "zh-CN": "端口错误"
+    },
+    "unit": "1/min",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 5,
+    "limit": 20
+  },
+  "traffic": {
+    "name": {
+      "en": "traffic",
+      "zh-CN": "流量"
+    },
+    "unit": "Mbit/s",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 50,
+    "shows": "demand"
+  }
+}

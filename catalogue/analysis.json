@@ -1,0 +1,40 @@
+{
+  "clock_ahead_s": 60,
+  "retention_days": {
+    "metric": 30,
+    "log": 14,
+    "trace": 7,
+    "event": 90,
+    "forecast": 30
+  },
+  "history": {
+    "days": 7,
+    "minutes_around": 30,
+    "least_days": 3,
+    "least_values": 30,
+    "width": 4
+  },
+  "alert": {
+    "lasting_s": 45,
+    "missing_intervals": 3
+  },
+  "incident": {
+    "group_s": 300,
+    "window_s": 300,
+    "look_back_s": 3600,
+    "first_s": 15,
+    "similar_share": 0.5
+  },
+  "points": {
+    "explains": 0.35,
+    "abnormal": 0.25,
+    "first": 0.2,
+    "logs": 0.1,
+    "traces": 0.1
+  },
+  "confidence": {
+    "unknown_below": 0.5,
+    "confirm_below": 0.85,
+    "lead": 0.15
+  }
+}

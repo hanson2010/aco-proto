@@ -1,0 +1,16 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Cooling tower",
+    "zh-CN": "冷却塔"
+  },
+  "fields": {
+    "rated_kw": {
+      "kind": "number",
+      "name": {
+        "en": "rated power (kW)",
+        "zh-CN": "额定功率（kW）"
+      }
+    }
+  }
+}

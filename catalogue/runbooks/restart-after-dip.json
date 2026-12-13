@@ -1,0 +1,46 @@
+{
+  "name": {
+    "en": "Check and restart after a voltage dip",
+    "zh-CN": "电压暂降后检查并重启"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "power-supply"
+    ],
+    "kinds": [
+      "degraded"
+    ]
+  },
+  "targets": "cause",
+  "order": [
+    {
+      "type": "power-supply",
+      "step": {
+        "en": "Confirm that the supply is stable: {resources}",
+        "zh-CN": "确认供电稳定：{resources}"
+      }
+    },
+    {
+      "type": "ups",
+      "step": {
+        "en": "Check that the normal supply is back behind: {resources}",
+        "zh-CN": "确认已恢复市电供电：{resources}"
+      }
+    },
+    {
+      "type": "chiller",
+      "step": {
+        "en": "Restart one after the other: {resources}",
+        "zh-CN": "逐台重启：{resources}"
+      }
+    },
+    {
+      "type": "conveyor",
+      "step": {
+        "en": "Check for people and bags on the belts, then restart: {resources}",
+        "zh-CN": "确认皮带上无人员和行李滞留后重启：{resources}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "People counter",
+    "zh-CN": "客流计数器"
+  },
+  "only_counts": true,
+  "fields": {
+    "counts_queue": {
+      "kind": "boolean",
+      "name": {
+        "en": "counts the queue",
+        "zh-CN": "统计排队"
+      }
+    }
+  }
+}

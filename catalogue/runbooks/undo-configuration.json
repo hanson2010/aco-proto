@@ -1,0 +1,14 @@
+{
+  "name": {"en": "Undo the configuration change", "zh-CN": "回滚配置变更"},
+  "tier": "T2",
+  "when": {"types": ["database", "application", "gateway"], "kinds": ["degraded"], "trigger": "setting"},
+  "targets": "trigger",
+  "most_targets": 1,
+  "interrupts": true,
+  "do": "restore_setting",
+  "undo": "apply_setting",
+  "steps": [{"en": "Set {setting} back to {before}", "zh-CN": "将 {setting} 恢复为 {before}"}],
+  "undo_steps": [{"en": "Set {setting} to {after} again", "zh-CN": "将 {setting} 重新设为 {after}"}],
+  "wait_s": 120,
+  "check_s": 120
+}

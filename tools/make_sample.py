@@ -1,0 +1,554 @@
+"""Writes the sample airport to catalogue/airport and a second source to catalogue/second-source.
+
+The airport is fictional. The output is always the same, so run this again after a change here:
+    python tools/make_sample.py
+"""
+import json
+import shutil
+from collections import defaultdict
+from pathlib import Path
+
+CATALOGUE = Path(__file__).resolve().parents[1] / "catalogue"
+IT_TEAM = {"en": "IT operations", "zh-CN": "信息运维组"}
+BAGGAGE_TEAM = {"en": "Baggage maintenance", "zh-CN": "行李系统维护组"}
+BUILDING_TEAM = {"en": "Building services", "zh-CN": "楼宇设备组"}
+POWER_TEAM = {"en": "Power supply", "zh-CN": "供电保障组"}
+AIRFIELD_TEAM = {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}
+
+files = defaultdict(lambda: {"resources": [], "relations": []})
+
+
+def text(en, zh):
+    return {"en": en, "zh-CN": zh}
+
+
+def add(file, identifier, name, criticality, location=None, team=None, status="in_service", tags=(), **fields):
+    item = {"id": identifier, "name": name, "criticality": criticality}
+    if location:
+        item["location"] = location
+    if team:
+        item.update(team=team, status=status)
+    if tags:
+        item["tags"] = list(tags)
+    if fields:
+        item["fields"] = fields
+    files[file]["resources"].append(item)
+    return identifier
+
+
+def link(file, source, kind, *targets, **trust):
+    for target in targets:
+        files[file]["relations"].append({"source": source, "type": kind, "target": target, **trust})
+
+
+# --- locations and airport services ---------------------------------------------------------
+
+def locations():
+    f = "locations"
+    terminal = add(f, "apt:terminal:t3", text("Terminal T3", "T3 航站楼"), "P0")
+    for name, en, zh, limit in (("departures-hall", "Departures hall", "出发大厅", 3000),
+                                ("arrivals-hall", "Arrivals hall", "到达大厅", 2000),
+                                ("baggage-reclaim", "Baggage reclaim hall", "行李提取厅", 1500),
+                                ("east-pier", "East pier", "东指廊", 1800),
+                                ("west-pier", "West pier", "西指廊", 1800)):
+        add(f, f"apt:area:{name}", text(en, zh), "P1", terminal, occupancy_limit=limit)
+    add(f, "apt:area:baggage-hall", text("Baggage hall", "行李分拣大厅"), "P0", terminal)
+    for side, letter, zh in (("east", "e", "东"), ("west", "w", "西")):
+        for number in range(1, 7):
+            add(f, f"apt:gate:{letter}{number:02}", text(f"Gate {letter.upper()}{number:02}",
+                f"{letter.upper()}{number:02} 登机口"), "P1", f"apt:area:{side}-pier",
+                stand=f"{'1' if side == 'east' else '2'}{number:02}")
+    for name, en, zh, place in (("server-room-a", "Server room A", "A 机房", terminal),
+                                ("server-room-b", "Server room B", "B 机房", terminal),
+                                ("network-room-east", "Network room east pier", "东指廊弱电间", "apt:area:east-pier"),
+                                ("network-room-west", "Network room west pier", "西指廊弱电间", "apt:area:west-pier"),
+                                ("network-room-hall", "Network room halls", "大厅弱电间", terminal),
+                                ("energy-centre", "Energy centre", "能源中心", None),
+                                ("substation", "Substation", "变电站", None),
+                                ("lighting-station", "Airfield lighting station", "助航灯光站", None)):
+        add(f, f"apt:room:{name}", text(en, zh), "P0", place)
+    add(f, "apt:runway:09-27", text("Runway 09/27", "09/27 跑道"), "P0", length_m=3600)
+    add(f, "apt:taxiway:a", text("Taxiway A", "A 滑行道"), "P1")
+
+    f = "services"
+    for name, en, zh, criticality in (
+            ("flight-displays-east", "Flight displays, east pier", "东指廊航班显示", "P0"),
+            ("flight-displays-west", "Flight displays, west pier", "西指廊航班显示", "P0"),
+            ("flight-displays-halls", "Flight displays, halls", "大厅航班显示", "P0"),
+            ("airport-website", "Flight information on the website", "网站航班信息", "P2"),
+            ("announcements", "Passenger announcements", "旅客广播", "P1"),
+            ("gate-planning", "Gate planning", "机位分配", "P1"),
+            ("passenger-wifi", "Passenger wireless network", "旅客无线网络", "P3"),
+            ("baggage-sorting", "Baggage sorting", "行李分拣", "P0"),
+            ("baggage-delivery", "Baggage delivery to arriving passengers", "到达行李提取", "P1"),
+            ("boarding-east", "Boarding, east pier", "东指廊登机", "P0"),
+            ("boarding-west", "Boarding, west pier", "西指廊登机", "P0"),
+            ("comfort-east", "Temperature and air, east pier", "东指廊温度与空气", "P2"),
+            ("comfort-west", "Temperature and air, west pier", "西指廊温度与空气", "P2"),
+            ("comfort-halls", "Temperature and air, halls", "大厅温度与空气", "P2"),
+            ("passenger-movement", "Moving between floors", "楼层间通行", "P2"),
+            ("runway-operation", "Runway operation at night and in fog", "夜间及低能见度跑道运行", "P0")):
+        add(f, f"apt:service:{name}", text(en, zh), criticality)
+
+
+# --- power ----------------------------------------------------------------------------------
+
+def power():
+    f, place = "power", "apt:room:substation"
+    for number, zh in ((1, "一"), (2, "二")):
+        supply = add(f, f"mec:power-supply:supply-{number}", text(f"Incoming supply {number}", f"{zh}路市电进线"),
+                     "P0", place, POWER_TEAM, rated_kw=8000)
+        for side in ("a", "b"):
+            transformer = add(f, f"mec:transformer:tr-{number}{side}", text(
+                f"Transformer {number}{side.upper()}", f"{number}{side.upper()} 变压器"), "P0", place, POWER_TEAM,
+                rated_kva=2500)
+            link(f, supply, "POWERS", transformer)
+    for name, en, zh, transformer, criticality, amps in (
+            ("it-a", "Server room A", "A 机房", "1a", "P0", 400),
+            ("it-b", "Server room B", "B 机房", "2a", "P0", 400),
+            ("baggage-1", "Baggage hall 1", "行李大厅一段", "1a", "P0", 630),
+            ("baggage-2", "Baggage hall 2", "行李大厅二段", "2a", "P0", 630),
+            ("reclaim", "Baggage reclaim", "行李提取厅", "2a", "P1", 250),
+            ("chillers-1", "Chillers 1 and 2", "1、2 号冷机", "1b", "P1", 2500),
+            ("chillers-2", "Chillers 3 and 4", "3、4 号冷机", "2b", "P1", 2500),
+            ("air-east", "Air handling east pier", "东指廊空调", "1b", "P2", 400),
+            ("air-west", "Air handling west pier", "西指廊空调", "2b", "P2", 400),
+            ("pier-east", "East pier", "东指廊", "1b", "P1", 630),
+            ("pier-west", "West pier", "西指廊", "2b", "P1", 630),
+            ("transport", "Escalators and lifts", "扶梯与电梯", "2b", "P1", 400),
+            ("airfield", "Airfield lighting station", "助航灯光站", "2a", "P0", 250)):
+        circuit = add(f, f"mec:circuit:{name}", text(f"Power circuit {en}", f"{zh}供电回路"), criticality, place,
+                      POWER_TEAM, rated_a=amps, **({"measures_load": True} if name.startswith("chillers") else {}))
+        link(f, f"mec:transformer:tr-{transformer}", "POWERS", circuit)
+    for name, en, zh, circuit, place, minutes in (
+            ("it-a", "server room A", "A 机房", "it-a", "apt:room:server-room-a", 30),
+            ("it-b", "server room B", "B 机房", "it-b", "apt:room:server-room-b", 30),
+            ("airfield", "airfield lighting", "助航灯光", "airfield", "apt:room:lighting-station", 15)):
+        ups = add(f, f"mec:ups:{name}", text(f"UPS {en}", f"{zh}不间断电源"), "P0", place, POWER_TEAM,
+                  rated_kw=200, reserve_min=minutes)
+        link(f, f"mec:circuit:{circuit}", "POWERS", ups)
+    for number in (1, 2):
+        add(f, f"mec:generator:gen-{number}", text(f"Emergency generator {number}", f"{number} 号应急发电机"), "P0",
+            "apt:room:energy-centre", POWER_TEAM, "standby", rated_kw=1600)
+
+
+# --- IT -------------------------------------------------------------------------------------
+
+def server_rooms():
+    f = "servers"
+    for side in ("a", "b"):
+        room = f"apt:room:server-room-{side}"
+        for number in range(1, 7):
+            rack = add(f, f"it:rack:{side}{number:02}", text(f"Rack {side.upper()}{number:02}",
+                       f"{side.upper()}{number:02} 机柜"), "P1", room, IT_TEAM, height_units=42)
+            link(f, f"mec:ups:it-{side}", "POWERS", rack)
+        for number in range(1, 9):
+            host = add(f, f"it:host:{side}-{number:02}", f"host-{side}-{number:02}", "P1", room, IT_TEAM,
+                       model="Sample Server 2", cpu_cores=64, memory_gb=512)
+            link(f, host, "RUNS_ON", f"it:rack:{side}{(number + 1) // 2:02}")
+        storage = add(f, f"it:storage:{side}", text(f"Storage {side.upper()}", f"{side.upper()} 存储"), "P0", room,
+                      IT_TEAM, model="Sample Storage 1", capacity_tb=200)
+        link(f, storage, "RUNS_ON", f"it:rack:{side}05")
+
+
+def network():
+    f = "network"
+    for side in ("a", "b"):
+        room = f"apt:room:server-room-{side}"
+        core = add(f, f"it:switch:core-{side}", text(f"Core switch {side.upper()}", f"{side.upper()} 核心交换机"),
+                   "P0", room, IT_TEAM, model="Sample Core 1", ports=96, role="core")
+        firewall = add(f, f"it:firewall:{side}", text(f"Firewall {side.upper()}", f"{side.upper()} 防火墙"), "P0",
+                       room, IT_TEAM, "in_service" if side == "a" else "standby", model="Sample Firewall 1")
+        link(f, core, "RUNS_ON", f"it:rack:{side}06")
+        link(f, firewall, "RUNS_ON", f"it:rack:{side}06")
+    for area, en, zh, room, power in (("east", "east pier", "东指廊", "network-room-east", "pier-east"),
+                                      ("west", "west pier", "西指廊", "network-room-west", "pier-west"),
+                                      ("halls", "halls", "大厅", "network-room-hall", "it-a")):
+        place = f"apt:room:{room}"
+        main = add(f, f"it:network-link:{area}-main", text(f"Main connection {en}", f"{zh}主用链路"), "P1", place,
+                   IT_TEAM, capacity_gbps=10)
+        standby = add(f, f"it:network-link:{area}-standby", text(f"Standby connection {en}", f"{zh}备用链路"), "P1",
+                      place, IT_TEAM, "standby", capacity_gbps=10)
+        link(f, main, "DEPENDS_ON", "it:switch:core-a")
+        link(f, standby, "DEPENDS_ON", "it:switch:core-b")
+        distribution = add(f, f"it:switch:dist-{area}", text(f"Distribution switch {en}", f"{zh}汇聚交换机"), "P1",
+                           place, IT_TEAM, model="Sample Switch 4", ports=48, role="distribution")
+        link(f, distribution, "DEPENDS_ON", main)
+        link(f, standby, "STANDBY_FOR", distribution)  # it connects the access switches directly to core switch B
+        link(f, f"mec:circuit:{power}", "POWERS", distribution)
+        for number in range(1, 5):
+            access = add(f, f"it:switch:access-{area}-{number}", text(
+                f"Access switch {en} {number}", f"{zh} {number} 号接入交换机"), "P2", place, IT_TEAM,
+                model="Sample Switch 2", ports=48, role="access")
+            link(f, access, "DEPENDS_ON", distribution)
+        for number in range(1, 9):
+            point = add(f, f"it:access-point:{area}-{number:02}", text(
+                f"Access point {en} {number}", f"{zh} {number} 号无线接入点"), "P3",
+                f"apt:area:{area}-pier" if area != "halls" else "apt:area:departures-hall", IT_TEAM,
+                model="Sample Wireless 6")
+            link(f, point, "DEPENDS_ON", f"it:switch:access-{area}-{(number - 1) % 4 + 1}")
+            link(f, point, "SERVES", "apt:service:passenger-wifi")
+
+
+def displays():
+    """The east pier has 12 displays and 8 access points: 20 devices behind one switch (scenario IT-4)."""
+    f = "displays"
+    for area, letter, en, zh, count in (("east", "e", "east pier", "东指廊", 12),
+                                        ("west", "w", "west pier", "西指廊", 12),
+                                        ("halls", None, "halls", "大厅", 16)):
+        for number in range(1, count + 1):
+            if letter:
+                place = f"apt:gate:{letter}{(number + 1) // 2:02}"
+            else:
+                place = "apt:area:departures-hall" if number <= 8 else "apt:area:arrivals-hall"
+            display = add(f, f"it:display:{area}-{number:02}", text(
+                f"Flight display {en} {number}", f"{zh} {number} 号航显屏"), "P2", place, IT_TEAM, size_inch=55)
+            link(f, display, "DEPENDS_ON", f"it:switch:access-{area}-{(number - 1) % 4 + 1}",
+                 "it:application:fids-display")
+            link(f, display, "SERVES", f"apt:service:flight-displays-{area}")
+
+
+def applications():
+    f = "applications"
+    hosts = [f"it:host:{side}-{number:02}" for number in range(1, 9) for side in ("a", "b")]
+    machines = 0
+
+    def machine(name, criticality):
+        nonlocal machines
+        host = hosts[machines % len(hosts)]
+        machines += 1
+        vm = add(f, f"it:vm:{name}", f"vm-{name}", criticality, f"apt:room:server-room-{host.split(':')[2][0]}",
+                 IT_TEAM, cpu_cores=8, memory_gb=32)
+        link(f, vm, "RUNS_ON", host)
+        return vm
+
+    def software(kind, name, title, criticality, needs=(), serves=(), tags=(), copies=1, **fields):
+        identifier = f"it:{kind}:{name}"
+        short = {"database": "db-", "message-service": "msg-", "gateway": "gw-"}.get(kind, "app-")
+        vms = [machine(f"{short}{name}-{number}", criticality) for number in range(1, copies + 1)]
+        place = next(item["location"] for item in files[f]["resources"] if item["id"] == vms[0])
+        add(f, identifier, title, criticality, place, IT_TEAM, tags=tags, **fields)
+        link(f, identifier, "RUNS_ON", *vms)
+        link(f, identifier, "DEPENDS_ON", *needs)
+        link(f, identifier, "SERVES", *(f"apt:service:{service}" for service in serves))
+
+    fids = ("flight-information",)
+    software("database", "airport", text("Airport operations database", "机场运行数据库"), "P0",
+             ["it:storage:a", "it:switch:core-a"], max_connections=300)
+    software("database", "fids-01", text("Flight information database", "航班信息数据库"), "P0",
+             ["it:storage:a", "it:switch:core-a"], tags=fids, max_connections=200)
+    software("database", "baggage", text("Baggage database", "行李数据库"), "P1",
+             ["it:storage:b", "it:switch:core-b"], max_connections=150)
+    software("database", "maintenance", text("Maintenance database", "维修数据库"), "P2",
+             ["it:storage:b", "it:switch:core-b"], max_connections=100)
+    software("message-service", "airport", text("Airport message service", "机场消息服务"), "P0",
+             ["it:database:airport", "it:switch:core-a"], tags=fids, copies=2, max_data_age_s=30)
+    software("application", "fids-core", text("Flight information core", "航班信息核心服务"), "P0",
+             ["it:database:fids-01", "it:message-service:airport"], tags=fids, copies=2, response_limit_ms=500)
+    software("application", "fids-search", text("Flight search", "航班查询服务"), "P1", ["it:database:fids-01"],
+             tags=fids, copies=2, response_limit_ms=800)
+    software("application", "fids-layout", text("Display layout service", "显示版式服务"), "P1",
+             ["it:database:fids-01"], tags=fids, copies=2, response_limit_ms=800)
+    software("gateway", "flight-info", text("Flight information gateway", "航班信息网关"), "P0",
+             ["it:application:fids-core", "it:application:fids-search", "it:application:fids-layout",
+              "it:firewall:a"], ["airport-website"], fids, 2, response_limit_ms=1000)
+    software("application", "fids-display", text("Display control", "航显控制服务"), "P0",
+             ["it:gateway:flight-info"], tags=fids, copies=2, response_limit_ms=1000)
+    software("application", "announcements", text("Announcement service", "广播服务"), "P1",
+             ["it:gateway:flight-info"], ["announcements"], response_limit_ms=800)
+    software("application", "gate-planning", text("Gate planning", "机位分配系统"), "P1",
+             ["it:database:airport", "it:message-service:airport"], ["gate-planning"])
+    software("application", "baggage-tracking", text("Baggage tracking", "行李跟踪系统"), "P1",
+             ["it:database:baggage", "it:message-service:airport"], ["baggage-delivery"])
+    software("application", "baggage-control", text("Baggage control system", "行李控制系统"), "P0",
+             ["it:database:baggage", "it:switch:core-b"], ["baggage-sorting"])
+    software("application", "building-control", text("Building control system", "楼宇控制系统"), "P1",
+             ["it:switch:core-b"])
+    software("application", "passenger-counting", text("Passenger counting", "客流统计系统"), "P2",
+             ["it:switch:core-a"])
+    software("application", "maintenance", text("Maintenance management", "维修管理系统"), "P2",
+             ["it:database:maintenance"])
+    software("application", "test", text("Test server", "测试服务器"), "P3")
+    link(f, "it:application:passenger-counting", "LINKS_TO", "it:application:building-control")
+
+
+# --- equipment ------------------------------------------------------------------------------
+
+def baggage():
+    """Lines A (001-004) and B (009-012) run, line S (005-008) is the standby of both."""
+    f, hall = "baggage", "apt:area:baggage-hall"
+    for number, circuit in ((1, "baggage-1"), (2, "baggage-2")):
+        controller = add(f, f"mec:controller:baggage-{number}", text(
+            f"Baggage controller {number}", f"行李控制器 {number}"), "P0", hall, BAGGAGE_TEAM, protocol="Modbus TCP")
+        sorter = add(f, f"mec:sorter:st-{number}", text(f"Sorter {number}", f"{number} 号分拣机"), "P0", hall,
+                     BAGGAGE_TEAM, model="Sample Sorter 1", bags_per_hour=3600)
+        link(f, controller, "DEPENDS_ON", "it:application:baggage-control")
+        link(f, controller, "CONTROLS", sorter)
+        link(f, f"mec:circuit:{circuit}", "POWERS", controller, sorter)
+        link(f, sorter, "SERVES", "apt:service:baggage-sorting")
+        for offset in range(1, 5):
+            exit_number = (number - 1) * 4 + offset
+            leave = add(f, f"mec:sorting-exit:{exit_number:02}", text(
+                f"Sorting exit {exit_number}", f"{exit_number} 号分拣口"), "P1", hall, BAGGAGE_TEAM)
+            link(f, leave, "DEPENDS_ON", sorter)
+    collector = add(f, "it:collection-point:baggage-hall", text("Collection point baggage hall", "行李大厅采集点"), "P1",
+                    hall, BAGGAGE_TEAM)
+    link(f, collector, "DEPENDS_ON", "it:switch:core-b")
+    for line in "ABS":
+        add(f, f"mec:conveyor-line:{line.lower()}", text(f"Conveyor line {line}", f"{line} 输送线"),
+            "P2" if line == "S" else "P1", hall, BAGGAGE_TEAM, "standby" if line == "S" else "in_service")
+    link(f, "mec:conveyor-line:s", "STANDBY_FOR", "mec:conveyor-line:a", "mec:conveyor-line:b")
+    for number in range(1, 13):
+        line = "A" if number <= 4 else "S" if number <= 8 else "B"
+        side = 1 if line == "A" else 2
+        conveyor = add(f, f"mec:conveyor:cv-t3-{number:03}", text(
+            f"Conveyor CV-T3-{number:03}", f"CV-T3-{number:03} 输送机"), "P2" if line == "S" else "P1", hall,
+            BAGGAGE_TEAM, "standby" if line == "S" else "in_service", [f"line-{line.lower()}"],
+            model="Sample Conveyor 8", length_m=24, rated_speed_mps=2.0, rated_current_a=14.5)
+        link(f, f"mec:circuit:baggage-{side}", "POWERS", conveyor)
+        link(f, f"mec:controller:baggage-{side}", "CONTROLS", conveyor)
+        if number % 4:
+            link(f, conveyor, "DEPENDS_ON", f"mec:conveyor:cv-t3-{number + 1:03}")
+        else:
+            link(f, conveyor, "DEPENDS_ON", f"mec:sorter:st-{side}")
+        link(f, conveyor, "FEEDS", f"mec:conveyor:cv-t3-{number + 1:03}" if number % 4 else f"mec:sorter:st-{side}")
+        link(f, conveyor, "PART_OF", f"mec:conveyor-line:{line.lower()}")
+        if line != "S" and number % 4 == 0:
+            link(f, conveyor, "SERVES", "apt:service:baggage-sorting")
+    for number in range(1, 5):
+        reader = add(f, f"mec:bag-reader:{number:02}", text(f"Baggage tag reader {number}", f"{number} 号行李标签读取器"),
+                     "P1", hall, BAGGAGE_TEAM)
+        link(f, f"mec:sorter:st-{(number + 1) // 2}", "DEPENDS_ON", reader)
+    for number in range(1, 7):
+        belt = add(f, f"mec:baggage-belt:{number:02}", text(f"Reclaim belt {number}", f"{number} 号行李转盘"), "P1",
+                   "apt:area:baggage-reclaim", BAGGAGE_TEAM, model="Sample Carousel 3")
+        link(f, "mec:circuit:reclaim", "POWERS", belt)
+        link(f, belt, "SERVES", "apt:service:baggage-delivery")
+
+
+def points():
+    """What can be read from the controllers, one table for each."""
+    found = {}
+    for side, numbers in ((1, range(1, 5)), (2, range(5, 13))):
+        rows = []
+        for place, number in enumerate(numbers):
+            for offset, (metric, form, unit, scale, valid, interval) in enumerate((
+                    ("load", "uint16", "bags/min", 0.1, [0, 200], 60), ("speed", "uint16", "m/s", 0.01, [0, 5], 60),
+                    ("motor_current", "uint16", "A", 0.1, [0, 60], 60),
+                    ("vibration", "uint16", "mm/s", 0.01, [0, 50], 300),
+                    ("temperature", "int16", "°C", 0.1, [-40, 150], 300),
+                    ("belt_tension", "uint16", "kN", 0.001, [0, 20], 300),
+                    ("barrier_misses", "uint16", "‰", 0.1, [0, 1000], 300),
+                    ("barrier_covered", "uint16", "s", 0.1, [0, 3600], 300),
+                    ("fault_code", "uint16", "count", 1, [0, 65535], 300),
+                    ("waiting_bags", "uint16", "count", 0.1, [0, 500], 60))):
+                rows.append({"resource": f"mec:conveyor:cv-t3-{number:03}", "metric": metric,
+                             "address": f"input:{place * 10 + offset}", "form": form, "unit": unit, "scale": scale,
+                             "valid": valid, "interval_s": interval})
+        rows.append({"resource": f"mec:sorter:st-{side}", "metric": "sorting_success", "address": "input:200",
+                     "form": "uint16", "unit": "%", "scale": 0.01, "valid": [0, 100], "interval_s": 60})
+        found[f"baggage-{side}"] = {
+            "controller": f"mec:controller:baggage-{side}", "collected_by": "it:collection-point:baggage-hall",
+            "protocol": "Modbus TCP", "address": f"127.0.0.1:{15020 + side}", "points": rows}
+    found["escalators"] = {
+        "controller": "mec:controller:escalators", "collected_by": "it:collection-point:terminal",
+        "protocol": "BACnet/IP", "address": "127.0.0.1:15023", "points": [
+            {"resource": f"mec:escalator:es-{number:02}", "metric": metric, "address": f"analog-input:{number * 10 + place}",
+             "unit": unit, "valid": valid, "interval_s": interval}
+            for number in (1, 2) for place, (metric, unit, valid, interval) in enumerate((
+                ("step_speed", "m/s", [0, 2], 60), ("handrail_speed", "%", [0, 200], 60), ("chain_vibration", "mm/s", [0, 50], 300)))]}
+    sides = ("a", "b")
+    circuits = ("approach-09", "approach-27", "runway-edge", "runway-centre", "taxiway-a")
+    gates = [f"{letter}{number:02}" for letter in "ew" for number in range(1, 7)]
+    areas = ("halls", "east", "west", "baggage", "server-room-a", "server-room-b")
+    for name, controller, protocol, port, place_of, rows in (
+            ("power", "power", "Modbus TCP", 15024, "input:{}", [
+                *((f"mec:power-supply:supply-{number}", "voltage_dips", "count", 1, [0, 1000], 15) for number in (1, 2)),
+                *((f"mec:ups:it-{side}", *metric) for side in sides for metric in (
+                    ("on_battery", "count", 1, [0, 1], 15), ("reserve_left", "min", 0.1, [0, 600], 15),
+                    ("battery_temperature", "°C", 0.1, [0, 150], 60))),
+                *((f"mec:circuit:chillers-{number}", "load_share", "%", 0.1, [0, 300], 300) for number in (1, 2))]),
+            ("chillers", "cooling", "BACnet/IP", 15025, "analog-input:{}", [
+                *((f"mec:chiller:ch-{number}", "stopped", "count", 1, [0, 1], 60) for number in (1, 2, 3)),
+                ("mec:controller:cooling", "water_setting", "°C", 1, [0, 30], 300),
+                ("mec:controller:cooling", "outside_temperature", "°C", 1, [-40, 60], 300),
+                *((f"mec:chiller:ch-{number}", *metric, 1, valid, 300) for number in (1, 2, 3) for *metric, valid in (
+                    ("electric_power", "kW", [0, 2000]), ("cooling_power", "kW", [0, 6000]),
+                    ("water_temperature", "°C", [0, 40]))),
+                *((f"mec:air-handler:{area}-{number}", *metric, 1, valid, 300) for area in ("east", "west", "halls")
+                  for number in range(1, 5) for *metric, valid in (
+                      ("fan_power", "kW", [0, 100]), ("temperature", "°C", [-40, 80]), ("humidity", "%", [0, 100]),
+                      ("co2", "ppm", [0, 10000]))[:4 if number == 1 else 1])]),
+            ("airfield-lighting", "airfield-lighting", "Modbus TCP", 15026, "input:{}", [
+                (f"mec:light-circuit:{circuit}", *metric) for circuit in circuits for metric in (
+                    ("insulation", "MΩ", 0.01, [0, 600], 300), ("lamps_working", "%", 0.1, [0, 100], 300),
+                    ("circuit_current", "A", 0.01, [0, 20], 60))]),
+            ("boarding-bridges", "boarding-bridges", "Modbus TCP", 15027, "input:{}", [
+                (f"mec:boarding-bridge:{gate}", "interlock_fault", "count", 1, [0, 1], 15) for gate in gates]),
+            ("fire-alarm", "fire-alarm", "BACnet/IP", 15028, "analog-input:{}", [
+                (f"mec:fire-panel:{area}", "fire_alarm", "count", 1, [0, 1], 60) for area in areas])):
+        modbus = protocol == "Modbus TCP"
+        found[name] = {
+            "controller": f"mec:controller:{controller}", "collected_by": "it:collection-point:terminal",
+            "protocol": protocol, "address": f"127.0.0.1:{port}", "points": [
+                {"resource": resource, "metric": metric, "address": place_of.format(place),
+                 **({"form": "uint16"} if modbus else {}), "unit": unit, **({"scale": scale} if modbus else {}),
+                 "valid": valid, "interval_s": interval}
+                for place, (resource, metric, unit, scale, valid, interval) in enumerate(rows, 1)]}
+    return found
+
+
+def cooling():
+    f, centre = "cooling", "apt:room:energy-centre"
+    plant = add(f, "mec:controller:cooling", text("Cooling plant controller", "冷站控制器"), "P1", centre,
+                BUILDING_TEAM, protocol="BACnet/IP", controls_cooling=True)
+    link(f, plant, "DEPENDS_ON", "it:application:building-control")
+    for number in range(1, 5):
+        side = 1 if number <= 2 else 2
+        status = "standby" if number == 4 else "in_service"
+        chiller = add(f, f"mec:chiller:ch-{number}", text(f"Chiller {number}", f"{number} 号冷水机组"), "P1", centre,
+                      BUILDING_TEAM, status, model="Sample Chiller 5", rated_kw=620, cooling_kw=3500,
+                      lowest_water_temp_c=5, highest_water_temp_c=12, highest_energy_per_cooling=220)
+        pump = add(f, f"mec:pump:chw-{number}", text(f"Chilled water pump {number}", f"{number} 号冷冻水泵"), "P2",
+                   centre, BUILDING_TEAM, status, rated_kw=90)
+        tower = add(f, f"mec:cooling-tower:ct-{number}", text(f"Cooling tower {number}", f"{number} 号冷却塔"), "P2",
+                    centre, BUILDING_TEAM, status, rated_kw=45)
+        link(f, f"mec:circuit:chillers-{side}", "POWERS", chiller, pump, tower)
+        link(f, plant, "CONTROLS", chiller, pump, tower)
+        link(f, chiller, "DEPENDS_ON", pump, tower)
+    for area, en, zh, place, circuit, chillers in (
+            ("east", "east pier", "东指廊", "apt:area:east-pier", "air-east", (1, 2)),
+            ("west", "west pier", "西指廊", "apt:area:west-pier", "air-west", (3,)),
+            ("halls", "halls", "大厅", "apt:area:departures-hall", "air-west", (2, 3))):
+        for number in range(1, 5):
+            unit = add(f, f"mec:air-handler:{area}-{number}", text(
+                f"Air handling unit {en} {number}", f"{zh} {number} 号空调机组"), "P2", place, BUILDING_TEAM, rated_kw=22,
+                measures_area=number == 1)
+            link(f, unit, "DEPENDS_ON", *(f"mec:chiller:ch-{chiller}" for chiller in chillers))
+            link(f, f"mec:circuit:{circuit}", "POWERS", unit)
+            link(f, unit, "SERVES", f"apt:service:comfort-{area}")
+        lights = add(f, f"mec:lighting-controller:{area}", text(f"Lighting controller {en}", f"{zh}照明控制器"), "P2",
+                     place, BUILDING_TEAM)
+        link(f, lights, "DEPENDS_ON", "it:application:building-control")
+
+
+def passenger_equipment():
+    f = "passenger-equipment"
+    controller = add(f, "mec:controller:escalators", text("Escalator controller", "扶梯控制器"), "P1",
+                     "apt:area:departures-hall", BUILDING_TEAM, protocol="BACnet/IP")
+    link(f, "mec:circuit:transport", "POWERS", controller)
+    collector = add(f, "it:collection-point:terminal", text("Collection point terminal", "航站楼采集点"), "P1",
+                    "apt:room:network-room-hall", BUILDING_TEAM)
+    link(f, collector, "DEPENDS_ON", "it:switch:core-b")
+    for number in range(1, 9):
+        place = "apt:area:departures-hall" if number <= 4 else "apt:area:arrivals-hall"
+        escalator = add(f, f"mec:escalator:es-{number:02}", text(f"Escalator {number}", f"{number} 号自动扶梯"), "P1",
+                        place, BUILDING_TEAM, model="Sample Escalator 2", rated_speed_mps=0.5)
+        link(f, "mec:circuit:transport", "POWERS", escalator)
+        link(f, escalator, "SERVES", "apt:service:passenger-movement")
+    for number in range(1, 7):
+        lift = add(f, f"mec:lift:lf-{number:02}", text(f"Lift {number}", f"{number} 号电梯"), "P1",
+                   "apt:area:departures-hall", BUILDING_TEAM, model="Sample Lift 3", load_kg=1600)
+        link(f, "mec:circuit:transport", "POWERS", lift)
+        link(f, lift, "SERVES", "apt:service:passenger-movement")
+    for side, letter in (("east", "e"), ("west", "w")):
+        for number in range(1, 7):
+            gate = f"{letter}{number:02}"
+            bridge = add(f, f"mec:boarding-bridge:{gate}", text(
+                f"Boarding bridge {gate.upper()}", f"{gate.upper()} 登机桥"), "P0", f"apt:gate:{gate}", BUILDING_TEAM,
+                model="Sample Bridge 1", wind_limit_mps=25)
+            link(f, f"mec:circuit:pier-{side}", "POWERS", bridge)
+            link(f, bridge, "SERVES", f"apt:service:boarding-{side}")
+    for name, en, zh, place in (("halls", "halls", "大厅", "apt:area:departures-hall"),
+                                ("east", "east pier", "东指廊", "apt:area:east-pier"),
+                                ("west", "west pier", "西指廊", "apt:area:west-pier"),
+                                ("baggage", "baggage hall", "行李分拣大厅", "apt:area:baggage-hall"),
+                                ("server-room-a", "server room A", "A 机房", "apt:room:server-room-a"),
+                                ("server-room-b", "server room B", "B 机房", "apt:room:server-room-b")):
+        add(f, f"mec:fire-panel:{name}", text(f"Fire alarm panel {en}", f"{zh}火灾报警控制器"), "P0", place,
+            BUILDING_TEAM)
+
+
+def monitors():
+    """Devices that only report the state of safety-critical equipment."""
+    f = "monitors"
+    for name, en, zh, place, team, protocol in (
+            ("power", "Power monitor", "电力监测装置", "apt:room:substation", POWER_TEAM, "Modbus TCP"),
+            ("airfield-lighting", "Airfield lighting monitor", "助航灯光监测装置", "apt:room:lighting-station", AIRFIELD_TEAM,
+             "Modbus TCP"),
+            ("boarding-bridges", "Boarding bridge monitor", "登机桥监测装置", "apt:room:network-room-hall", BUILDING_TEAM,
+             "Modbus TCP"),
+            ("fire-alarm", "Fire alarm monitor", "火灾报警监测装置", "apt:room:network-room-hall", BUILDING_TEAM, "BACnet/IP")):
+        add(f, f"mec:controller:{name}", text(en, zh), "P1", place, team, protocol=protocol)
+
+
+def people_counters():
+    """One for each area whose people are counted. They count, they take no pictures."""
+    f = "people-counters"
+    for name, en, zh, queue in (("departures-hall", "departures hall", "出发大厅", False),
+                                ("arrivals-hall", "arrivals hall", "到达大厅", False),
+                                ("baggage-reclaim", "baggage reclaim hall", "行李提取厅", True),
+                                ("east-pier", "east pier", "东指廊", True), ("west-pier", "west pier", "西指廊", True)):
+        counter = add(f, f"it:people-counter:{name}", text(f"People counter {en}", f"{zh}客流计数器"), "P2",
+                      f"apt:area:{name}", IT_TEAM, counts_queue=queue)
+        link(f, "it:application:passenger-counting", "DEPENDS_ON", counter)
+
+
+def airfield():
+    f, station = "airfield-lighting", "apt:room:lighting-station"
+    for number, (name, en, zh, place, lamps) in enumerate((
+            ("approach-09", "Approach lights 09", "09 号进近灯", "apt:runway:09-27", 120),
+            ("approach-27", "Approach lights 27", "27 号进近灯", "apt:runway:09-27", 120),
+            ("runway-edge", "Runway edge lights", "跑道边灯", "apt:runway:09-27", 124),
+            ("runway-centre", "Runway centre line lights", "跑道中线灯", "apt:runway:09-27", 240),
+            ("taxiway-a", "Taxiway A centre line lights", "A 滑行道中线灯", "apt:taxiway:a", 160)), 1):
+        regulator = add(f, f"mec:light-regulator:ccr-{number}", text(f"Regulator {number}", f"{number} 号调光器"), "P0",
+                        station, AIRFIELD_TEAM, rated_kva=30)
+        circuit = add(f, f"mec:light-circuit:{name}", text(en, zh), "P0", place, AIRFIELD_TEAM, lamps=lamps,
+                      insulation_limit_mohm=1)
+        link(f, "mec:ups:airfield", "POWERS", regulator)
+        link(f, regulator, "POWERS", circuit)
+        link(f, circuit, "SERVES", "apt:service:runway-operation")
+
+
+# --- uncertain entries and a second source --------------------------------------------------
+
+def discovered():
+    """Three relations that a simulated discovery found and a person has to confirm."""
+    f = "discovered"
+    link(f, "it:application:gate-planning", "DEPENDS_ON", "it:database:fids-01", origin="discovery", confidence=0.55)
+    link(f, "it:application:passenger-counting", "DEPENDS_ON", "it:message-service:airport", origin="discovery",
+         confidence=0.6)
+    link(f, "mec:generator:gen-1", "POWERS", "mec:circuit:it-a", origin="discovery", confidence=0.4)
+
+
+def write(folder, contents):
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    for name, content in contents.items():
+        rows = [f'  "{key}": {json.dumps(items)}' if isinstance(items, str) else f'  "{key}": [\n' + ",\n".join(
+            "    " + json.dumps(item, ensure_ascii=False) for item in items) + "\n  ]"
+                for key, items in content.items() if items]
+        body = ",\n".join(rows)
+        (folder / f"{name}.json").write_text("{\n" + body + "\n}\n", encoding="utf-8", newline="\n")
+
+
+def main():
+    for part in (locations, power, server_rooms, network, displays, applications, baggage, cooling,
+                 passenger_equipment, monitors, people_counters, airfield, discovered):
+        part()
+    write(CATALOGUE / "airport", files)
+    write(CATALOGUE / "points", points())
+    # The second source places one conveyor elsewhere and states another current.
+    conveyor = next(item for item in files["baggage"]["resources"] if item["id"] == "mec:conveyor:cv-t3-012")
+    other = {**conveyor, "location": "apt:area:baggage-reclaim",
+             "fields": {**conveyor["fields"], "rated_current_a": 15.2}}
+    write(CATALOGUE / "second-source", {"conveyors": {"resources": [other], "relations": []}})
+    resources = [item["id"].split(":")[0] for content in files.values() for item in content["resources"]]
+    relations = sum(len(content["relations"]) for content in files.values())
+    print({domain: resources.count(domain) for domain in ("it", "mec", "apt")}, "relations:", relations)
+
+
+if __name__ == "__main__":
+    main()

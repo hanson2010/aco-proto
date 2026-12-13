@@ -1,0 +1,284 @@
+{
+  "name": {
+    "en": "The same week with a healthy chiller",
+    "zh-CN": "同一周，冷水机组正常"
+  },
+  "start": "2026-12-12T00:00:00+08:00",
+  "minutes": 10080,
+  "step_s": 60,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": -1440,
+      "load": "low"
+    },
+    {
+      "from_minute": -1140,
+      "load": "normal"
+    },
+    {
+      "from_minute": -1020,
+      "load": "peak"
+    },
+    {
+      "from_minute": -840,
+      "load": "normal"
+    },
+    {
+      "from_minute": -420,
+      "load": "peak"
+    },
+    {
+      "from_minute": -240,
+      "load": "normal"
+    },
+    {
+      "from_minute": 0,
+      "load": "low"
+    },
+    {
+      "from_minute": 300,
+      "load": "normal"
+    },
+    {
+      "from_minute": 420,
+      "load": "peak"
+    },
+    {
+      "from_minute": 600,
+      "load": "normal"
+    },
+    {
+      "from_minute": 1020,
+      "load": "peak"
+    },
+    {
+      "from_minute": 1200,
+      "load": "normal"
+    },
+    {
+      "from_minute": 1440,
+      "load": "low"
+    },
+    {
+      "from_minute": 1740,
+      "load": "normal"
+    },
+    {
+      "from_minute": 1860,
+      "load": "peak"
+    },
+    {
+      "from_minute": 2040,
+      "load": "normal"
+    },
+    {
+      "from_minute": 2460,
+      "load": "peak"
+    },
+    {
+      "from_minute": 2640,
+      "load": "normal"
+    },
+    {
+      "from_minute": 2880,
+      "load": "low"
+    },
+    {
+      "from_minute": 3180,
+      "load": "normal"
+    },
+    {
+      "from_minute": 3300,
+      "load": "peak"
+    },
+    {
+      "from_minute": 3480,
+      "load": "normal"
+    },
+    {
+      "from_minute": 3900,
+      "load": "peak"
+    },
+    {
+      "from_minute": 4080,
+      "load": "normal"
+    },
+    {
+      "from_minute": 4320,
+      "load": "low"
+    },
+    {
+      "from_minute": 4620,
+      "load": "normal"
+    },
+    {
+      "from_minute": 4740,
+      "load": "peak"
+    },
+    {
+      "from_minute": 4920,
+      "load": "normal"
+    },
+    {
+      "from_minute": 5340,
+      "load": "peak"
+    },
+    {
+      "from_minute": 5520,
+      "load": "normal"
+    },
+    {
+      "from_minute": 5760,
+      "load": "low"
+    },
+    {
+      "from_minute": 6060,
+      "load": "normal"
+    },
+    {
+      "from_minute": 6180,
+      "load": "peak"
+    },
+    {
+      "from_minute": 6360,
+      "load": "normal"
+    },
+    {
+      "from_minute": 6780,
+      "load": "peak"
+    },
+    {
+      "from_minute": 6960,
+      "load": "normal"
+    },
+    {
+      "from_minute": 7200,
+      "load": "low"
+    },
+    {
+      "from_minute": 7500,
+      "load": "normal"
+    },
+    {
+      "from_minute": 7620,
+      "load": "peak"
+    },
+    {
+      "from_minute": 7800,
+      "load": "normal"
+    },
+    {
+      "from_minute": 8220,
+      "load": "peak"
+    },
+    {
+      "from_minute": 8400,
+      "load": "normal"
+    },
+    {
+      "from_minute": 8640,
+      "load": "low"
+    },
+    {
+      "from_minute": 8940,
+      "load": "normal"
+    },
+    {
+      "from_minute": 9000,
+      "load": "peak"
+    },
+    {
+      "from_minute": 9900,
+      "load": "normal"
+    },
+    {
+      "from_minute": 10080,
+      "load": "low"
+    },
+    {
+      "from_minute": 10380,
+      "load": "normal"
+    },
+    {
+      "from_minute": 10500,
+      "load": "peak"
+    },
+    {
+      "from_minute": 10680,
+      "load": "normal"
+    },
+    {
+      "from_minute": 11100,
+      "load": "peak"
+    },
+    {
+      "from_minute": 11280,
+      "load": "normal"
+    },
+    {
+      "from_minute": 11520,
+      "load": "low"
+    },
+    {
+      "from_minute": 11820,
+      "load": "normal"
+    },
+    {
+      "from_minute": 11940,
+      "load": "peak"
+    },
+    {
+      "from_minute": 12120,
+      "load": "normal"
+    },
+    {
+      "from_minute": 12540,
+      "load": "peak"
+    },
+    {
+      "from_minute": 12720,
+      "load": "normal"
+    }
+  ],
+  "weather": {
+    "mean": 27,
+    "swing": 4,
+    "days": [
+      0,
+      0.5,
+      -0.5,
+      0,
+      1,
+      2,
+      5
+    ]
+  },
+  "senders": [
+    "mec:controller:cooling",
+    "mec:chiller:ch-1",
+    "mec:chiller:ch-2",
+    "mec:chiller:ch-3",
+    "mec:air-handler:east-1",
+    "mec:air-handler:east-2",
+    "mec:air-handler:east-3",
+    "mec:air-handler:east-4",
+    "mec:air-handler:west-1",
+    "mec:air-handler:west-2",
+    "mec:air-handler:west-3",
+    "mec:air-handler:west-4",
+    "mec:air-handler:halls-1",
+    "mec:air-handler:halls-2",
+    "mec:air-handler:halls-3",
+    "mec:air-handler:halls-4",
+    "it:people-counter:departures-hall",
+    "it:people-counter:arrivals-hall",
+    "it:people-counter:baggage-reclaim",
+    "it:people-counter:east-pier",
+    "it:people-counter:west-pier"
+  ],
+  "faults": [],
+  "expected": {
+    "incidents": 0
+  }
+}

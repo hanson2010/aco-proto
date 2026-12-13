@@ -1,0 +1,10 @@
+{
+  "name": {"en": "Add capacity or move load", "zh-CN": "增加容量或转移负载"},
+  "tier": "T3",
+  "when": {"types": ["application", "gateway"], "kinds": ["overloaded"], "trigger": "none"},
+  "targets": "cause",
+  "steps": [
+    {"en": "Start a further instance of {target}", "zh-CN": "为{target}增加一个实例"},
+    {"en": "If that is not possible, move requests that can wait to a later time", "zh-CN": "如无法增加，将可以延后的请求移到较晚时间处理"}
+  ]
+}

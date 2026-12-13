@@ -1,0 +1,14 @@
+{
+  "voltage_dips": {
+    "name": {
+      "en": "voltage dips since the last reset",
+      "zh-CN": "上次清零以来的电压暂降次数"
+    },
+    "unit": "count",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "limit": 0,
+    "fixed": true
+  }
+}
