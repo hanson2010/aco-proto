@@ -2,6 +2,7 @@
 import {S, api, keep, t, T, esc, ic, nm, clock, colon, may, stateOf} from './core.js'
 import {mount, nameOf, tip} from './draw.js'
 import {PAGES, SPEEDS, panel} from './pages.js'
+import {blank, notice} from './parts.js'
 
 const $ = selector => document.querySelector(selector)
 const NAV = [['overview', 'layout-dashboard'], ['incidents', 'alert-triangle'], ['services', 'building-airport'], ['equipment', 'engine'],
@@ -97,7 +98,7 @@ function draw() {
   strip()
   if (!known()) put('#page', welcome())
   else if (S.data) {
-    put('#page', S.data.failed ? `<div class="empty">${S.data.failed.map(text => `<p>${esc(text)}</p>`).join('')}</div>` : PAGES[S.route.page](S.data, S.route.id))
+    put('#page', S.data.failed ? notice(t('not_shown'), S.data.failed) : PAGES[S.route.page](S.data, S.route.id))
   }
   const beside = $('#drawer'), open = known() && Boolean(S.open || S.sheet)
   beside.hidden = !open
@@ -149,8 +150,10 @@ function strip() {
   put('#strip', parts.map(part => `<div>${part}</div>`).join(''))
 }
 
-const welcome = () => `<div class="empty"><h1>${T('who')}</h1>${S.people.length ? `<p class="sub">${T('no_passwords')}</p><div class="row">${S.people.map(item => `<button class="btn" data-be="${esc(item.name)}">${ic('user')}${esc(item.name)} <span class="sub">${esc(item.role_name)}</span></button>`).join('')}</div>`
-  : `<p class="sub">${T('nobody_yet')}</p><code>python -m aco person NAME --role admin</code>`}</div>`
+const welcome = () => S.people.length
+  ? blank({title: t('who'), text: t('no_passwords'), actions: S.people.map(item =>
+    `<button class="btn" data-be="${esc(item.name)}">${ic('user')}${esc(item.name)} <span class="sub">${esc(item.role_name)}</span></button>`).join('')})
+  : blank({title: t('who'), text: t('nobody_yet'), code: 'python -m aco person NAME --role admin'})
 
 let quiet
 function say(kind, found) {

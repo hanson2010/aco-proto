@@ -67,7 +67,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0}dt{col
 .pulse{width:9px;height:9px;border-radius:50%;background:var(--accent)}
 .under{display:flex;gap:14px;align-items:center;margin-top:10px}
 .alarm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--badwash);border:1px solid var(--bad);border-radius:8px;padding:10px 14px;margin-bottom:16px}.alarm .i{color:var(--bad)}
-.empty{max-width:640px;margin:12vh auto;display:grid;gap:14px;justify-items:start}.empty code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 12px}
+.blank,.notice{max-width:640px;margin:12vh auto;display:grid;gap:14px;justify-items:start}.blank code,.notice code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 12px;overflow-wrap:anywhere}
+.blank{justify-items:center;text-align:center}.blank .row{justify-content:center}.notice code{margin-top:-6px}
 .halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.grid.wide{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}
 .state+.card,.state~.halves{margin-top:0}main>.card{margin-bottom:16px}
 .state.top{margin:0;align-items:flex-start}.back{display:inline-block;margin-bottom:14px;color:inherit;text-decoration:none}.top h1 .p.big{font-size:17px;line-height:27px;vertical-align:3px;margin-right:10px}.top h1+p{margin-top:6px}

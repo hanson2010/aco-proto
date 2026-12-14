@@ -1,11 +1,12 @@
 // The pages. Each one gets its data and returns HTML; nothing here changes anything.
 import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
 import {limits, flights, diagram, chart} from './draw.js'
-import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, none, lines, embed, priority, incidentLine, action, order, service} from './parts.js'
+import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, none, blank, lines, embed, priority, incidentLine, action, order, service} from './parts.js'
 
 const stateText = (id, data) => data.services?.[id] ? T(data.services[id]) : T(stateOf(id, data))
 const title = (text, more = '') => `<div class="state"><h1>${esc(text)}</h1>${more}</div>`
-const simulated = data => data.run ? '' : `<div class="empty"><h1>${T('no_run')}</h1><p class="sub">${T('no_run_next')}</p><a class="btn main" href="#/simulation">${ic('player-play')}${T('simulation')}</a></div>`
+const simulated = data => data.run ? '' : blank({title: t('no_run'), text: t('no_run_next'),
+  actions: `<a class="btn main" href="#/simulation">${ic('player-play')}${T('simulation')}</a>`})
 const table = (heads, rows) => `<div class="scroll"><table><thead><tr>${heads.map(head => `<th>${esc(head)}</th>`).join('')}</tr></thead><tbody>${
   rows.map(row => `<tr>${row.map(part => `<td>${part}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 const incidentLinks = numbers => numbers.map(number => `<a href="#/incident/${number}">${T('incident')} ${number}</a>`).join(comma())

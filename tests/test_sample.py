@@ -1,4 +1,4 @@
-"""The sample airport, the saved command results and the README."""
+"""The sample airport, the saved command results, the README and the documents with commands."""
 import contextlib
 import importlib.util
 import json
@@ -113,8 +113,11 @@ class Sample(Case):
                          {"refused": [{"key": "refused.unknown_resource", "values": {"id": "it:host:none"}}]})
 
 
+DOCUMENTS = ("README.md", "docs/guide.md", "docs/llm.md", "docs/reference.md")
+
+
 class Readme(Case):
-    """Every README command runs as written. The simulated week has its own test, so that both can run at the same time."""
+    """Every command in the README and the documents runs as written, in their order. The simulated week has its own test, so that both can run at the same time."""
     WEEK = ("action 3", "confirm-cause 3 mec:conveyor:cv-t3-003", "approve 3", "condition mec:conveyor:cv-t3-003",
             'finish 4 --note "Bearing replaced" --found drive-bearing-worn --replaced bearing')
     LAST = "confirm-cause 3 mec:conveyor:cv-t3-003"  # two commands follow: approve and continue
@@ -122,7 +125,8 @@ class Readme(Case):
 
     def setUp(self):
         super().setUp()
-        self.commands = re.findall(r"^python -m aco (.+)$", (ROOT / "README.md").read_text(encoding="utf-8"), re.M)
+        text = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in DOCUMENTS)
+        self.commands = re.findall(r"^python -m aco (.+)$", text, re.M)
         self.assertLessEqual({*self.WEEK, "run conveyor-wear"}, set(self.commands))
         self.end = self.commands.index(self.LAST) + 3
         self.assertEqual(self.commands[self.end - 2:self.end], ["approve 3", "continue"])

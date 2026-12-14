@@ -1,0 +1,28 @@
+# Your own data
+
+| Files | Content |
+|---|---|
+| `catalogue/types/` | Resource types, one file each; a new file adds a type |
+| `catalogue/relations.json` | Relation types and which end a failure affects |
+| `catalogue/settings.json` | Confidence below which an entry waits (0.7), days until the next check (180), offset of the airport's time from UTC |
+| `catalogue/metrics/` | Metrics of each resource type with unit, interval, limit, and safety limit with its advice |
+| `catalogue/scenarios/`, `catalogue/faults/` | Simulated scenarios and the faults they use |
+| `catalogue/points/` | Measuring points of each controller: protocol (Modbus TCP or BACnet/IP), address, unit, scale and valid range |
+| `catalogue/failures/` | How MEC equipment fails: signs, differences from similar failures, checks, steps and source; load changes with `load-failures` |
+| `catalogue/usual.json` | Usual values of the simulated metrics |
+| `catalogue/analysis.json` | Limits of the analysis and retention periods |
+| `catalogue/priorities.json` | Minutes until admins are told, and when repeated alerts are combined |
+| `catalogue/flights.json` | What a flight needs and when, flights per hour for each flight load, when its passengers are in each area, and the simulated flight plan |
+| `catalogue/crowding.json` | Possible measures against crowding in each area, and minutes below the limit until the advice ends |
+| `catalogue/cooling.json` | Interval and least saving of cooling proposals, comfort ranges, and the values with which the cooling plant is calculated, all assumptions |
+| `catalogue/learned.json` | Costs, cases and number of runs for `learn`, and repair times and costs for the advice, all assumptions |
+| `catalogue/supplies.json` | Share of a circuit's limit from which ACO warns, minutes below it until the advice ends, and possible measures |
+| `catalogue/targets.json` | Availability target of each service (99.95% in 30 days) and what measures it |
+| `catalogue/runbooks/` | What can be done about which cause, with limit, check and undo step |
+| `catalogue/inspections.json` | What is inspected regularly, and how often a day |
+| `catalogue/actions.json` | Hours until a work order is due, by criticality |
+| `catalogue/prevention.json` | Which preventive records a review proposes |
+| `catalogue/figures.json` | Goals for detection and right causes, and least minutes for an approval |
+| `catalogue/assistant.json` | Connection to an LLM |
+| `catalogue/documents/` | Documents for `ask`; load changes with `load-documents` |
+| `catalogue/airport/` | The sample airport; use it as a pattern for your own folder |

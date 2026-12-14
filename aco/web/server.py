@@ -1,6 +1,7 @@
 """Answers the browser. Only this computer can reach it, and only the pages of ACO can ask for data."""
 import hmac
 import json
+import os
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -16,7 +17,8 @@ SAFE = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = False  # otherwise two programs could use one port on Windows
+    # Elsewhere a stopped ACO would hold the port for a minute after the last request; on Windows two programs could share it
+    allow_reuse_address = os.name != "nt"
 
     def __init__(self, port, key, answer, start):
         """answer: (change, name, values, person, language) -> data, (file name, text) or None; start: facts for the first page."""

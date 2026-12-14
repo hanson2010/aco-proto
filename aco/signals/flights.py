@@ -23,6 +23,8 @@ class Flights:
         needs = content.get("needs") if isinstance(content, dict) else None
         if not problems and not isinstance(needs, list):
             problems.append(problem("refused.bad_type_file", file=path.name, item="needs"))
+        elif not problems and not resources:
+            problems.append(problem("refused.no_resources"))
         elif not problems:
             problems += [problem("refused.bad_type_file", file=path.name, item=f"needs {number}")
                          for number, item in enumerate(needs, 1) if not self._fits(item)]

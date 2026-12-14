@@ -123,6 +123,8 @@ class Simulation:
         have = {(point["resource"], point["metric"]) for table in found for point in table["points"]}
         controllers = {table["controller"] for table in found}
         for sender in plant.senders:
+            if sender not in self.signals.known:
+                raise Refused(problem("refused.no_resource_points", name=name, id=sender))
             if self.graph.types.resources[sender.split(":")[1]].get("only_counts"):
                 continue  # these send by themselves
             if sender not in controllers and any((sender, name) not in have for name, metric in self.signals.known[sender].items()

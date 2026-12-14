@@ -32,6 +32,17 @@ export const card = (title, content, {aside = '', kind = ''} = {}) =>
   `<section class="card ${kind}">${title ? `<div class="head"><h2>${esc(title)}</h2>${aside}</div>` : ''}${content}</section>`
 export const none = key => `<p class="sub">${T(key)}</p>`
 
+/** A whole page with nothing to show yet: a heading, a sentence, actions or a command. Short, so it is centred. */
+export const blank = ({title, text, actions, code}) => `<div class="blank"><h1>${esc(title)}</h1>${text ? `<p class="sub">${esc(text)}</p>` : ''}${
+  actions ? `<div class="row">${actions}</div>` : ''}${code ? `<code>${esc(code)}</code>` : ''}</div>`
+
+/** A whole page that could not be shown, with its reasons. They are read line by line, so they stay left-aligned.
+ *  A command at the end of a reason is set apart, as it is typed. */
+export const notice = (title, reasons) => `<div class="notice"><h1>${esc(title)}</h1>${reasons.map(reason => {
+  const [, text, command] = reason.match(/^(.*?)[:：]\s*(aco \S.*)$/s) || [, reason]
+  return `<p>${esc(text)}</p>${command ? `<code>python -m ${esc(command)}</code>` : ''}`
+}).join('')}</div>`
+
 /** Buttons that record whether an answer of the LLM was right. */
 export const judging = number => `<div class="row">${doing(['judge', `${number}`, '--right'], t('right'), 'check')}${doing(['judge', `${number}`, '--wrong'], t('wrong'), 'x')}</div>`
 

@@ -5,12 +5,16 @@ from pathlib import Path
 
 from .errors import Refused, problem
 
+LEAST_SQLITE = (3, 37, 0)  # STRICT tables
 VERSIONS = "CREATE TABLE IF NOT EXISTS area_version (area TEXT PRIMARY KEY, version INTEGER NOT NULL) STRICT"
 
 
 class Database:
     def __init__(self, path, area, version, schema, create=False, wait=5.0, upgrades=None):
         path = Path(path)
+        if sqlite3.sqlite_version_info < LEAST_SQLITE:
+            raise Refused(problem("refused.old_sqlite", version=sqlite3.sqlite_version,
+                                  least=".".join(map(str, LEAST_SQLITE))))
         if not create and not path.exists():
             raise Refused(problem("refused.no_database", file=str(path)))
         path.parent.mkdir(parents=True, exist_ok=True)
