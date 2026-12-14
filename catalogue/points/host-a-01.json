@@ -1,0 +1,10 @@
+{
+  "controller": "it:host:a-01",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "Prometheus",
+  "address": "127.0.0.1:15121",
+  "points": [
+    {"resource": "it:host:a-01", "metric": "cpu_share", "address": "node_cpu_busy_ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:host:a-01", "metric": "memory_share", "address": "node_memory_used_ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15}
+  ]
+}

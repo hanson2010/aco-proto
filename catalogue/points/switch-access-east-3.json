@@ -1,0 +1,11 @@
+{
+  "controller": "it:switch:access-east-3",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "SNMP",
+  "address": "127.0.0.1:15108",
+  "access": "aco-read",
+  "points": [
+    {"resource": "it:switch:access-east-3", "metric": "port_errors", "address": "1.3.6.1.2.1.2.2.1.14.1", "unit": "1/min", "scale": 60, "valid": [0, 1000000], "interval_s": 15, "counter": true},
+    {"resource": "it:switch:access-east-3", "metric": "traffic", "address": "1.3.6.1.2.1.31.1.1.1.6.1", "unit": "Mbit/s", "scale": 8e-06, "valid": [0, 400000], "interval_s": 15, "counter": true}
+  ]
+}

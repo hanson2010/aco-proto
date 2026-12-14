@@ -268,7 +268,8 @@ class Actions:
             area = self.signals.resources[resource]["location"] or resource
             return "work_order.alarm", {"area": self.signals.resources[area]["name"], "advice": advice}
         if advice:
-            return "work_order.unsafe_advice", {"resource": self.signals.resources[resource]["name"], "metric": metric.name, "advice": advice}
+            return "work_order.report_advice" if metric.shows == "report" else "work_order.unsafe_advice", {
+                "resource": self.signals.resources[resource]["name"], "metric": metric.name, "advice": advice}
         return "work_order.unsafe", {"id": resource}
 
     @staticmethod

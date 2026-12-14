@@ -28,6 +28,13 @@
         "zh-CN": "内存（GB）"
       },
       "required": true
+    },
+    "management_controller": {
+      "kind": "boolean",
+      "name": {
+        "en": "management controller is read",
+        "zh-CN": "读取管理控制器"
+      }
     }
   }
 }

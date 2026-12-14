@@ -1,0 +1,19 @@
+{
+  "name": {
+    "en": "A fence controller fails with its sections",
+    "zh-CN": "围界控制器故障，其区段全部失联"
+  },
+  "target": {
+    "silent": true
+  },
+  "spread": [
+    {
+      "steps": 1,
+      "types": [
+        "fence-section"
+      ],
+      "delay_s": 0,
+      "silent": true
+    }
+  ]
+}

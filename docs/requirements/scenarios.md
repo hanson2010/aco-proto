@@ -18,8 +18,20 @@ security screening.
 | X-1 | Both | A voltage dip affects baggage, cooling and a server room | One power event explains alerts in both domains | T3 | 4 |
 | X-2 | Both | A flight peak strains flight information, cooling and power | Too little capacity is told apart from a fault, also when a faulty change is hidden in the peak | T2 | 5 |
 | X-3 | Both | A UPS battery overheats, then a fire alarm follows in the server room | The heat is reported hours before the alarm and shown as its possible cause | T3 | 4 |
+| SEC-1 | MEC | A fence section reports an intrusion at night | A reported event is neither a fault nor a fire alarm; people check and decide | T3 | Added later |
+| SEC-2 | MEC | A fence controller fails | Sections that nobody watches are unknown, not normal | T3 | Added later |
+| SEC-3 | MEC | A staff door to the airside stays open | Safety-critical: a person closes and checks it | T3 | Added later |
+| SEC-4 | Both | A wrong access control setting slows all staff doors | One IT change explains slow equipment; the change is undone, no door is operated | T2 | Added later |
+| LGT-1 | MEC | Light circuits fail in the departures hall | A local lighting fault is told apart from a fault of the building control system | T3 | Added later |
+| LGT-2 | Both | A wrong schedule darkens the terminal in the evening | One setting explains dark areas in the whole terminal; the change is undone | T2 | Added later |
+| OPS-1 | IT | The operations overview of the APOC no longer takes in data | Old data is detected while all servers look healthy | T2 | Added later |
+| OPS-2 | Both | Lighting, a door and the fence have a problem within ten minutes | Unrelated problems stay separate incidents, ordered by priority | T3 | Added later |
 
-`catalogue/scenarios/` contains MEC-1 as `conveyor-wear`, MEC-2 as `escalator-chain`, MEC-3 as
+`catalogue/scenarios/` contains SEC-1 to SEC-4 as `fence-intrusion`, `fence-silent`, `door-open` and `access-slow`, LGT-1
+and LGT-2 as `terminal-lights-circuits` and `terminal-lights-schedule`, and OPS-1 and OPS-2 as `apoc-old-data` and
+`apoc-three-problems`.
+
+`catalogue/scenarios/` also contains MEC-1 as `conveyor-wear`, MEC-2 as `escalator-chain`, MEC-3 as
 `lighting-insulation`, MEC-4 as `bridge-interlock`, MEC-5 as `chiller-wear` (the wear) and `cooling-day` (the saving), MEC-6 as `fire-alarm`, X-1 as `voltage-dip`, X-2 as
 `flight-peak`, `flight-peak-change` and `flight-peak-unrelated`, and X-3 as
 `ups-battery-hot`. Five more equipment

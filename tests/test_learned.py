@@ -13,7 +13,7 @@ from aco.pkg import times
 from aco.simulation import learning
 from aco.simulation.service import Simulation
 
-from .support import BELT, DAY, HOUR, NOW, Airport, BeltReadings
+from .support import BELT, DAY, HOUR, NOW, Airport, BeltReadings, slow
 from .test_wear import hours_of_wear
 
 MADE = times.text(NOW)
@@ -106,6 +106,7 @@ class Learning(Airport):
             number = self.simulation.learn(1, 1, 1, person="Li")
         return json.loads(self.incidents.store.rows("SELECT content FROM incidents_learned WHERE number = ?", number)[0][0])["plan"]
 
+    @slow
     def test_learning_runs_are_like_the_simulation(self):
         """Normal values and hourly scatter against a full run."""
         self.quick([BELT, "mec:controller:baggage-1"])
@@ -122,6 +123,7 @@ class Learning(Airport):
             self.assertTrue(0.5 < metric["hourly"] / scatter < 2, (name, metric["hourly"], scatter))
             self.assertAlmostEqual(metric["least"] / wear.clear(known, normal), 1, delta=0.35, msg=name)
 
+    @slow
     def test_same_seed_same_version(self):
         for number, seed in ((1, 1), (2, 1), (3, 2)):
             self.assertEqual(self.learn(seed=seed), number)

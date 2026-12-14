@@ -37,7 +37,8 @@ def points(area, options, screen):
 
 def _tables(screen, area, tables, refusals=()):
     if screen.as_json:
-        screen.data({"tables": tables, "refusals": list(refusals)})
+        shown = [{name: value for name, value in table.items() if name != "access"} for table in tables]  # no logins
+        screen.data({"tables": shown, "refusals": list(refusals)})
         return
     for table in tables:
         resource = area.signals.resources[table["controller"]]
@@ -69,9 +70,15 @@ def collect(area, options, screen):
     finally:
         for reader in point.readers:
             reader.send.close()
+    failing = [reader for reader in point.readers if reader.state != "answered"]
     if screen.as_json:
-        screen.data({"run": point.run, "readings": count, "waiting": point.waits})
+        screen.data({"run": point.run, "readings": count, "waiting": point.waits, "without_answer": [
+            {"controller": reader.table["controller"], "protocol": reader.table["protocol"], "state": reader.state}
+            for reader in failing]})
         return
     screen.text("collect.done", run=point.run, count=count)
+    for reader in failing:
+        screen.text(f"collect.{reader.state}", 1, id=reader.table["controller"], protocol=reader.table["protocol"],
+                    address=reader.table["address"])
     if point.waits:
         screen.text("collect.waiting")

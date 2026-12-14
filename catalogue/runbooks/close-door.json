@@ -1,0 +1,30 @@
+{
+  "name": {
+    "en": "Close and check the door",
+    "zh-CN": "关闭并检查该门"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "door"
+    ],
+    "kinds": [
+      "reported"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Send somebody to {target}, close it and guard it until then",
+      "zh-CN": "派人前往{target}将其关闭，关闭前派人看守"
+    },
+    {
+      "en": "Find out who went through while it was open",
+      "zh-CN": "查明开启期间的通行人员"
+    },
+    {
+      "en": "Check the door closer, the lock and the contact",
+      "zh-CN": "检查闭门器、门锁和门磁"
+    }
+  ]
+}

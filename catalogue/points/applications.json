@@ -1,0 +1,28 @@
+{
+  "controller": "it:collection-point:server-rooms",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "OTLP",
+  "address": "127.0.0.1:15142",
+  "points": [
+    {"resource": "it:application:fids-core", "metric": "response_time", "address": "fids-core/http.server.request.duration.p95", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:application:fids-core", "metric": "error_share", "address": "fids-core/http.server.error.ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-core", "metric": "cpu_share", "address": "fids-core/process.cpu.utilization", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-core", "metric": "requests", "address": "fids-core/http.server.requests", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true},
+    {"resource": "it:application:fids-search", "metric": "response_time", "address": "fids-search/http.server.request.duration.p95", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:application:fids-search", "metric": "error_share", "address": "fids-search/http.server.error.ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-search", "metric": "cpu_share", "address": "fids-search/process.cpu.utilization", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-search", "metric": "requests", "address": "fids-search/http.server.requests", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true},
+    {"resource": "it:application:fids-layout", "metric": "response_time", "address": "fids-layout/http.server.request.duration.p95", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:application:fids-layout", "metric": "error_share", "address": "fids-layout/http.server.error.ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-layout", "metric": "cpu_share", "address": "fids-layout/process.cpu.utilization", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-layout", "metric": "requests", "address": "fids-layout/http.server.requests", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true},
+    {"resource": "it:application:fids-display", "metric": "response_time", "address": "fids-display/http.server.request.duration.p95", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:application:fids-display", "metric": "error_share", "address": "fids-display/http.server.error.ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-display", "metric": "cpu_share", "address": "fids-display/process.cpu.utilization", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-display", "metric": "requests", "address": "fids-display/http.server.requests", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true},
+    {"resource": "it:application:announcements", "metric": "response_time", "address": "announcements/http.server.request.duration.p95", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:application:announcements", "metric": "error_share", "address": "announcements/http.server.error.ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:announcements", "metric": "cpu_share", "address": "announcements/process.cpu.utilization", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:announcements", "metric": "requests", "address": "announcements/http.server.requests", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true}
+  ]
+}

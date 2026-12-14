@@ -1,0 +1,13 @@
+{
+  "controller": "it:gateway:flight-info",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "Prometheus",
+  "address": "127.0.0.1:15141",
+  "points": [
+    {"resource": "it:gateway:flight-info", "metric": "response_time", "address": "http_request_duration_seconds{quantile=\"0.95\"}", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:gateway:flight-info", "metric": "error_share", "address": "http_error_ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:gateway:flight-info", "metric": "waiting_requests", "address": "http_requests_waiting", "unit": "count", "scale": 1, "valid": [0, 1000000], "interval_s": 15},
+    {"resource": "it:gateway:flight-info", "metric": "completed_requests", "address": "http_requests_total{state=\"completed\"}", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true},
+    {"resource": "it:gateway:flight-info", "metric": "requests", "address": "http_requests_total{state=\"received\"}", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true}
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "name": {
+    "en": "Three unrelated problems reach the operations center within ten minutes",
+    "zh-CN": "十分钟内三起互不相关的问题同时上报运控中心"
+  },
+  "start": "2026-12-12T18:00:00+08:00",
+  "minutes": 45,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "mec:fence-controller:north",
+    "mec:fence-controller:east",
+    "mec:fence-controller:south",
+    "mec:fence-controller:west",
+    "mec:fence-section:north-1",
+    "mec:fence-section:north-2",
+    "mec:fence-section:north-3",
+    "mec:fence-section:east-1",
+    "mec:fence-section:east-2",
+    "mec:fence-section:east-3",
+    "mec:fence-section:south-1",
+    "mec:fence-section:south-2",
+    "mec:fence-section:south-3",
+    "mec:fence-section:west-1",
+    "mec:fence-section:west-2",
+    "mec:fence-section:west-3",
+    "it:application:access-control",
+    "mec:door-controller:east",
+    "mec:door-controller:west",
+    "mec:door-controller:halls",
+    "mec:door:east-1",
+    "mec:door:east-2",
+    "mec:door:east-3",
+    "mec:door:east-4",
+    "mec:door:west-1",
+    "mec:door:west-2",
+    "mec:door:west-3",
+    "mec:door:west-4",
+    "mec:door:halls-1",
+    "mec:door:halls-2",
+    "mec:door:halls-3",
+    "mec:door:halls-4",
+    "it:application:building-control",
+    "mec:lighting-controller:halls",
+    "mec:lighting-controller:east",
+    "mec:lighting-controller:west"
+  ],
+  "faults": [
+    {
+      "fault": "light-circuits-off",
+      "target": "mec:lighting-controller:halls",
+      "at_minute": 10,
+      "minutes": null
+    },
+    {
+      "fault": "door-stays-open",
+      "target": "mec:door:east-2",
+      "at_minute": 13,
+      "minutes": null
+    },
+    {
+      "fault": "fence-intrusion",
+      "target": "mec:fence-section:north-2",
+      "at_minute": 18,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 3,
+    "cause": "mec:fence-section:north-2",
+    "kind": "reported",
+    "trigger": null,
+    "priority": "P0"
+  }
+}

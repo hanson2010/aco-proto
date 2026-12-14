@@ -1,0 +1,13 @@
+{
+  "controller": "it:message-service:airport",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "REST",
+  "address": "127.0.0.1:15161",
+  "access": "simulated-token",
+  "certificate": "simulated.pem",
+  "points": [
+    {"resource": "it:message-service:airport", "metric": "data_age", "address": "/api/overview#/oldest_update_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:message-service:airport", "metric": "messages", "address": "/api/overview#/messages/delivered", "unit": "1/min", "scale": 60, "valid": [0, 10000000], "interval_s": 15, "counter": true},
+    {"resource": "it:message-service:airport", "metric": "waiting_updates", "address": "/api/queues#/queues/0/waiting", "unit": "count", "scale": 1, "valid": [0, 10000000], "interval_s": 15}
+  ]
+}

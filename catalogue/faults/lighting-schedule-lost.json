@@ -1,0 +1,37 @@
+{
+  "name": {
+    "en": "The lighting schedule is not applied",
+    "zh-CN": "照明时间表未生效"
+  },
+  "ended_by": [
+    "restore_setting"
+  ],
+  "target": {
+    "metrics": {
+      "error_share": {
+        "add": 30
+      }
+    },
+    "logs": [
+      {
+        "every_s": 60,
+        "level": "error",
+        "text": "lighting schedule could not be applied: no period for this time"
+      }
+    ]
+  },
+  "spread": [
+    {
+      "steps": 1,
+      "types": [
+        "lighting-controller"
+      ],
+      "delay_s": 30,
+      "metrics": {
+        "brightness": {
+          "to": 40
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": {
+    "en": "A fence section reports an intrusion",
+    "zh-CN": "围界区段报告入侵"
+  },
+  "target": {
+    "metrics": {
+      "intrusion_alarm": {
+        "to": 1
+      }
+    }
+  }
+}

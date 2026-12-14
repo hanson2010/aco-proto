@@ -1,0 +1,34 @@
+{
+  "name": {
+    "en": "Check the intrusion alarm on site",
+    "zh-CN": "现场核查入侵报警"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "fence-section"
+    ],
+    "kinds": [
+      "reported"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Look at {target} with the nearest camera",
+      "zh-CN": "用最近的摄像机查看{target}"
+    },
+    {
+      "en": "Send a patrol to {target}",
+      "zh-CN": "派巡逻人员前往{target}"
+    },
+    {
+      "en": "Reset the alarm only after the patrol has looked at the fence",
+      "zh-CN": "巡逻人员查看围界后方可复位报警"
+    }
+  ],
+  "airport_advice": {
+    "en": "Decide with the tower whether aircraft can go on moving near {target}",
+    "zh-CN": "与塔台共同决定{target}附近的航空器能否继续运行"
+  }
+}

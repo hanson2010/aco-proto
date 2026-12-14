@@ -1,0 +1,89 @@
+{
+  "name": {
+    "en": "IT and MEC are read over eleven protocols, nothing happens",
+    "zh-CN": "通过十一种协议读取 IT 与机电设备，一切正常"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 25,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls",
+    "it:host:a-03",
+    "it:host:b-03",
+    "it:switch:access-east-1",
+    "it:switch:access-east-2",
+    "it:switch:access-east-3",
+    "it:switch:access-east-4",
+    "it:display:east-01",
+    "it:display:east-02",
+    "it:display:east-03",
+    "it:display:east-04",
+    "it:display:east-05",
+    "it:display:east-06",
+    "it:display:east-07",
+    "it:display:east-08",
+    "it:display:east-09",
+    "it:display:east-10",
+    "it:display:east-11",
+    "it:display:east-12",
+    "mec:controller:escalators",
+    "mec:escalator:es-01",
+    "mec:escalator:es-02",
+    "mec:ups:it-a",
+    "mec:ups:it-b",
+    "mec:controller:power",
+    "mec:power-supply:supply-1",
+    "mec:power-supply:supply-2",
+    "mec:controller:baggage-2",
+    "mec:conveyor:cv-t3-009",
+    "mec:conveyor:cv-t3-010",
+    "mec:conveyor:cv-t3-011",
+    "mec:conveyor:cv-t3-012",
+    "mec:sorter:st-2"
+  ],
+  "faults": [],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "expected": {
+    "incidents": 0,
+    "cause": null,
+    "kind": null,
+    "trigger": null
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "controller": "mec:lighting-controller:halls",
+  "collected_by": "it:collection-point:terminal",
+  "protocol": "BACnet/IP",
+  "address": "127.0.0.1:15041",
+  "points": [
+    {"resource": "mec:lighting-controller:halls", "metric": "working_circuits", "address": "analog-input:1", "unit": "%", "valid": [0, 100], "interval_s": 60},
+    {"resource": "mec:lighting-controller:halls", "metric": "brightness", "address": "analog-input:2", "unit": "lx", "valid": [0, 5000], "interval_s": 60}
+  ]
+}

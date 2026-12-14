@@ -1,0 +1,65 @@
+{
+  "name": {
+    "en": "The fan of a server fails, seen over Redfish",
+    "zh-CN": "服务器风扇故障（通过 Redfish 发现）"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 30,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls",
+    "it:host:a-03",
+    "it:host:b-03"
+  ],
+  "faults": [
+    {
+      "fault": "fan-fails",
+      "target": "it:host:a-03",
+      "at_minute": 8
+    }
+  ],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:host:a-03",
+    "kind": "degraded",
+    "trigger": null
+  }
+}

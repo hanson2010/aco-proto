@@ -1,0 +1,17 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Fence section",
+    "zh-CN": "围界区段"
+  },
+  "always_safety_critical": true,
+  "fields": {
+    "length_m": {
+      "kind": "number",
+      "name": {
+        "en": "length (m)",
+        "zh-CN": "长度（m）"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "open_time": {
+    "name": {
+      "en": "time open",
+      "zh-CN": "开启时长"
+    },
+    "unit": "s",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 5,
+    "limit": {
+      "field": "open_limit_s",
+      "share": 1
+    },
+    "fixed": true,
+    "shows": "report"
+  }
+}

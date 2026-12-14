@@ -15,6 +15,12 @@
     {"id": "apt:service:comfort-west", "name": {"en": "Temperature and air, west pier", "zh-CN": "西指廊温度与空气"}, "criticality": "P2"},
     {"id": "apt:service:comfort-halls", "name": {"en": "Temperature and air, halls", "zh-CN": "大厅温度与空气"}, "criticality": "P2"},
     {"id": "apt:service:passenger-movement", "name": {"en": "Moving between floors", "zh-CN": "楼层间通行"}, "criticality": "P2"},
-    {"id": "apt:service:runway-operation", "name": {"en": "Runway operation at night and in fog", "zh-CN": "夜间及低能见度跑道运行"}, "criticality": "P0"}
+    {"id": "apt:service:runway-operation", "name": {"en": "Runway operation at night and in fog", "zh-CN": "夜间及低能见度跑道运行"}, "criticality": "P0"},
+    {"id": "apt:service:perimeter-protection", "name": {"en": "Perimeter protection", "zh-CN": "围界防护"}, "criticality": "P0"},
+    {"id": "apt:service:staff-access", "name": {"en": "Staff access to restricted areas", "zh-CN": "员工进出控制区"}, "criticality": "P1"},
+    {"id": "apt:service:lighting-east", "name": {"en": "Lighting, east pier", "zh-CN": "东指廊照明"}, "criticality": "P2"},
+    {"id": "apt:service:lighting-west", "name": {"en": "Lighting, west pier", "zh-CN": "西指廊照明"}, "criticality": "P2"},
+    {"id": "apt:service:lighting-halls", "name": {"en": "Lighting, halls", "zh-CN": "大厅照明"}, "criticality": "P1"},
+    {"id": "apt:service:airport-coordination", "name": {"en": "Coordination of airport operations", "zh-CN": "机场运行协调"}, "criticality": "P0"}
   ]
 }

@@ -9,11 +9,13 @@ from .flights import read_pattern
 from .operations import OPERATIONS, WRONG
 
 EFFECTS = ("factor", "add", "to", "rise")
-KINDS = ("degraded", "overloaded", "failed", "silent", "not_measured", "declining", "alarm")
+KINDS = ("degraded", "overloaded", "failed", "silent", "not_measured", "declining", "alarm", "reported")
 STEP = 5  # seconds, if a scenario states no other
 LOADS = ("low", "normal", "peak")
 LEVELS = ("info", "warning", "error")
 DAY_MINUTES = 1440
+TROUBLES = ("silent", "cut", "denied", "restarted")  # what can be wrong with the interface of a controller
+QUALITIES = ("good", "uncertain", "bad")  # what a controller can say about the value of a broken sensor
 SOURCES = {"readings": "metric", "logs": "log", "traces": "trace", "changes": "change"}
 
 
@@ -65,6 +67,30 @@ class Files:
         self._stop_on_problems()
         return found
 
+    def groups(self):
+        """Every scenario in the order of scenario-groups.json: (names of the group, [(name, titles, minutes)]).
+
+        Those that the file does not name come last, without a group."""
+        path, left = self.folder / "scenario-groups.json", self.scenarios()
+        content = read_json(path, self.problems) if path.exists() else []
+        if not self.problems and not (isinstance(content, list) and all(
+                isinstance(item, dict) and is_text(item.get("name")) and isinstance(item.get("scenarios"), list)
+                and all(isinstance(name, str) for name in item["scenarios"]) for item in content)):
+            self._bad(path.name, "groups")
+        self._stop_on_problems()
+        found = []
+        for item in [*content, {"name": None, "scenarios": list(left)}]:
+            names = [name for name in dict.fromkeys(item["scenarios"]) if name in left]
+            if names:
+                found.append((item["name"], [(name, left.pop(name), self._minutes(name)) for name in names]))
+        return found
+
+    def _minutes(self, name):
+        """How long it takes in simulated time, or None if its file does not say it correctly."""
+        content = read_json(self.folder / "scenarios" / f"{name}.json", [])
+        minutes = content.get("minutes") if isinstance(content, dict) else None
+        return minutes if is_number(minutes) else None
+
     def scenario(self, name):
         path = self.folder / "scenarios" / f"{name}.json"
         if Path(name).name != name or not path.exists():
@@ -76,6 +102,7 @@ class Files:
         content = {"changes": [], "unreadable": [], "traces": [], "silent": [], "alerts": [], "operations": [],
                    "flight_load": None, "flights": None, "used_before": {}, "flight_updates": "usual",
                    "more_flights": [], "weather": {"mean": 28, "swing": 4}, "water_setting": 7, "doors": [], "step_s": STEP, "through_points": False, "connection_lost": [],
+                   "interfaces": [], "sensors": [],
                    **content}
         # The flight plan begins a day before the run and ends two days after its last one.
         for place, first, rest in (("flight_load", 0, 0), ("flights", -1, 2)):
@@ -107,6 +134,8 @@ class Files:
                 "step_s": self._fits_step(content.get("step_s", STEP)),
                 "through_points": isinstance(content.get("through_points", False), bool),
                 "connection_lost": self._fits_spans(content.get("connection_lost", [])),
+                "interfaces": self._fits_interfaces(content.get("interfaces", [])),
+                "sensors": self._fits_sensors(content.get("sensors", [])),
                 "expected": self._expected_fits(content.get("expected"))}.items():
             if not right:
                 self._bad(file, item)
@@ -119,7 +148,7 @@ class Files:
                 return
         used = [*content["senders"], *(item for trace in content.get("traces", []) for item in trace)]
         for place, field in (("faults", "target"), ("changes", "resource"), ("silent", "resource"),
-                             ("alerts", "resource")):
+                             ("alerts", "resource"), ("interfaces", "controller")):
             for item in content.get(place, []):
                 if not isinstance(item, dict) or not is_number(item.get("at_minute")):
                     self._bad(file, f"{place}.at_minute")
@@ -226,6 +255,21 @@ class Files:
         return isinstance(spans, list) and all(
             isinstance(item, dict) and is_number(item.get("at_minute")) and is_number(item.get("minutes"))
             and item["minutes"] > 0 for item in spans)
+
+    @staticmethod
+    def _fits_interfaces(items):
+        return isinstance(items, list) and all(
+            isinstance(item, dict) and isinstance(item.get("controller"), str) and item.get("how") in TROUBLES
+            and isinstance(item.get("protocol", ""), str) and is_number(item.get("at_minute"))
+            and is_number(item.get("minutes", 1)) and item.get("minutes", 1) > 0 for item in items)
+
+    def _fits_sensors(self, items):
+        def fits(item):
+            metric = self.signals.known.get(str(item.get("resource")), {}).get(str(item.get("metric")))
+            return metric is not None and not metric.calculated and item.get("quality") in QUALITIES and is_number(item.get("value"))
+        return isinstance(items, list) and all(
+            isinstance(item, dict) and fits(item) and is_number(item.get("at_minute"))
+            and is_number(item.get("minutes", 1)) and item.get("minutes", 1) > 0 for item in items)
 
     @staticmethod
     def _expected_fits(expected):

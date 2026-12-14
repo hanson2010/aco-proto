@@ -1,0 +1,9 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Door controller",
+    "zh-CN": "门禁控制器"
+  },
+  "always_safety_critical": true,
+  "fields": {}
+}

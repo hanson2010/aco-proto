@@ -1,0 +1,27 @@
+{
+  "data_age": {
+    "name": {
+      "en": "age of the newest data",
+      "zh-CN": "最新数据的时延"
+    },
+    "unit": "s",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 5,
+    "limit": {
+      "field": "max_data_age_s",
+      "share": 1
+    }
+  },
+  "response_time": {
+    "name": {
+      "en": "response time",
+      "zh-CN": "响应时间"
+    },
+    "unit": "ms",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 50,
+    "limit": 1000
+  }
+}

@@ -3,16 +3,16 @@
   "services": [],
   "resources": [
     {
-      "id": "apt:room:energy-centre",
+      "id": "apt:room:energy-center",
       "name": {
-        "en": "Energy centre",
+        "en": "Energy center",
         "zh-CN": "能源中心"
       },
       "criticality": "P0",
       "path": [
         {
           "relation": "LOCATED_IN",
-          "id": "apt:room:energy-centre"
+          "id": "apt:room:energy-center"
         }
       ]
     },

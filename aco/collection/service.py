@@ -3,7 +3,7 @@ from pathlib import Path
 
 from ..pkg import times
 from ..pkg.errors import Refused, problem
-from .network import Network
+from .network import Inbox, Network
 from .point import CollectionPoint, Reader
 from .store import Buffer, Store
 from .tables import PROTOCOLS, network_address, read_tables
@@ -12,9 +12,9 @@ from .tables import PROTOCOLS, network_address, read_tables
 class Collection:
     def __init__(self, database, catalogue, graph, signals, create=False):
         self.signals, self.people, self.catalogue = signals, graph.people, Path(catalogue)
-        self.store = Store(database, create=create)
+        self.database, self.store = database, Store(database, create=create)
         self.buffer_file = Path(database).with_name(Path(database).stem + "-buffer.db")
-        self._buffer = None
+        self._buffer, self.certificates = None, self.catalogue / "certificates"
 
     def __enter__(self):
         return self
@@ -32,7 +32,7 @@ class Collection:
     def load(self, person, folder=None):
         """Replaces all tables, or none when anything is wrong with one of them."""
         person = self.people.need(person, "data", "load-points", folder)
-        tables = read_tables(folder or self.catalogue / "points", self.signals)
+        tables = read_tables(folder or self.catalogue / "points", self.signals, self.certificates)
         self.store.replace(tables, person, times.stamp(times.utc_now()))
         return tables
 
@@ -66,12 +66,28 @@ class Collection:
 
     def point(self, run, start, tables, send=None, hand_over=None):
         """send(table): the way to its controller, otherwise the network. hand_over: otherwise directly to ACO."""
-        readers = [Reader(table, send(table) if send else Network(table, PROTOCOLS[table["protocol"]]), self._refused)
-                   for table in tables]
-        return CollectionPoint(readers, self.signals.known, hand_over or self.signals.take, self.buffer, run, start)
+        ways = [send(table) for table in tables] if send else self._ways(tables)
+        readers = [Reader(table, way, self._refused) for table, way in zip(tables, ways)]
+        return CollectionPoint(readers, self.signals.known, hand_over or self.signals.take, self.buffer, run, start,
+                               at_once=send is None)
+
+    def _ways(self, tables):
+        """The way over the network to each controller. What sends by itself gets an address to send to."""
+        found = []
+        for table in tables:
+            protocol = PROTOCOLS[table["protocol"]]
+            try:
+                found.append(Inbox(self.address(table)) if protocol.KIND == "push" else
+                             Network(table, protocol, self.certificates))
+            except OSError:
+                for way in found:
+                    way.close()
+                raise Refused(problem("refused.port_used", address=table["address"])) from None
+        return found
 
     def _refused(self, controller, request):
-        self.store.refuse(times.stamp(times.utc_now()), controller, request)
+        with Store(self.database) as store:  # controllers are asked in threads of their own
+            store.refuse(times.stamp(times.utc_now()), controller, request)
 
     def begin(self, person, now):
         """A run of its own for readings in real time. They are stored, not analysed."""

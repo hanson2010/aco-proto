@@ -8,7 +8,7 @@ from aco.incidents.flights import affected
 from aco.pkg import times
 from aco.simulation.flights import Plan
 
-from .support import DAY, HOUR, NOW, Airport
+from .support import DAY, HOUR, NOW, Airport, slow
 
 E01, E02, BELT1 = "apt:gate:e01", "apt:gate:e02", "mec:baggage-belt:01"
 BRIDGE, SORTING = "mec:boarding-bridge:e01", "apt:service:baggage-sorting"
@@ -140,6 +140,7 @@ class OwnPlan(Airport):
 
 
 class Simulated(Airport):
+    @slow
     def test_load_is_the_one_of_the_scenario(self):
         """In every scenario, hour by hour. Delays may move a flight beyond a limit in a few hours."""
         self.open()

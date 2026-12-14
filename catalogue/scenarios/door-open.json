@@ -1,0 +1,48 @@
+{
+  "name": {
+    "en": "A staff door to the airside stays open",
+    "zh-CN": "通往空侧的员工通道门持续开启"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 30,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:application:access-control",
+    "mec:door-controller:east",
+    "mec:door-controller:west",
+    "mec:door-controller:halls",
+    "mec:door:east-1",
+    "mec:door:east-2",
+    "mec:door:east-3",
+    "mec:door:east-4",
+    "mec:door:west-1",
+    "mec:door:west-2",
+    "mec:door:west-3",
+    "mec:door:west-4",
+    "mec:door:halls-1",
+    "mec:door:halls-2",
+    "mec:door:halls-3",
+    "mec:door:halls-4"
+  ],
+  "faults": [
+    {
+      "fault": "door-stays-open",
+      "target": "mec:door:east-2",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:door:east-2",
+    "kind": "reported",
+    "trigger": null
+  }
+}

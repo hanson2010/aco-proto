@@ -1,0 +1,40 @@
+{
+  "name": {
+    "en": "A vibration sensor breaks, and its controller says so",
+    "zh-CN": "振动传感器损坏，控制器报告数值无效"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 60,
+  "step_s": 60,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "mec:controller:baggage-2",
+    "mec:conveyor:cv-t3-009",
+    "mec:conveyor:cv-t3-010",
+    "mec:conveyor:cv-t3-011",
+    "mec:conveyor:cv-t3-012",
+    "mec:sorter:st-2"
+  ],
+  "faults": [],
+  "sensors": [
+    {
+      "resource": "mec:conveyor:cv-t3-010",
+      "metric": "vibration",
+      "at_minute": 12,
+      "value": 40,
+      "quality": "bad"
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "unknown",
+    "kind": "unknown",
+    "trigger": null
+  }
+}

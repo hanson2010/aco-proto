@@ -21,8 +21,10 @@ export const field = (name, label, {kind = 'text', required, value, hint, min, m
   required ? 'required' : ''} ${value == null ? '' : `value="${esc(value)}"`} ${hint ? `placeholder="${esc(hint)}"` : ''} ${min == null ? '' : `min="${esc(min)}"`} ${max == null ? '' : `max="${esc(max)}"`}></label>`
 export const area = (name, label, {required, hint} = {}) =>
   `<label><span>${esc(label)}</span><textarea name="${name}" ${required ? 'required' : ''} ${hint ? `placeholder="${esc(hint)}"` : ''}></textarea></label>`
-export const pick = (name, label, choices, value, {empty} = {}) => `<label><span>${esc(label)}</span><select name="${name}">${empty ? `<option value="">${esc(empty)}</option>` : ''}${
-  choices.map(([key, text]) => `<option value="${esc(key)}" ${String(key) === String(value) ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`
+const options = (choices, value) => choices.map(([key, text]) => `<option value="${esc(key)}" ${String(key) === String(value) ? 'selected' : ''}>${esc(text)}</option>`).join('')
+/** groups: choices are pairs of a heading and its choices. */
+export const pick = (name, label, choices, value, {empty, groups} = {}) => `<label><span>${esc(label)}</span><select name="${name}">${empty ? `<option value="">${esc(empty)}</option>` : ''}${
+  groups ? choices.map(([heading, inside]) => `<optgroup label="${esc(heading)}">${options(inside, value)}</optgroup>`).join('') : options(choices, value)}</select></label>`
 export const tick = (name, label, value, checked) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}</span></label>`
 
 /** Something that opens, and stays open when the page is drawn again. */
@@ -32,7 +34,7 @@ export const card = (title, content, {aside = '', kind = ''} = {}) =>
   `<section class="card ${kind}">${title ? `<div class="head"><h2>${esc(title)}</h2>${aside}</div>` : ''}${content}</section>`
 export const none = key => `<p class="sub">${T(key)}</p>`
 
-/** A whole page with nothing to show yet: a heading, a sentence, actions or a command. Short, so it is centred. */
+/** A whole page with nothing to show yet: a heading, a sentence, actions or a command. Short, so it is centered. */
 export const blank = ({title, text, actions, code}) => `<div class="blank"><h1>${esc(title)}</h1>${text ? `<p class="sub">${esc(text)}</p>` : ''}${
   actions ? `<div class="row">${actions}</div>` : ''}${code ? `<code>${esc(code)}</code>` : ''}</div>`
 

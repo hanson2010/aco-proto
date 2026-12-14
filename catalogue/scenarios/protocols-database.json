@@ -1,0 +1,93 @@
+{
+  "name": {
+    "en": "A wrong database setting, read over the protocols of IT",
+    "zh-CN": "错误的数据库配置（通过 IT 协议读取）"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 25,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls"
+  ],
+  "faults": [
+    {
+      "fault": "connection-leak",
+      "target": "it:database:fids-01",
+      "at_minute": 10,
+      "minutes": 10
+    }
+  ],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "changes": [
+    {
+      "at_minute": 8,
+      "resource": "it:database:fids-01",
+      "text": {
+        "en": "idle_timeout changed from 60 s to 0 (never)",
+        "zh-CN": "idle_timeout 由 60 秒改为 0（永不超时）"
+      },
+      "setting": "idle_timeout",
+      "before": {
+        "en": "60 s",
+        "zh-CN": "60 秒"
+      },
+      "after": {
+        "en": "0 (never)",
+        "zh-CN": "0（永不超时）"
+      }
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:database:fids-01",
+    "kind": "degraded",
+    "trigger": "it:database:fids-01",
+    "not_allowed": [
+      {
+        "resource": "it:database:fids-01",
+        "kind": "failed"
+      },
+      {
+        "resource": "it:gateway:flight-info",
+        "kind": "failed"
+      }
+    ]
+  }
+}

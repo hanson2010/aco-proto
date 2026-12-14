@@ -17,7 +17,7 @@ from aco.pkg.conditions import KINDS
 from aco.pkg.i18n import PLACEHOLDER, Language, Translator, choose
 
 from .support import (CONVEYOR, DATABASE, GATEWAY, ROOT, SERVICE, Airport, Case, enter, relation, resource,
-                      sample, write_json)
+                      sample, slow, write_json)
 
 META = {"name": "Test", "plural": "one_other", "date": "{{year}}/{{month}}/{{day}}",
         "months": [str(number) for number in range(1, 13)], "decimal": ",", "group": "."}
@@ -193,7 +193,7 @@ RUN_COMMANDS = ("scenarios", "run", "runs", "incidents", "incident", "confirm-ca
                 "load-failures", "failures", "flights", "quiet", "alarms", "alarm-over", "inspections", "inspected",
                 "areas", "cooling", "supplies", "learn", "learned", "assistant", "load-documents", "ask", "explain",
                 "suggest", "lessons", "draft-report", "answers", "judge", "drafts", "accept-draft", "decline-draft", "measure", "figures", "compare",
-                "serve")
+                "serve", "reset")
 
 
 class Artificial:
@@ -265,6 +265,7 @@ class TextsInCode(Artificial, Case):
             self.output("find", "--type", expected=2),
             self.output("unknown", expected=2),
             self.output("find", "extra", expected=2)]
+        outputs += [self.output("reset", *by).replace("before-reset", ""), self.output("reset", "--by", "CHEN", expected=1)]
         outputs += [self.output(command, "--help") for command in GRAPH_COMMANDS + RUN_COMMANDS]
         for arguments in (("--help",), ("lang", "--help"), ("lang",), ("me", "--help"), ("me",), ("me", "WANG")):
             outputs.append(self.run_aco(*arguments, "--lang", "xx", own=False, locales=self.locales)[1])
@@ -296,6 +297,7 @@ class TextsOfRuns(Artificial, Airport):
         self.prepare()
         self.run_aco("load", str(self.catalogue / "airport"), "--source", "airport", "--by", "LI")
 
+    @slow
     def test_every_command(self):
         database, gateway, by = "it:database:fids-01", "it:gateway:flight-info", ("--by", "LI")
         self.scenario(unreadable=[{"source": name, "at_minute": 5} for name in ("logs", "traces", "changes")],
@@ -330,11 +332,7 @@ class TextsOfRuns(Artificial, Airport):
         outputs += self.outputs_for_people(by)
         outputs += self.outputs_of_scenarios(by)
         sources = ("logs", "traces", "changes", "alerts", "readings")
-        scenarios = ("configuration", "load", "changed", "fault", "peak", "none", "stalled", "feed", "quiet", "night",
-                     "pier", "network", "standby", "no", "conveyor", "wear", "week", "more", "load", "one", "day",
-                     "connection", "escalator", "chain", "handrail", "jam", "loose", "belt", "bridge", "interlock", "fire", "lighting",
-                     "insulation", "voltage", "dip", "battery", "hot",
-                     "crowded", "delayed", "cooling", "chiller", "wear", "flight", "change", "unrelated", "jump")
+        scenarios = {"none", "Redfish"} | {word for path in (self.catalogue / "scenarios").glob("*.json") for word in path.stem.split("-")}
         simulated = ("running", "idle_timeout", "done", "LI", "WANG", "CHEN", "act", "advice", "line")  # log and change texts are data and are not translated
         self.check(outputs, *sources, *scenarios, *simulated, "ms", "min", "ppm", "query_time", "quality")
 
@@ -480,6 +478,7 @@ class TextsOfEquipment(Artificial, Airport):
 
     BELT, STANDBY = "mec:conveyor:cv-t3-003", "mec:conveyor:cv-t3-005"
 
+    @slow
     def test_every_command(self):
         by, belt, standby = ("--by", "LI"), self.BELT, self.STANDBY
         outputs = [
@@ -513,7 +512,7 @@ class TextsOfEquipment(Artificial, Airport):
         outputs.append(self.output("condition"))
         self.check(outputs, "conveyor", "wear", "connection", "bags", "min", "mm", "unit", "ms", "Modbus", "TCP",
                    "equipment", "changes", "input", "load", "baggage", "json", "drive", "bearing", "worn", "chiller", "fouled",
-                   "belt", "loose", "object", "jammed", "other", "none", "found", "AssetOpsBench", "Apache", "BACnet", "Sample", "Conveyor")
+                   "belt", "loose", "object", "jammed", "other", "none", "found", "AssetOpsBench", "Apache", "BACnet", "PostgreSQL", "Prometheus", "Redfish", "Sample", "Conveyor")
 
 
     def outputs_of_advice(self):

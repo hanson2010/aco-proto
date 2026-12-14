@@ -12,7 +12,7 @@ from ..people.service import PRIORITIES, RIGHTS, ROLES, VIEWS, People
 from ..pkg import times
 from ..pkg.cli import Lines
 from ..pkg.errors import Refused, problem
-from ..pkg.words import Words
+from ..pkg.words import Words, simulated_time
 from ..reviews.service import FIGURES, Reviews
 from ..signals.service import Signals
 from ..simulation.service import Simulation
@@ -399,7 +399,11 @@ class Views:
         t, titles = areas.t, areas.simulation.scenarios()
         runs = [{**item, "title": t.content(titles.get(item["scenario"], item["scenario"])),
                  "now": times.text(areas.signals.run(item["run"])["now"])} for item in areas.simulation.runs()]
-        return {"scenarios": [{"name": name, "title": t.content(title)} for name, title in titles.items()], "runs": runs[::-1],
+        groups = [[t.content(group["name"]) if group["name"] else t("scenario.other"), [
+            [item["name"], t.content(item["title"]) if item["minutes"] is None else
+             t("scenario.line", title=t.content(item["title"]), time=simulated_time(t, item["minutes"]))]
+            for item in group["scenarios"]]] for group in areas.simulation.scenario_groups()]
+        return {"scenarios": groups, "runs": runs[::-1],
                 "mode": areas.actions.mode()["mode"], "waiting": self._waiting(areas, runs[-1]["run"]) if runs else []}
 
     def _settings(self, areas, values, person):

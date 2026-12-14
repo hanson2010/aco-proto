@@ -1,0 +1,14 @@
+{
+  "supply_voltage": {
+    "name": {
+      "en": "supply voltage",
+      "zh-CN": "供电电压"
+    },
+    "unit": "V",
+    "interval_s": 15,
+    "abnormal": "low",
+    "smallest_change": 0.5,
+    "limit": 21,
+    "fixed": true
+  }
+}

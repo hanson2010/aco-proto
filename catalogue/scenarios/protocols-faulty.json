@@ -1,0 +1,163 @@
+{
+  "name": {
+    "en": "Counters begin again at 0, answers are cut off or missing for a moment",
+    "zh-CN": "计数器归零，应答短时截断或缺失"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 25,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls",
+    "it:host:a-03",
+    "it:host:b-03",
+    "it:switch:access-east-1",
+    "it:switch:access-east-2",
+    "it:switch:access-east-3",
+    "it:switch:access-east-4",
+    "it:display:east-01",
+    "it:display:east-02",
+    "it:display:east-03",
+    "it:display:east-04",
+    "it:display:east-05",
+    "it:display:east-06",
+    "it:display:east-07",
+    "it:display:east-08",
+    "it:display:east-09",
+    "it:display:east-10",
+    "it:display:east-11",
+    "it:display:east-12",
+    "mec:controller:escalators",
+    "mec:escalator:es-01",
+    "mec:escalator:es-02",
+    "mec:ups:it-a",
+    "mec:ups:it-b",
+    "mec:controller:power",
+    "mec:power-supply:supply-1",
+    "mec:power-supply:supply-2",
+    "mec:controller:baggage-2",
+    "mec:conveyor:cv-t3-009",
+    "mec:conveyor:cv-t3-010",
+    "mec:conveyor:cv-t3-011",
+    "mec:conveyor:cv-t3-012",
+    "mec:sorter:st-2"
+  ],
+  "faults": [],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "interfaces": [
+    {
+      "controller": "it:switch:core-a",
+      "at_minute": 6,
+      "how": "restarted"
+    },
+    {
+      "controller": "it:gateway:flight-info",
+      "at_minute": 7,
+      "how": "restarted"
+    },
+    {
+      "controller": "it:database:airport",
+      "at_minute": 8,
+      "how": "restarted"
+    },
+    {
+      "controller": "it:gateway:flight-info",
+      "at_minute": 10,
+      "minutes": 0.5,
+      "how": "cut"
+    },
+    {
+      "controller": "it:message-service:airport",
+      "at_minute": 11,
+      "minutes": 0.5,
+      "how": "cut"
+    },
+    {
+      "controller": "it:collection-point:server-rooms",
+      "protocol": "OTLP",
+      "at_minute": 12,
+      "minutes": 0.5,
+      "how": "cut"
+    },
+    {
+      "controller": "it:collection-point:server-rooms",
+      "protocol": "MQTT",
+      "at_minute": 13,
+      "minutes": 0.5,
+      "how": "cut"
+    },
+    {
+      "controller": "it:switch:core-b",
+      "at_minute": 14,
+      "minutes": 0.5,
+      "how": "cut"
+    },
+    {
+      "controller": "it:host:b-03",
+      "protocol": "IPMI",
+      "at_minute": 15,
+      "minutes": 0.5,
+      "how": "silent"
+    },
+    {
+      "controller": "it:database:fids-01",
+      "at_minute": 16,
+      "minutes": 0.5,
+      "how": "denied"
+    },
+    {
+      "controller": "mec:ups:it-a",
+      "at_minute": 17,
+      "minutes": 0.5,
+      "how": "silent"
+    },
+    {
+      "controller": "mec:controller:baggage-2",
+      "at_minute": 18,
+      "minutes": 0.5,
+      "how": "cut"
+    }
+  ],
+  "expected": {
+    "incidents": 0,
+    "cause": null,
+    "kind": null,
+    "trigger": null
+  }
+}

@@ -7,7 +7,7 @@ Follows the [architecture of Ongrid](https://ongrid.cloud/docs/get-started/archi
 
 | Layer | Ongrid | ACO |
 |---|---|---|
-| 1 Collection | An edge agent with plugins on every host | Collection points read simulated equipment over Modbus TCP or BACnet/IP; the simulation supplies IT data directly |
+| 1 Collection | An edge agent with plugins on every host | Collection points read simulated equipment and IT components over eleven protocols; in most scenarios the simulation supplies IT data directly |
 | 2 Data | Prometheus, Loki, Tempo, MySQL | One SQLite file |
 | 3 Intelligence | LLM agents with tools | Rules; learned warnings and an optional LLM add to them |
 | 4 Alerts | Rules and chat channels | Incidents; priorities and simulated notifications |
@@ -22,7 +22,7 @@ other as functions, not over a network.
 |---|---|---|
 | `graph` | Resources, relations, impact and causes | `add-resource-graph` |
 | `signals` | Metrics, logs, traces, changes, flights, passengers, model of the cooling plant and the load of its circuits | `add-incident-detection`, `add-flight-context`, `add-passenger-flow`, `add-cooling-advice` |
-| `collection` | Measuring points, protocols, collection points | `add-equipment-monitoring` |
+| `collection` | Measuring points, protocols, collection points | `add-equipment-monitoring`, `add-collection-protocols` |
 | `incidents` | Alerts, grouping, causes, priority, safety limits, reserve power, fire alarm state, affected flights, crowding and power advice, flight peaks, condition and wear, learned warnings, repair advice, failure modes | `add-incident-detection`, `add-operations-priorities`, `add-equipment-monitoring`, `add-failure-knowledge`, `add-equipment-scenarios`, `add-safety-critical-scenarios`, `add-passenger-flow`, `add-flight-peak-scenario`, `add-learned-trends` |
 | `actions` | Runbooks, risk, approval, execution, standby lines, goals, fire alarm block, inspections, cooling advice | `add-governed-recovery`, `add-operations-priorities`, `add-equipment-scenarios`, `add-safety-critical-scenarios`, `add-cooling-advice` |
 | `reviews` | Reviews, preventive records, figures over several runs, comparison of runs | `add-governed-recovery`, `add-improvement-figures` |
@@ -50,7 +50,7 @@ Areas use each other in one direction: `people` ← `graph` ← `signals` ← `c
 scenario. `people` comes first, because every area asks it for rights.
 
 Each file may use only files below it and `aco/pkg`. `aco/pkg` uses no area. `aco/__main__.py` puts the
-parts together. `tests/test_architecture.py` fails when an import breaks these rules.
+parts together, and `aco/reset.py` empties the tables of runs in all areas. `tests/test_architecture.py` fails when an import breaks these rules.
 
 ## Data path and action path
 
@@ -73,5 +73,5 @@ As in Ongrid, readings and actions use separate paths.
 | Two-way tunnel and its broker | ACO must not be able to send commands through the collection path |
 | Remote shell and commands on hosts | All actions run in the simulation, from checked runbooks |
 | Containers for metrics, logs, traces and dashboards | The prototype uses SQLite; measure before adding more |
-| LLM at the centre of the analysis | Rules give repeatable results; the LLM only suggests |
+| LLM at the center of the analysis | Rules give repeatable results; the LLM only suggests |
 | Separate folders and interfaces for every layer | Single files are enough for areas of this size |

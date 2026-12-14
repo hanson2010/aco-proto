@@ -193,7 +193,7 @@ export const SPEEDS = [[0, 'speed_most'], [1, 'speed_real'], [30, 'speed_30'], [
 
 function simulation(data) {
   const run = may('run'), busy = S.live.active
-  const begin = form(['start'], [pick('scenario', t('scenario'), data.scenarios.map(item => [item.name, item.title]).sort((a, b) => a[1].localeCompare(b[1], S.lang)), 'flight-peak-change'),
+  const begin = form(['start'], [pick('scenario', t('scenario'), data.scenarios, 'flight-peak-change', {groups: true}),
     pick('speed', t('speed'), SPEEDS.map(([value, key]) => [value, t(key)]), 30), field('seed', t('seed'), {kind: 'number', value: 1, required: true}), tick('fixed', t('run_fixed'), '1'), tick('without_actions', t('run_without'), '1')], t('run_start'), {icon: 'player-play', main: true, run: true})
   const rows = data.runs.map(item => [`<span class="num">${item.run}</span>`, `${esc(item.title)}${item.limits == 'fixed' ? `<br><span class="small sub">${T('run_fixed')}</span>` : ''}${item.actions ? '' : `<br><span class="small sub">${T('run_without')}</span>`}`,
     T(`run_${item.state}`), `${moment(item.started)} –<br>${moment(item.now)}`, item.right == null ? '–' : T(item.right ? 'run_right' : 'run_wrong'),

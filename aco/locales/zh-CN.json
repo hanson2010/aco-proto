@@ -98,12 +98,12 @@
     "failures": "列出故障描述，或显示其中一个",
     "failure_name": "故障描述的名称，即其文件名",
     "finish_found": "现场确认的故障：aco failures 中的名称、other 或 none",
-    "load-points": "导入机电设备测点表",
+    "load-points": "导入 IT 组件与机电设备的测点表",
     "load_points_folder": "测点表文件夹，默认为目录数据中的 points",
     "points": "列出测点表和被拒绝的请求",
-    "collect": "实时读取模拟机电设备并保存读数",
-    "equipment": "启动模拟机电设备，供网络读取",
-    "equipment_scenario": "机电设备故障所用的场景",
+    "collect": "实时读取模拟的 IT 组件与机电设备并保存读数",
+    "equipment": "启动模拟的 IT 组件与机电设备，供网络读取",
+    "equipment_scenario": "要模拟的故障场景",
     "minutes": "经过指定分钟数后停止",
     "condition": "显示磨损类机电设备的健康状况",
     "finish_replaced": "已更换的磨损部件",
@@ -158,6 +158,8 @@
     "until": "时间窗终点；默认为运行的当前时间",
     "quarantine": "列出被隔离的数据及原因",
     "expire": "删除超过保留期的数据",
+    "reset": "保存数据库副本，然后删除全部运行及其产生的所有内容",
+    "reset_force": "即使有运行看似仍在进行也执行（其程序已被强制结束）",
     "continue": "继续等待中的运行",
     "continue_run": "运行编号；默认为最近一次等待中的运行",
     "continue_minutes": "经过指定的模拟分钟数后再次暂停",
@@ -233,6 +235,8 @@
   "refused": {
     "bad_port": "端口必须是 0 到 65535 之间的数字。",
     "bad_command": "网页界面无法执行：{{command}}",
+    "reset_active": "运行 {{run}} 正在进行，请先结束它。若其程序已不再运行，请使用 --force。",
+    "reset_copy": "无法写入副本 {{file}}，因此未删除任何内容。",
     "run_active": "已有一次运行正在进行，请先结束。",
     "bad_runs": "{{value}} 不是有效的运行范围。请输入一个或两个范围，如 1-5 6-10。",
     "run_unfinished": "运行 {{run}} 尚未完成。",
@@ -283,7 +287,7 @@
     "finding_without_incident": "工单 {{number}} 不属于任何事件，无法记录现场发现。",
     "bad_point": "{{file}} 第 {{number}} 个测点（{{point}}）：{{item}} 缺失或有误。",
     "point_twice": "{{file}} 第 {{number}} 个测点（{{point}}）：{{item}} 已被 {{other}} 使用。",
-    "not_simulated": "{{file}}：{{address}} 是其他计算机。只能读取本机上的模拟机电设备。",
+    "not_simulated": "{{file}}：{{address}} 是其他计算机。只能读取本机上的模拟对象。",
     "only_reading": "对 {{id}} 只能读取。该请求未发送，并已记录。",
     "no_tables": "尚未导入测点表。请运行：aco load-points",
     "no_points": "场景 {{name}} 需要 {{id}} 的测点。请载入测点：aco load-points",
@@ -505,6 +509,7 @@
     "failed": "故障",
     "silent": "无数据",
     "not_measured": "未监测",
+    "reported": "上报事件",
     "unknown": "未知"
   },
   "state": {
@@ -602,7 +607,7 @@
     "line": "{{text}}，{{end}}",
     "out_of_range": "{{time}}  {{resource}}：{{metric}} {{value}}，正常范围 {{range}}",
     "over_limit": "{{time}}  {{resource}}：{{metric}} {{value}}，固定限值 {{range}}，历史数据不足",
-    "missing": "{{time}}  {{resource}}：{{metric}} 没有数据",
+    "missing": "{{time}}  {{resource}}：{{metric}} 没有可用数据",
     "silent": "{{time}}  {{resource}}：没有任何数据",
     "received": "{{time}}  {{resource}}：来自其他系统的告警",
     "ended": "结束于 {{time}}",
@@ -624,8 +629,8 @@
   "evidence": {
     "late_one": "{{count}} 条读数迟到",
     "late_other": "{{count}} 条读数迟到",
-    "bad_one": "{{count}} 条读数超出有效范围，未采用",
-    "bad_other": "{{count}} 条读数超出有效范围，未采用",
+    "bad_one": "{{count}} 条无效读数，未采用",
+    "bad_other": "{{count}} 条无效读数，未采用",
     "gap": "{{since}} 至 {{until}} 无读数",
     "title": "{{name}} ({{id}})，{{since}} 至 {{until}}",
     "metric": "{{name}}：最新 {{latest}}，最低 {{lowest}}，最高 {{highest}}，读数 {{count}} 个",
@@ -659,6 +664,11 @@
     "accepted": "已接收：{{count}}",
     "repeated": "重复数据：{{count}}",
     "quarantined": "已隔离，见 aco quarantine：{{count}}"
+  },
+  "reset": {
+    "done_one": "已删除 {{count}} 个运行及其产生的所有内容。",
+    "done_other": "已删除 {{count}} 个运行及其产生的所有内容。",
+    "copy": "删除前的数据库副本：{{file}}"
   },
   "expire": {
     "forecast": "已删除客流预测：{{count}}",
@@ -761,6 +771,7 @@
   "work_order": {
     "learned": "学习方法提示磨损，趋势规则尚未提示。请检查，发现磨损后确认原因",
     "alarm": "火灾报警：{{area}}。{{advice}}",
+    "report_advice": "{{resource}}上报：{{metric}}。{{advice}}",
     "unsafe_advice": "{{resource}}：{{metric}}已超过安全限值。{{advice}}",
     "fire_alarm": "因火灾报警（{{area}}），ACO 不执行任何处置，由人员决定可采取的措施",
     "fire_not_undone": "服务未恢复。因火灾报警（{{area}}），ACO 未撤销该处置",
@@ -993,13 +1004,16 @@
   },
   "collect": {
     "started": "正在读取，读数归入第 {{run}} 次运行。按 Ctrl+C 停止。",
+    "silent": "{{id}} 最近一次无应答：{{protocol}}，{{address}}",
+    "denied": "{{id}} 最近一次拒绝登录：{{protocol}}，{{address}}",
+    "broken": "{{id}} 最近一次应答无法使用：{{protocol}}，{{address}}",
     "done_one": "第 {{run}} 次运行共 {{count}} 条读数",
     "done_other": "第 {{run}} 次运行共 {{count}} 条读数",
     "waiting": "部分读数未能保存，将保留 72 小时，并在下次开始采集时补录。"
   },
   "equipment": {
     "started": "{{name}}（{{id}}）在 {{address}} 应答，{{protocol}}",
-    "stop": "模拟机电设备正在运行。按 Ctrl+C 停止。",
+    "stop": "模拟正在运行。按 Ctrl+C 停止。",
     "done": "已应答请求：{{count}}，已拒绝写入：{{writes}}"
   },
   "condition": {
@@ -1468,6 +1482,15 @@
     "result_unknown": "原因未知",
     "expected": "结果符合预期"
   },
+  "scenario": {
+    "line": "{{title}}（{{time}}）",
+    "other": "其他场景",
+    "minutes": "{{count}} 分钟",
+    "hours_one": "{{count}} 小时",
+    "hours_other": "{{count}} 小时",
+    "days_one": "{{count}} 天",
+    "days_other": "{{count}} 天"
+  },
   "web": {
     "blocked": "在管理员重新允许之前，ACO 不会对 {{name}} 执行处置。",
     "clear": "重新允许处置",
@@ -1475,6 +1498,7 @@
     "condition_of": "{{value}}（满分 1）",
     "pair": "{{name}}：{{text}}",
     "with_range": "{{text}}，{{range}}",
+    "unusable": "没有可用数据",
     "was_failing": "曾故障",
     "was_at_risk": "曾有风险",
     "was_unknown": "无数据",

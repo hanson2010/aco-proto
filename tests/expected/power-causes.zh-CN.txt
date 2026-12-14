@@ -1,6 +1,6 @@
 1 号冷水机组 (mec:chiller:ch-1) 的故障可能由以下资源引起：
-  apt:room:energy-centre  能源中心  P0
-    mec:chiller:ch-1 → apt:room:energy-centre（位于）
+  apt:room:energy-center  能源中心  P0
+    mec:chiller:ch-1 → apt:room:energy-center（位于）
   mec:circuit:chillers-1  1、2 号冷机供电回路  P1
     mec:chiller:ch-1 → mec:circuit:chillers-1（供电）
   mec:controller:cooling  冷站控制器  P1

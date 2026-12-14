@@ -1,0 +1,64 @@
+{
+  "name": {
+    "en": "The message service refuses the login of ACO, but works",
+    "zh-CN": "消息服务拒绝 ACO 登录，但服务本身正常"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 25,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls"
+  ],
+  "faults": [],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "interfaces": [
+    {
+      "controller": "it:message-service:airport",
+      "at_minute": 8,
+      "how": "denied"
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "unknown",
+    "kind": "unknown",
+    "trigger": null
+  }
+}

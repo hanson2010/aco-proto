@@ -1,0 +1,36 @@
+{
+  "name": {
+    "en": "Light circuits fail in the departures hall",
+    "zh-CN": "出发大厅部分照明回路故障"
+  },
+  "start": "2026-12-12T18:00:00+08:00",
+  "minutes": 40,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:application:building-control",
+    "mec:lighting-controller:halls",
+    "mec:lighting-controller:east",
+    "mec:lighting-controller:west"
+  ],
+  "faults": [
+    {
+      "fault": "light-circuits-off",
+      "target": "mec:lighting-controller:halls",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:lighting-controller:halls",
+    "kind": "failed",
+    "trigger": null
+  }
+}

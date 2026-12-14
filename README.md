@@ -48,7 +48,7 @@ python -m aco load-failures
 | Command | Loads |
 |---|---|
 | `load` | The resources of the airport and how they depend on each other |
-| `load-points` | The measuring points through which ACO reads the controllers of MEC equipment; scenarios with MEC equipment need them |
+| `load-points` | The measuring points through which ACO reads IT components and MEC equipment; many scenarios do not start without them |
 | `load-failures` | How MEC equipment fails; incidents then name the failures that fit the readings |
 
 ## Web interface
@@ -80,6 +80,7 @@ Loading and confirming data, `learn` and `measure` are possible only with comman
 | Document | Content |
 |---|---|
 | [Guide](docs/guide.md) | Commands by task: incidents, actions, equipment, crowding, cooling, power and figures |
+| [Protocols](docs/protocols.md) | Protocols, measuring points, simulated faults and real-time readings |
 | [Reference](docs/reference.md) | Scores, tiers and risks, options and language |
 | [LLM support](docs/llm.md) | Documents, `ask` and the connection to an LLM |
 | [Your own data](docs/data.md) | The files in `catalogue/` |

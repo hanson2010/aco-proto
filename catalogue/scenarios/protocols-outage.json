@@ -1,0 +1,63 @@
+{
+  "name": {
+    "en": "The collection point of the server rooms loses its connection for 8 minutes",
+    "zh-CN": "机房采集点断开连接 8 分钟"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 25,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:database:fids-01",
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:application:fids-core",
+    "it:application:fids-search",
+    "it:application:fids-layout",
+    "it:gateway:flight-info",
+    "it:application:fids-display",
+    "it:application:announcements",
+    "it:switch:core-a",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01",
+    "it:switch:dist-east",
+    "it:switch:dist-west",
+    "it:switch:dist-halls"
+  ],
+  "faults": [],
+  "traces": [
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-core",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-search",
+      "it:database:fids-01"
+    ],
+    [
+      "it:gateway:flight-info",
+      "it:application:fids-layout",
+      "it:database:fids-01"
+    ]
+  ],
+  "connection_lost": [
+    {
+      "at_minute": 8,
+      "minutes": 8
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:collection-point:server-rooms",
+    "kind": "silent",
+    "trigger": null
+  }
+}

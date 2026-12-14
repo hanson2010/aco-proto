@@ -1,0 +1,12 @@
+{
+  "controller": "mec:fence-controller:north",
+  "collected_by": "it:collection-point:terminal",
+  "protocol": "Modbus TCP",
+  "address": "127.0.0.1:15047",
+  "points": [
+    {"resource": "mec:fence-controller:north", "metric": "supply_voltage", "address": "input:1", "form": "uint16", "unit": "V", "scale": 0.01, "valid": [0, 60], "interval_s": 15},
+    {"resource": "mec:fence-section:north-1", "metric": "intrusion_alarm", "address": "input:2", "form": "uint16", "unit": "count", "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:fence-section:north-2", "metric": "intrusion_alarm", "address": "input:3", "form": "uint16", "unit": "count", "valid": [0, 1], "interval_s": 15},
+    {"resource": "mec:fence-section:north-3", "metric": "intrusion_alarm", "address": "input:4", "form": "uint16", "unit": "count", "valid": [0, 1], "interval_s": 15}
+  ]
+}

@@ -98,12 +98,12 @@
     "failures": "list the descriptions of failures, or show one",
     "failure_name": "name of a description, which is that of its file",
     "finish_found": "failure that was found on site: a name from aco failures, other or none",
-    "load-points": "load the measuring points of the MEC equipment",
+    "load-points": "load the measuring points of IT components and MEC equipment",
     "load_points_folder": "folder with measuring point tables, otherwise points in the catalogue",
     "points": "list the measuring point tables and refused requests",
-    "collect": "read simulated MEC equipment in real time and store the readings",
-    "equipment": "start the simulated MEC equipment, so that it can be read over the network",
-    "equipment_scenario": "scenario with the faults of the MEC equipment",
+    "collect": "read the simulated IT components and MEC equipment in real time and store the readings",
+    "equipment": "start the simulated IT components and MEC equipment, so that they can be read over the network",
+    "equipment_scenario": "scenario with the faults to simulate",
     "minutes": "stop after this number of minutes",
     "condition": "show the condition of MEC equipment that wears",
     "finish_replaced": "worn part that was replaced",
@@ -158,6 +158,8 @@
     "until": "end of the time window; default: present time of the run",
     "quarantine": "list rejected data with the reason",
     "expire": "remove data that is older than its retention period",
+    "reset": "save a copy of the database, then remove all runs and everything that came from them",
+    "reset_force": "also when a run seems to be active, because its program was ended by force",
     "continue": "let a waiting run go on",
     "continue_run": "number of the run; default: the latest that waits",
     "continue_minutes": "stop again after this many simulated minutes",
@@ -239,6 +241,8 @@
   "refused": {
     "bad_port": "The port must be a number from 0 to 65535.",
     "bad_command": "The web interface cannot run this: {{command}}",
+    "reset_active": "Run {{run}} is active. End it first. If its program no longer runs, use --force.",
+    "reset_copy": "The copy {{file}} could not be written, so nothing was removed.",
     "run_active": "A run is already active. End it first.",
     "bad_runs": "{{value}} is no range of runs. Write one or two ranges such as 1-5 6-10.",
     "run_unfinished": "Run {{run}} has not finished.",
@@ -289,7 +293,7 @@
     "finding_without_incident": "Work order {{number}} belongs to no incident, so no finding can be recorded for it.",
     "bad_point": "{{file}}, point {{number}} ({{point}}): {{item}} is missing or wrong.",
     "point_twice": "{{file}}, point {{number}} ({{point}}): {{item}} is already used by {{other}}.",
-    "not_simulated": "{{file}}: {{address}} is another computer. Only simulated MEC equipment on this computer may be read.",
+    "not_simulated": "{{file}}: {{address}} is another computer. Only what is simulated on this computer may be read.",
     "only_reading": "Requests to {{id}} may only read. This one was not sent, and it was recorded.",
     "no_tables": "No measuring points are loaded yet. Load them with: aco load-points",
     "no_points": "The scenario {{name}} needs measuring points of {{id}}. Load them with: aco load-points",
@@ -515,6 +519,7 @@
     "failed": "failed",
     "silent": "silent",
     "not_measured": "not measured",
+    "reported": "reports an event",
     "unknown": "unknown"
   },
   "state": {
@@ -612,7 +617,7 @@
     "line": "{{text}}, {{end}}",
     "out_of_range": "{{time}}  {{resource}}: {{metric}} {{value}}, usual {{range}}",
     "over_limit": "{{time}}  {{resource}}: {{metric}} {{value}}, fixed limit {{range}}, too little history",
-    "missing": "{{time}}  {{resource}}: no data for {{metric}}",
+    "missing": "{{time}}  {{resource}}: no usable data for {{metric}}",
     "silent": "{{time}}  {{resource}}: no data at all",
     "received": "{{time}}  {{resource}}: alert from another system",
     "ended": "ended {{time}}",
@@ -634,8 +639,8 @@
   "evidence": {
     "late_one": "{{count}} reading arrived late",
     "late_other": "{{count}} readings arrived late",
-    "bad_one": "{{count}} reading outside its valid range, not used",
-    "bad_other": "{{count}} readings outside their valid range, not used",
+    "bad_one": "{{count}} bad reading, not used",
+    "bad_other": "{{count}} bad readings, not used",
     "gap": "No readings from {{since}} to {{until}}",
     "title": "{{name}} ({{id}}), {{since}} to {{until}}",
     "metric": "{{name}}: latest {{latest}}, lowest {{lowest}}, highest {{highest}}, readings: {{count}}",
@@ -669,6 +674,11 @@
     "accepted": "Accepted: {{count}}",
     "repeated": "Already known: {{count}}",
     "quarantined": "Rejected, see aco quarantine: {{count}}"
+  },
+  "reset": {
+    "done_one": "{{count}} run and everything that came from it were removed.",
+    "done_other": "{{count}} runs and everything that came from them were removed.",
+    "copy": "Copy of the database from before: {{file}}"
   },
   "expire": {
     "forecast": "Forecasts of people removed: {{count}}",
@@ -771,6 +781,7 @@
   "work_order": {
     "learned": "The learned method warns of wear, the trend rule does not yet. Inspect it, and confirm the cause if you find wear",
     "alarm": "Fire alarm: {{area}}. {{advice}}",
+    "report_advice": "{{resource}} reports: {{metric}}. {{advice}}",
     "unsafe_advice": "{{resource}}: {{metric}} beyond its safety limit. {{advice}}",
     "fire_alarm": "ACO acts on nothing because of the fire alarm: {{area}}. People decide what can be done",
     "fire_not_undone": "The service did not recover. ACO did not undo the action because of the fire alarm: {{area}}",
@@ -1003,13 +1014,16 @@
   },
   "collect": {
     "started": "Reading. The readings belong to run {{run}}. Stop with Ctrl+C.",
+    "silent": "{{id}} did not answer at last: {{protocol}}, {{address}}",
+    "denied": "{{id}} refused the login at last: {{protocol}}, {{address}}",
+    "broken": "{{id}} sent an unusable answer at last: {{protocol}}, {{address}}",
     "done_one": "{{count}} reading in run {{run}}",
     "done_other": "{{count}} readings in run {{run}}",
     "waiting": "Some readings could not be stored. They are kept for 72 hours and added when collecting starts again."
   },
   "equipment": {
     "started": "{{name}} ({{id}}) answers at {{address}}, {{protocol}}",
-    "stop": "The simulated MEC equipment is running. Stop with Ctrl+C.",
+    "stop": "The simulation is running. Stop with Ctrl+C.",
     "done": "Questions answered: {{count}}, write attempts refused: {{writes}}"
   },
   "condition": {
@@ -1478,6 +1492,15 @@
     "result_unknown": "cause unknown",
     "expected": "Result as expected"
   },
+  "scenario": {
+    "line": "{{title}} ({{time}})",
+    "other": "Other scenarios",
+    "minutes": "{{count}} min",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
+  },
   "web": {
     "blocked": "ACO does not act on {{name}} until an admin allows it again.",
     "clear": "Allow actions again",
@@ -1485,6 +1508,7 @@
     "condition_of": "{{value}} of 1",
     "pair": "{{name}}: {{text}}",
     "with_range": "{{text}}, {{range}}",
+    "unusable": "no usable data",
     "was_failing": "Failed",
     "was_at_risk": "Was at risk",
     "was_unknown": "No data",

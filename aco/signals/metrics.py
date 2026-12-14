@@ -6,7 +6,7 @@ from ..pkg.errors import Refused, problem
 from ..pkg.files import is_number, is_text, read_json, read_numbers
 
 ABNORMAL = ("high", "low", "both")
-SHOWS = ("condition", "demand", "state", "alarm", "measure", "load")  # a measure raises no alert and explains none
+SHOWS = ("condition", "demand", "state", "alarm", "report", "measure", "load")  # a measure raises no alert and explains none
 SETTINGS = ("clock_ahead_s", "retention_days.metric", "retention_days.log", "retention_days.trace",
             "retention_days.event", "retention_days.forecast")
 

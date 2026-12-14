@@ -1,0 +1,9 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Fence controller",
+    "zh-CN": "围界控制器"
+  },
+  "always_safety_critical": true,
+  "fields": {}
+}

@@ -5,17 +5,26 @@ import json
 import os
 import re
 import shlex
+import shutil
 import sqlite3
 import time
 from unittest import mock
 
+from aco.collection.network import Inbox
 from aco.graph.service import Graph
+from aco.pkg import cli
 
-from .support import CATALOGUE, ROOT, Case, enter, ids
+from .support import CATALOGUE, ROOT, Case, enter, ids, slow
+from .test_equipment_scenarios import BELTS
 
 EXPECTED = ROOT / "tests" / "expected"
 # To save new results after an intended change: set ACO_SAVE=1, run the tests, and read the differences.
 SAVE = bool(os.environ.get("ACO_SAVE"))
+
+
+def free_inbox(address):
+    """Other tests that run at the same time may use the address in the files."""
+    return Inbox((address[0], 0))
 
 
 class Sample(Case):
@@ -113,25 +122,29 @@ class Sample(Case):
                          {"refused": [{"key": "refused.unknown_resource", "values": {"id": "it:host:none"}}]})
 
 
-DOCUMENTS = ("README.md", "docs/guide.md", "docs/llm.md", "docs/reference.md")
+DOCUMENTS = ("README.md", "docs/guide.md", "docs/protocols.md", "docs/llm.md", "docs/reference.md")
 
 
 class Readme(Case):
-    """Every command in the README and the documents runs as written, in their order. The simulated week has its own test, so that both can run at the same time."""
+    """Every command in the README and the documents runs as written, in their order. The tests share the commands, so that they can run at
+    the same time. Each begins with the first commands of the documents."""
     WEEK = ("action 3", "confirm-cause 3 mec:conveyor:cv-t3-003", "approve 3", "condition mec:conveyor:cv-t3-003",
             'finish 4 --note "Bearing replaced" --found drive-bearing-worn --replaced bearing')
-    LAST = "confirm-cause 3 mec:conveyor:cv-t3-003"  # two commands follow: approve and continue
-    NUMBERS = {"incidents_incident": 3, "actions_proposal": 3}  # later commands name the next numbers
+    WEAR, SAFETY, REST = "run conveyor-wear", "run voltage-dip", "run crowded-pier"  # where the parts begin
+    NUMBERS = {WEAR: (2, 2), SAFETY: (3, 3), REST: (7, 5)}  # last incident and action before: later commands name the next ones
+    TABLES = ("incidents_incident", "actions_proposal")
 
     def setUp(self):
         super().setUp()
         text = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in DOCUMENTS)
         self.commands = re.findall(r"^python -m aco (.+)$", text, re.M)
-        self.assertLessEqual({*self.WEEK, "run conveyor-wear"}, set(self.commands))
-        self.end = self.commands.index(self.LAST) + 3
-        self.assertEqual(self.commands[self.end - 2:self.end], ["approve 3", "continue"])
+        self.assertLessEqual({*self.WEEK, *self.NUMBERS}, set(self.commands))
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(ROOT)
+
+    def part(self, since=None, until=None):
+        """The commands from one to before another."""
+        return self.commands[since and self.commands.index(since):until and self.commands.index(until)]
 
     def run_all(self, commands):
         for command in commands:
@@ -142,27 +155,60 @@ class Readme(Case):
                 arguments += ["--minutes", "0"]
             if arguments[0] == "serve":
                 arguments += ["--port", "0"]
-            with mock.patch("aco.web.service.Web.run"):  # it would wait for Ctrl+C
+            with (mock.patch("aco.web.service.Web.run"),  # it would wait for Ctrl+C
+                  mock.patch("aco.collection.service.Inbox", free_inbox)):
                 code, _, error = self.run_aco(*arguments, own=False)
             self.assertEqual(code, 0, f"{command}\n{error}")
 
-    def query(self, text):
+    def numbers(self):
+        with contextlib.closing(sqlite3.connect(self.database)) as db:
+            return tuple(db.execute(f"SELECT max(number) FROM {table}").fetchone()[0] for table in self.TABLES)
+
+    def begin(self, command):
+        """The first commands, and copies of an incident and an action in the place of those that the parts between make."""
+        self.run_all(self.part(until=self.WEAR))
+        self.copy_up_to(command)
+
+    def copy_up_to(self, command):
         with contextlib.closing(sqlite3.connect(self.database)) as db, db:
-            return db.execute(text).fetchall()
+            for table, wanted, last in zip(self.TABLES, self.NUMBERS[command], self.numbers()):
+                columns = [row[1] for row in db.execute(f"PRAGMA table_info({table})") if row[1] != "number"]
+                # A copied incident has no alerts, like one that was merged into another.
+                values = [{"state": "'merged'", "merged_into": last}.get(name, name) if "merged_into" in columns else name for name in columns]
+                for number in range(last + 1, wanted + 1):
+                    db.execute(f"INSERT INTO {table} (number, {', '.join(columns)})"
+                               f" SELECT {number}, {', '.join(map(str, values))} FROM {table} WHERE number = {last}")
+        self.assertEqual(self.numbers(), self.NUMBERS[command])
 
-    def check_numbers(self):
-        self.assertEqual({name: self.query(f"SELECT max(number) FROM {name}")[0][0] for name in self.NUMBERS}, self.NUMBERS)
-
+    @slow
     def test_week(self):
-        self.run_all(self.commands[:self.end])
-        self.check_numbers()
-        self.run_all(self.WEEK[-1:])
+        """With fewer readings, as in the other tests of wear."""
+        shutil.rmtree(self.catalogue)
+        shutil.copytree(CATALOGUE, self.catalogue)
+        self.fewer_readings(BELTS)
+        commands = self.part(until=self.SAFETY)
+        end = commands.index("approve 3") + 2
+        self.assertEqual(commands[end - 1], "continue")
+        with mock.patch.object(cli, "ROOT", self.folder):  # the catalogue with fewer readings
+            self.run_all([*commands[:end], self.WEEK[-1]])
+        self.assertEqual(self.numbers(), self.NUMBERS[self.SAFETY])
 
-    def test_all_others(self):
-        """A short scenario takes the place of the week, and a copied action that of its proposal."""
-        before = [command for command in self.commands[:self.end - 1] if command not in self.WEEK]
-        self.run_all("run conveyor-jam" if command == "run conveyor-wear" else command for command in before)
-        columns = ", ".join(row[1] for row in self.query("PRAGMA table_info(actions_proposal)") if row[1] != "number")
-        self.query(f"INSERT INTO actions_proposal (number, {columns}) SELECT 3, {columns} FROM actions_proposal WHERE number = 2")
-        self.check_numbers()
-        self.run_all(command for command in self.commands[self.end:] if command not in self.WEEK)
+    @slow
+    def test_until_learning(self):
+        """A short scenario takes the place of the week."""
+        self.begin(self.WEAR)
+        commands = [command for command in self.part(self.WEAR, self.SAFETY) if command not in self.WEEK]
+        commands.remove("continue")  # it belongs to the week
+        self.run_all("run conveyor-jam" if command == self.WEAR else command for command in commands)
+        self.copy_up_to(self.SAFETY)
+
+    @slow
+    def test_safety(self):
+        self.begin(self.SAFETY)
+        self.run_all(command for command in self.part(self.SAFETY, self.REST) if command not in self.WEEK)
+        self.assertEqual(self.numbers(), self.NUMBERS[self.REST])
+
+    @slow
+    def test_rest(self):
+        self.begin(self.REST)
+        self.run_all(self.part(self.REST))

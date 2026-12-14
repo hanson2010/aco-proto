@@ -1,0 +1,13 @@
+{
+  "card_check_time": {
+    "name": {
+      "en": "time to check a card",
+      "zh-CN": "刷卡验证时间"
+    },
+    "unit": "ms",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 100,
+    "limit": 1500
+  }
+}

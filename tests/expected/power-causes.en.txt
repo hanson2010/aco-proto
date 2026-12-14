@@ -1,6 +1,6 @@
 A failure of Chiller 1 (mec:chiller:ch-1) can be caused by:
-  apt:room:energy-centre  Energy centre  P0
-    mec:chiller:ch-1 → apt:room:energy-centre (located in)
+  apt:room:energy-center  Energy center  P0
+    mec:chiller:ch-1 → apt:room:energy-center (located in)
   mec:circuit:chillers-1  Power circuit Chillers 1 and 2  P1
     mec:chiller:ch-1 → mec:circuit:chillers-1 (powers)
   mec:controller:cooling  Cooling plant controller  P1

@@ -14,7 +14,7 @@ from aco.pkg.errors import Refused
 from aco.web import server
 from aco.web.service import CHANGES, EXPORTS, READS, Web
 
-from .support import Airport, Case
+from .support import Airport, Case, slow
 from .test_assistant import CORE, DATABASE, GATEWAY, WithModel
 
 PAGES = ("names", "overview", "incidents", "services", "equipment", "reviews", "simulation", "settings")
@@ -347,6 +347,7 @@ class Work(Client, WithModel):
 
 
 class FailurePath(Client, WithModel):
+    @slow
     def test_voltage_dip(self):
         self.collection.load("Li")
         self.simulation.run("voltage-dip")

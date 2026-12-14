@@ -2,14 +2,16 @@
 import math
 import sqlite3
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from ..pkg import times
 from ..pkg.errors import Refused, problem
-from .answers import BadAnswer, NoValue
+from .answers import BadAnswer, Denied, NoValue
 from .tables import PROTOCOLS
 
 KEPT_S = 72 * 3600
 TOGETHER = 5000  # stored readings that are handed over at once
+AT_ONCE = 32  # controllers that are asked at the same time over the network
 
 
 class Reader:
@@ -18,6 +20,8 @@ class Reader:
     def __init__(self, table, send, record):
         self.table, self.send, self.record = table, send, record
         self.protocol, self.number = PROTOCOLS[table["protocol"]], 0
+        self.place = None  # what each question needs besides its content, such as a session
+        self.state = "answered"  # or silent, denied, broken
 
     def exchange(self, frame):
         """The only way to a controller. What does not read is refused and recorded."""
@@ -28,12 +32,30 @@ class Reader:
 
     def _ask(self, request, points):
         self.number = (self.number + 1) % self.protocol.NUMBERS
-        frame = self.protocol.frame(self.number, self.table["unit_id"], request)
-        return zip(points, self.protocol.values(self.exchange(frame), frame, points))
+        opens = getattr(self.protocol, "place", None)
+        try:
+            if self.place is not None and opens and getattr(self.protocol, "over", lambda place: False)(self.place):
+                self._begin_again()
+            if self.place is None:
+                self.place = opens(self.table, self.exchange) if opens else self.table["unit_id"]
+            frame = self.protocol.frame(self.number, self.place, request)
+            values = self.protocol.values(self.exchange(frame), frame, points)
+        except (OSError, BadAnswer):
+            if opens:
+                self._begin_again()
+            raise
+        if getattr(self.protocol, "ONE_ANSWER", False):
+            self._begin_again()
+        return [(point, raw) for point, raw in zip(points, values) if raw is not None]
+
+    def _begin_again(self):
+        """The next question begins with a new connection and login."""
+        self.place = None
+        getattr(self.send, "close", lambda: None)()
 
     def read(self, points):
         """Pairs of point and raw value, and whether the controller answered. Points without a value are left out."""
-        found, answered = [], not points
+        found, answered, self.state = [], not points, "answered"
         for request, group in self.protocol.questions(points):
             try:
                 found += self._ask(request, group)
@@ -45,19 +67,28 @@ class Reader:
                         continue
                     except (OSError, BadAnswer):
                         break
+            except Denied:
+                self.state = "denied"
+                break
             except BadAnswer:
+                self.state = "broken"
                 continue
             except OSError:
+                self.state = "silent"
                 break  # the other questions would only wait as well
             answered = True
         return found, answered
 
 
 class CollectionPoint:
-    def __init__(self, readers, known, hand_over, buffer, run, start):
-        """hand_over(run, events): returns False while ACO cannot be reached. buffer(): opens the buffer."""
+    def __init__(self, readers, known, hand_over, buffer, run, start, at_once=False):
+        """hand_over(run, events): returns False while ACO cannot be reached. buffer(): opens the buffer.
+
+        at_once: ask all controllers at the same time, so that a silent one does not delay the others."""
         self.readers, self.known, self.hand_over, self.buffer = readers, known, hand_over, buffer
         self.run, self.start, self.waits = run, start, False
+        self.at_once = at_once and len(readers) > 1
+        self.counters = {}  # (resource, metric) -> time and value of the last look at a counter
 
     def step(self, at):
         """Reads what is due and delivers it, then what waits. Returns the number of new readings."""
@@ -89,25 +120,63 @@ class CollectionPoint:
             return False
 
     def _read(self, at):
-        found = []
-        for reader in self.readers:
+        due = [(reader, [point for point in reader.table["points"] if (at - self.start) % point["interval_s"] == 0])
+               for reader in self.readers]
+        due, found = [(reader, points) for reader, points in due if points], []
+        for (reader, _), (values, answered, spent) in zip(due, self._answers(due)):
             table = reader.table
-            points = [point for point in table["points"] if (at - self.start) % point["interval_s"] == 0]
             metric = self.known[table["controller"]].get("answer_time")
-            if not points:
-                continue
-            before = time.perf_counter()
-            values, answered = reader.read(points)
-            spent = getattr(reader.send, "answer_ms", None) or (time.perf_counter() - before) * 1000
-            found += [reading(point, raw, at) for point, raw in values if math.isfinite(raw)]
+            found += [reading(point, raw, at) for point, raw in self._rates(values, at)]
             if answered and metric and (at - self.start) % metric.interval == 0:
                 found.append({"resource": table["controller"], "metric": "answer_time", "at": at,
                               "value": round(spent, 2), "unit": metric.unit, "quality": "good"})
         return found
 
+    def _answers(self, due):
+        if not self.at_once or len(due) < 2:
+            return [self._answer(*item) for item in due]
+        with ThreadPoolExecutor(min(len(due), AT_ONCE)) as pool:
+            return list(pool.map(lambda item: self._answer(*item), due))
+
+    @staticmethod
+    def _answer(reader, points):
+        before = time.perf_counter()
+        values, answered = reader.read(points)
+        return values, answered, getattr(reader.send, "answer_ms", None) or (time.perf_counter() - before) * 1000
+
+    def _rates(self, values, at):
+        """A counter only grows. Its reading is the growth for each second since the last look, so the first look gives none,
+        and neither does one that finds it lower, because it began again."""
+        for point, raw in values:
+            if not math.isfinite(raw):
+                continue
+            if point.get("counter"):
+                if hasattr(raw, "quality"):
+                    continue  # a growth cannot be calculated from it
+                key = point["resource"], point["metric"]
+                before, self.counters[key] = self.counters.get(key), (at, raw)
+                if before is None or raw < before[1] or at <= before[0]:
+                    continue
+                raw = (raw - before[1]) / (at - before[0])
+            yield point, raw
+
+    def looks_before(self, since):
+        """When the counters were last due before this time. A run that begins or goes on looks at them then."""
+        return sorted({self.start + (since - self.start - 1) // point["interval_s"] * point["interval_s"]
+                       for reader in self.readers for point in reader.table["points"] if point.get("counter")})
+
+    def look(self, at):
+        """Only remembers the counters."""
+        for reader in self.readers:
+            points = [point for point in reader.table["points"]
+                      if point.get("counter") and (at - self.start) % point["interval_s"] == 0]
+            if points:
+                list(self._rates(reader.read(points)[0], at))
+
 
 def reading(point, raw, at):
+    """A value is bad outside its valid range, or if the controller says so."""
     value = round(raw * point["scale"], 6)
     low, high = point["valid"]
     return {"resource": point["resource"], "metric": point["metric"], "at": at, "value": value, "unit": point["unit"],
-            "quality": "good" if low <= value <= high else "bad"}
+            "quality": getattr(raw, "quality", "good") if low <= value <= high else "bad"}

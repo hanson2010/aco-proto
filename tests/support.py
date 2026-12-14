@@ -56,6 +56,12 @@ BELT = "mec:conveyor:cv-t3-003"  # of the sample airport
 NOW = int(times.parse("2026-12-12T00:00:00+08:00").timestamp())
 
 
+def slow(test):
+    """Marks a test of 12 seconds or more. python -m tests leaves it out, python -m tests --all does not."""
+    test.slow = True
+    return test
+
+
 def resource(identifier, **changes):
     item = {"id": identifier, "name": "名称", "criticality": "P1"}
     if not identifier.startswith("apt:"):
@@ -110,6 +116,27 @@ class Case(unittest.TestCase):
                    {name: {"affected": affected, "name": "关系"} for name, affected in RELATIONS.items()})
         write_json(self.catalogue / "settings.json", SETTINGS)
         settings.save(person="Li")
+
+    def change_file(self, name, change):
+        path = self.catalogue / f"{name}.json"
+        content = json.loads(path.read_text(encoding="utf-8"))
+        change(content)
+        write_json(path, content)
+
+    def fewer_readings(self, senders):
+        """Equipment scenarios with fewer readings: every 5 minutes, and only of some conveyors."""
+        for name in ("conveyor", "sorter", "escalator", "controller"):
+            self.change_file(f"metrics/{name}", lambda content: [item.update(interval_s=300) for item in content.values()])
+        for name in ("baggage-1", "baggage-2", "escalators"):
+            self.change_file(f"points/{name}", lambda content: [item.update(interval_s=300)
+                                                                     for item in content["points"]])
+        for path in (self.catalogue / "scenarios").glob("*-*.json"):
+            if path.stem.startswith("escalator-"):
+                self.change_file(f"scenarios/{path.stem}", lambda content: content.update(step_s=300))
+            elif path.stem.startswith("conveyor-"):
+                self.change_file(f"scenarios/{path.stem}", lambda content: content.update(
+                    step_s=300, senders=senders,
+                    faults=[fault for fault in content["faults"] if fault["target"] in senders]))
 
     def files(self, resources=(), relations=(), name="files"):
         folder = self.folder / name
@@ -195,26 +222,8 @@ class Airport(Case):
     def act(self):
         self.actions.set_mode("act", "Li")
 
-    def change_file(self, name, change):
-        path = self.catalogue / f"{name}.json"
-        content = json.loads(path.read_text(encoding="utf-8"))
-        change(content)
-        write_json(path, content)
-
     def quick(self, senders):
-        """Equipment scenarios with fewer readings: every 5 minutes, and only of some conveyors."""
-        for name in ("conveyor", "sorter", "escalator", "controller"):
-            self.change_file(f"metrics/{name}", lambda content: [item.update(interval_s=300) for item in content.values()])
-        for name in ("baggage-1", "baggage-2", "escalators"):
-            self.change_file(f"points/{name}", lambda content: [item.update(interval_s=300)
-                                                                     for item in content["points"]])
-        for path in (self.catalogue / "scenarios").glob("*-*.json"):
-            if path.stem.startswith("escalator-"):
-                self.change_file(f"scenarios/{path.stem}", lambda content: content.update(step_s=300))
-            elif path.stem.startswith("conveyor-"):
-                self.change_file(f"scenarios/{path.stem}", lambda content: content.update(
-                    step_s=300, senders=senders,
-                    faults=[fault for fault in content["faults"] if fault["target"] in senders]))
+        self.fewer_readings(senders)
         self.open()
         self.collection.load("Li")
 

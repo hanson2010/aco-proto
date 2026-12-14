@@ -8,7 +8,7 @@ from aco.actions import goals, lines
 from aco.pkg import times
 from aco.simulation.plant import Plant
 
-from .support import BELT, HOUR, NOW, Airport, BeltReadings
+from .support import BELT, HOUR, NOW, Airport, BeltReadings, slow
 
 LINE, OTHER, STANDBY = (f"mec:conveyor-line:{name}" for name in "abs")
 SPARE = "mec:conveyor:cv-t3-007"  # in the place of BELT
@@ -55,6 +55,7 @@ class Change(Airport):
         return int(times.parse(next(item["at"] for item in self.actions.show(1)["records"]
                                     if item["kind"] in ("carried_out", "not_completed"))).timestamp())
 
+    @slow
     def test_whole_loop(self):
         proposal = self.actions.show(1)
         self.assertEqual((proposal["state"], proposal["targets"], proposal["standby"]), ("rehearsed", [LINE], STANDBY))
@@ -109,6 +110,7 @@ class Change(Airport):
         self.assertEqual(self.incidents.replacing(1), set())
         return [item["kind"] for item in shown["records"]]
 
+    @slow
     def test_missed_goal(self):
         self.approve()
         self.stored(lambda content, now: content["faults"].append(
@@ -118,6 +120,7 @@ class Change(Airport):
         self.assertIn("check_failed", self.undone())
         self.assertIn("lowest 98 %, needed at least 99.5 %: not reached", self.run_aco("action", "1")[1])
 
+    @slow
     def test_standby_does_not_run(self):
         self.approve()
         self.stored(lambda content, now: content["faults"].append(
@@ -127,6 +130,7 @@ class Change(Airport):
         self.assertIn("not_completed", self.undone())
         self.assertGreater(min(self.values(BELT, "speed", self.carried_out(), 30)), 1.9)  # it never stopped
 
+    @slow
     def test_standby_fails_while_the_proposal_waits(self):
         self.approve()
         with mock.patch.object(lines, "ready_standby", lambda *_: (None, ["work_order.standby_used", {"id": STANDBY}])):
@@ -217,6 +221,7 @@ class Rules(Airport):
 
 
 class NoStandby(Airport):
+    @slow
     def test_fault_in_the_standby_line(self):
         self.quick(BELTS)
         self.incidents.load_failures("Li")

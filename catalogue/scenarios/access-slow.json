@@ -1,0 +1,67 @@
+{
+  "name": {
+    "en": "A wrong setting of the access control system makes all staff doors slow",
+    "zh-CN": "门禁系统配置错误导致所有员工通道门响应缓慢"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 30,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:application:access-control",
+    "mec:door-controller:east",
+    "mec:door-controller:west",
+    "mec:door-controller:halls",
+    "mec:door:east-1",
+    "mec:door:east-2",
+    "mec:door:east-3",
+    "mec:door:east-4",
+    "mec:door:west-1",
+    "mec:door:west-2",
+    "mec:door:west-3",
+    "mec:door:west-4",
+    "mec:door:halls-1",
+    "mec:door:halls-2",
+    "mec:door:halls-3",
+    "mec:door:halls-4"
+  ],
+  "changes": [
+    {
+      "at_minute": 8,
+      "resource": "it:application:access-control",
+      "text": {
+        "en": "card_list changed from local to central",
+        "zh-CN": "card_list 由本地改为中央"
+      },
+      "setting": "card_list",
+      "before": {
+        "en": "local",
+        "zh-CN": "本地"
+      },
+      "after": {
+        "en": "central",
+        "zh-CN": "中央"
+      }
+    }
+  ],
+  "faults": [
+    {
+      "fault": "card-checks-slow",
+      "target": "it:application:access-control",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:application:access-control",
+    "kind": "degraded",
+    "trigger": "it:application:access-control"
+  }
+}

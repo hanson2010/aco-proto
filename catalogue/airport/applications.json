@@ -41,7 +41,11 @@
     {"id": "it:vm:app-maintenance-1", "name": "vm-app-maintenance-1", "criticality": "P2", "location": "apt:room:server-room-a", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"cpu_cores": 8, "memory_gb": 32}},
     {"id": "it:application:maintenance", "name": {"en": "Maintenance management", "zh-CN": "维修管理系统"}, "criticality": "P2", "location": "apt:room:server-room-a", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service"},
     {"id": "it:vm:app-test-1", "name": "vm-app-test-1", "criticality": "P3", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"cpu_cores": 8, "memory_gb": 32}},
-    {"id": "it:application:test", "name": {"en": "Test server", "zh-CN": "测试服务器"}, "criticality": "P3", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service"}
+    {"id": "it:application:test", "name": {"en": "Test server", "zh-CN": "测试服务器"}, "criticality": "P3", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service"},
+    {"id": "it:vm:app-access-control-1", "name": "vm-app-access-control-1", "criticality": "P1", "location": "apt:room:server-room-a", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"cpu_cores": 8, "memory_gb": 32}},
+    {"id": "it:application:access-control", "name": {"en": "Access control system", "zh-CN": "门禁系统"}, "criticality": "P1", "location": "apt:room:server-room-a", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"response_limit_ms": 1500}},
+    {"id": "it:vm:view-apoc-1", "name": "vm-view-apoc-1", "criticality": "P0", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"cpu_cores": 8, "memory_gb": 32}},
+    {"id": "it:overview:apoc", "name": {"en": "Operations overview", "zh-CN": "运行态势平台"}, "criticality": "P0", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"max_data_age_s": 60}}
   ],
   "relations": [
     {"source": "it:vm:db-airport-1", "type": "RUNS_ON", "target": "it:host:a-01"},
@@ -126,6 +130,13 @@
     {"source": "it:application:maintenance", "type": "DEPENDS_ON", "target": "it:database:maintenance"},
     {"source": "it:vm:app-test-1", "type": "RUNS_ON", "target": "it:host:b-04"},
     {"source": "it:application:test", "type": "RUNS_ON", "target": "it:vm:app-test-1"},
+    {"source": "it:vm:app-access-control-1", "type": "RUNS_ON", "target": "it:host:a-05"},
+    {"source": "it:application:access-control", "type": "RUNS_ON", "target": "it:vm:app-access-control-1"},
+    {"source": "it:application:access-control", "type": "DEPENDS_ON", "target": "it:switch:core-b"},
+    {"source": "it:vm:view-apoc-1", "type": "RUNS_ON", "target": "it:host:b-05"},
+    {"source": "it:overview:apoc", "type": "RUNS_ON", "target": "it:vm:view-apoc-1"},
+    {"source": "it:overview:apoc", "type": "DEPENDS_ON", "target": "it:database:airport"},
+    {"source": "it:overview:apoc", "type": "SERVES", "target": "apt:service:airport-coordination"},
     {"source": "it:application:passenger-counting", "type": "LINKS_TO", "target": "it:application:building-control"}
   ]
 }

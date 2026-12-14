@@ -6,6 +6,7 @@ import sys
 import threading
 from pathlib import Path
 
+from . import reset
 from .actions import commands as actions
 from .assistant import commands as assistant
 from .collection import commands as collection
@@ -35,7 +36,7 @@ def build_parser(t, locales):
         own[name].set_defaults(run=lambda options, screen, run=run: run(options, screen, locales), own=True)
     own["lang"].add_argument("tag", metavar="LANGUAGE", nargs="?", help=t("help.lang_tag"))
     own["me"].add_argument("name", metavar="NAME", nargs="?", help=t("help.me_name"))
-    for area in (people, graph, simulation, incidents, actions, reviews, assistant, signals, collection):
+    for area in (people, graph, simulation, incidents, actions, reviews, assistant, signals, collection, reset):
         area.add_commands(commands, common, t)
     web.add_commands(commands, common, t, lambda *values, **named: execute(*values, locales=locales, **named))
     return parser

@@ -1,8 +1,15 @@
-"""Simulated controllers. They answer questions over Modbus TCP and BACnet/IP and do not depend on the rest of ACO."""
+"""Simulated controllers, devices and services, and how they are reached. They do not depend on the rest of ACO.
+
+Modbus TCP and BACnet/IP are answered here, the other protocols in devices.py."""
+import http.client
 import socketserver
+import ssl
 import struct
 import threading
 from contextlib import suppress
+from pathlib import Path
+
+from .devices import DATAGRAMS, DEVICES
 
 FORMS = {"uint16": ("H", 0, 65535), "int16": ("h", -32768, 32767), "uint32": ("I", 0, 2**32 - 1),
          "int32": ("i", -2**31, 2**31 - 1), "float32": ("f", None, None)}
@@ -12,29 +19,50 @@ OBJECTS = {0: "analog-input", 1: "analog-output", 2: "analog-value", 3: "binary-
            5: "binary-value"}
 
 
-class Controller:
-    """value(resource, metric): the present value, or None while the resource sends nothing."""
+KEY = Path(__file__).with_name("simulated-key.pem")  # only for simulated equipment; everybody can read it
+EXPORT = 5  # seconds between two messages of an application that sends by itself
+WAIT = 10  # seconds to set up an encrypted connection
 
-    def __init__(self, table, value):
-        self.table, self.value = table, value
+
+class Controller:
+    """value(resource, metric): the present value, or None while the resource sends nothing.
+
+    total(resource, metric): what a counter has counted, or None. trouble(): what is wrong with the interface now: None,
+    silent, cut (answers end in the middle) or denied (the login is refused). quality(resource, metric): good, uncertain or bad;
+    only OPC UA can pass it on."""
+
+    def __init__(self, table, value, total=None, trouble=lambda: None, quality=lambda *point: "good"):
+        self.table, self.value, self.total, self.trouble, self.quality = table, value, total, trouble, quality
         self.asked = self.writes = 0
-        self.cells = {}
-        for point in table["points"]:
+        self.cells, self.session = {}, {}
+        self.device = DEVICES[table["protocol"]](self) if table["protocol"] in DEVICES else None
+        for point in () if self.device else table["points"]:
             kind, number = point["address"].split(":")
             size = 2 if point.get("form") in ("uint32", "int32", "float32") else 1
             for offset in range(size):
                 self.cells[kind, int(number) + offset] = point, offset
 
-    def answer(self, frame):
-        """The answer to one frame, or None for something that is no question."""
+    def denied(self):
+        return self.trouble() == "denied"
+
+    def cut(self, answer):
+        return answer[:len(answer) // 2] if answer and self.trouble() == "cut" else answer
+
+    def answer(self, frame, session=None):
+        """The answer to one frame, or None for something that is no question. session: of its connection."""
         self.asked += 1
+        if self.trouble() == "silent":
+            return None
         try:
-            return self._modbus(frame) if self.table["protocol"] == "Modbus TCP" else self._bacnet(frame)
-        except struct.error:  # too short
+            if self.device:
+                return self.cut(self.device.answer(frame, self.session if session is None else session))
+            return self.cut(self._modbus(frame) if self.table["protocol"] == "Modbus TCP" else self._bacnet(frame))
+        except (struct.error, IndexError, ValueError):  # too short, or something else
             return None
 
-    def _raw(self, point):
-        value = self.value(point["resource"], point["metric"])
+    def raw(self, point):
+        """The value as the controller states it."""
+        value = (self.total if point.get("counter") else self.value)(point["resource"], point["metric"])
         return None if value is None else value / point["scale"]
 
     # --- Modbus TCP
@@ -69,7 +97,7 @@ class Controller:
     def _word(self, kind, number):
         """Two bytes of a register, or a bit."""
         point, offset = self.cells.get((kind, number), (None, 0))
-        raw = self._raw(point) if point else None
+        raw = self.raw(point) if point else None
         if raw is None:
             return None
         if point["form"] == "bit":
@@ -94,7 +122,7 @@ class Controller:
             return bytes([0x60, number, 9])  # unknown service
         identifier, = struct.unpack(">I", request[1:5])
         point, _ = self.cells.get((OBJECTS.get(identifier >> 22), identifier & 0x3FFFFF), (None, 0))
-        raw = self._raw(point) if point and request[5:] == b"\x19\x55" else None
+        raw = self.raw(point) if point and request[5:] == b"\x19\x55" else None
         if raw is None:
             return bytes([0x50, number, service, 0x91, 1, 0x91, 31])  # unknown object
         value = bytes([0x91, int(raw != 0)]) if point["address"].startswith("binary") \
@@ -123,15 +151,24 @@ class Inside:
 class Network:
     """Controllers that answer over the network of this computer, each in its own thread."""
 
-    def __init__(self, controllers):
-        """controllers: (controller, (host, port)). An OSError means that an address is in use."""
+    def __init__(self, controllers, certificates=None):
+        """controllers: (controller, (host, port)). An OSError means that an address is in use.
+
+        certificates: the folder of the certificate with which a controller answers over HTTPS."""
         self.servers, self.threads = [], []
         try:
             for controller, address in controllers:
-                tcp = controller.table["protocol"] == "Modbus TCP"
-                server = (_Tcp if tcp else _Udp)(address, _Connection if tcp else _Datagram)
-                server.controller = controller
+                if controller.device and controller.device.PUSHES:
+                    server = _Sender(address)
+                elif controller.table["protocol"] in DATAGRAMS:
+                    server = _Udp(address, _Datagram)
+                else:
+                    server = _Tcp(address, _Stream if controller.device else _Connection)
                 self.servers.append(server)
+                server.controller, server.trust = controller, None
+                if "certificate" in controller.table:
+                    server.trust = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                    server.trust.load_cert_chain(certificates / controller.table["certificate"], KEY)
         except OSError:
             self.close()
             raise
@@ -168,6 +205,58 @@ class _Connection(socketserver.StreamRequestHandler):
                 if answer is None:
                     return
                 self.wfile.write(answer)
+
+
+class _Stream(socketserver.StreamRequestHandler):
+    """A connection of a protocol other than Modbus TCP, with a session of its own."""
+    disable_nagle_algorithm = True
+
+    def handle(self):
+        with suppress(OSError, struct.error):
+            if not self.server.trust:
+                self._talk(self.rfile, self.wfile)
+                return
+            self.request.settimeout(WAIT)
+            with self.server.trust.wrap_socket(self.request, server_side=True) as secure, \
+                    secure.makefile("rb") as received, secure.makefile("wb", 0) as sent:
+                self._talk(received, sent)
+
+    def _talk(self, received, sent):
+        controller, session = self.server.controller, {}
+        while frame := controller.device.receive(received):
+            answer = controller.answer(frame, session)
+            if answer is None:
+                received.read(1)  # it stays silent until the other side gives up
+                return
+            sent.write(answer)
+            if controller.trouble() == "cut" or controller.device.ONE_ANSWER:
+                return
+
+
+class _Sender:
+    """Sends by itself what applications report, to the address at which ACO receives it."""
+
+    def __init__(self, address):
+        self.address, self.stopped = address, threading.Event()
+
+    def serve_forever(self, poll_interval):
+        while True:
+            if self.controller.trouble() != "silent":
+                connection = http.client.HTTPConnection(*self.address, timeout=2)
+                with suppress(OSError, http.client.HTTPException):  # nobody receives it now
+                    connection.request("POST", "/v1/metrics", self.controller.cut(self.controller.device.export()),
+                                       {"Content-Type": "application/json"})
+                    connection.getresponse().read()
+                    self.controller.asked += 1
+                connection.close()
+            if self.stopped.wait(EXPORT):
+                return
+
+    def shutdown(self):
+        self.stopped.set()
+
+    def server_close(self):
+        pass
 
 
 class _Datagram(socketserver.BaseRequestHandler):

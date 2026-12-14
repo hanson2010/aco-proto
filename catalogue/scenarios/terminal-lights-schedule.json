@@ -1,0 +1,55 @@
+{
+  "name": {
+    "en": "A wrong lighting schedule darkens the terminal in the evening",
+    "zh-CN": "照明时间表错误导致傍晚航站楼变暗"
+  },
+  "start": "2026-12-12T18:00:00+08:00",
+  "minutes": 40,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:application:building-control",
+    "mec:lighting-controller:halls",
+    "mec:lighting-controller:east",
+    "mec:lighting-controller:west"
+  ],
+  "changes": [
+    {
+      "at_minute": 8,
+      "resource": "it:application:building-control",
+      "text": {
+        "en": "lighting_schedule changed from winter to summer",
+        "zh-CN": "lighting_schedule 由冬季改为夏季"
+      },
+      "setting": "lighting_schedule",
+      "before": {
+        "en": "winter",
+        "zh-CN": "冬季"
+      },
+      "after": {
+        "en": "summer",
+        "zh-CN": "夏季"
+      }
+    }
+  ],
+  "faults": [
+    {
+      "fault": "lighting-schedule-lost",
+      "target": "it:application:building-control",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:application:building-control",
+    "kind": "degraded",
+    "trigger": "it:application:building-control"
+  }
+}

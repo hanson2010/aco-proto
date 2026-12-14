@@ -3,7 +3,7 @@ from unittest import mock
 
 from aco.pkg import times
 
-from .support import HOUR, NOW, Airport
+from .support import HOUR, NOW, Airport, slow
 from .test_actions import Recovery
 
 CIRCUIT, OTHER, PIER = "mec:circuit:chillers-1", "mec:circuit:chillers-2", "apt:area:east-pier"
@@ -82,6 +82,7 @@ class Power(Airport):
 
 
 class Peak(Recovery):
+    @slow
     def test_linked(self):
         run = self.start("flight-peak-unrelated")["run"]
         self.assertTrue(self.result["score"]["right"], self.result["score"])

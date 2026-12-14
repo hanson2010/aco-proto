@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "Light circuits of a hall fail",
+    "zh-CN": "大厅部分照明回路故障"
+  },
+  "target": {
+    "metrics": {
+      "working_circuits": {
+        "to": 62.5
+      },
+      "brightness": {
+        "factor": 0.625
+      }
+    }
+  }
+}

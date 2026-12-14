@@ -139,7 +139,7 @@ authors. Source, design documents and roadmap read on 2026-12-12; not run. The r
 | [RustOps](https://github.com/marcuspat/rustops) | Apache-2.0 | Similar analysis features, but early-stage, in memory, with simulated remediation |
 | [BlueKing CMDB](https://github.com/TencentBlueKing/bk-cmdb) | MIT | Large enterprise CMDB |
 | [veops CMDB](https://github.com/veops/cmdb) | AGPL-3.0 | Flexible CMDB. Needs MySQL and Redis |
-| [NetBox](https://github.com/netbox-community/netbox) | Apache-2.0 | Network and data-centre inventory |
+| [NetBox](https://github.com/netbox-community/netbox) | Apache-2.0 | Network and data-center inventory |
 | [FUXA](https://github.com/frangoteam/FUXA) | MIT | Equipment dashboards with SQLite history. Not used: the web interface shows IT and equipment together |
 | [ThingsBoard](https://github.com/thingsboard/thingsboard) | BUSL 1.1 from version 4.4 | Source-available, not open source |
 | [Brick](https://github.com/BrickSchema/Brick) | BSD-3-Clause | Building equipment vocabulary. Source of type names for HVAC |

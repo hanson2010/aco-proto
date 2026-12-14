@@ -44,7 +44,7 @@ def prepare(catalogue, minutes):
         number, interval = (4, 60) if kind == "circuit" else (5, 15) if types[kind]["domain"] == "IT" else (6, 5)
 
         def fill(metrics):
-            for place in range(len(metrics), number):
+            for place in range(sum("only_with" not in metric for metric in metrics.values()), number):
                 metrics[f"load_{place}"] = {"name": f"load {place}", "unit": "%", "interval_s": interval,
                                             "abnormal": "high", "smallest_change": 5}
 
@@ -53,7 +53,7 @@ def prepare(catalogue, minutes):
         known = usual.setdefault(kind, {"metrics": {}})["metrics"]
         for name in metrics:
             known.setdefault(name, {"usual": 40, "daily": 0.2, "noise": 0.05, "highest": 100})
-        count += len(metrics) * sum(sender.split(":")[1] == kind for sender in senders)
+        count += sum("only_with" not in metric for metric in metrics.values()) * sum(sender.split(":")[1] == kind for sender in senders)
     (catalogue / "usual.json").write_text(json.dumps(usual, ensure_ascii=False), encoding="utf-8")
     change(catalogue / "scenarios/configuration-fault.json",
            lambda content: content.update(senders=senders, minutes=minutes))

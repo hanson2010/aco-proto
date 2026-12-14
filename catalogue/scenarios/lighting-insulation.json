@@ -40,7 +40,7 @@
     "mec:light-circuit:approach-09",
     "mec:light-circuit:approach-27",
     "mec:light-circuit:runway-edge",
-    "mec:light-circuit:runway-centre",
+    "mec:light-circuit:runway-center",
     "mec:light-circuit:taxiway-a"
   ],
   "faults": [

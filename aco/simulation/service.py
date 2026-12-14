@@ -66,6 +66,10 @@ class Simulation:
     def scenarios(self):
         return self.files.scenarios()
 
+    def scenario_groups(self):
+        return [{"name": name, "scenarios": [dict(zip(("name", "title", "minutes"), item)) for item in items]}
+                for name, items in self.files.groups()]
+
     def run(self, name, seed=1, real_time=False, *, person, limits="usual", actions=True):
         """Runs a scenario until it ends or waits for people. Returns the number of the run and its state.
 
@@ -127,8 +131,8 @@ class Simulation:
                 raise Refused(problem("refused.no_resource_points", name=name, id=sender))
             if self.graph.types.resources[sender.split(":")[1]].get("only_counts"):
                 continue  # these send by themselves
-            if sender not in controllers and any((sender, name) not in have for name, metric in self.signals.known[sender].items()
-                                                 if not metric.calculated):
+            if any((sender, name) not in have for name, metric in self.signals.known[sender].items()
+                   if not metric.calculated and not (name == "answer_time" and sender in controllers)):
                 raise Refused(problem("refused.no_points", name=name, id=sender))
         plant.collected = controllers | {resource for resource, _ in have}
         return found
@@ -136,15 +140,32 @@ class Simulation:
     def _collection_point(self, plant, run, tables, clock):
         """Controllers and collection point of a run. They meet inside the program, at simulated time."""
         def way(table):
-            controller = Controller(table, lambda *point: plant.present(*point, clock.now))
-            return Inside(controller, lambda: plant.present(table["controller"], "answer_time", clock.now))
+            controller = self._controller(plant, table, lambda: clock.now)
+            if "answer_time" in self.signals.known[table["controller"]]:
+                return Inside(controller, lambda: plant.present(table["controller"], "answer_time", clock.now))
+            return Inside(controller, lambda: 1)
 
         def hand_over(to, events):
             return plant.connected(clock.now) and self.signals.take(to, events)
 
         point = self.collection.point(run, plant.start, tables, way, hand_over)
         point.waits = self.collection.buffer_file.exists()  # when the run goes on
+        since = clock.now
+        for clock.now in point.looks_before(since):  # a counter tells something only together with an earlier look at it
+            point.look(clock.now)
+        clock.now = since
         return point
+
+    @staticmethod
+    def _controller(plant, table, now):
+        """The simulated other side of a table."""
+        def total(resource, metric):
+            at = now()
+            counted, since = plant.total(resource, metric, at), plant.restarted(table, at)
+            return counted if counted is None or since is None else counted - (plant.total(resource, metric, since) or 0)
+
+        return Controller(table, lambda *point: plant.measured(*point, int(now())), total, lambda: plant.trouble(table, now()),
+                          lambda *point: plant.quality(*point, now()))
 
     def equipment(self, name, person):
         """Starts the equipment of a scenario on the network of this computer. It goes on until it is closed."""
@@ -155,11 +176,12 @@ class Simulation:
             raise Refused(problem("refused.no_points", name=name, id=plant.senders[0]))
         began = time.time()
 
-        def value(resource, metric):
-            return plant.present(resource, metric, plant.start + int(time.time() - began))
+        def now():
+            return plant.start + time.time() - began
 
         try:
-            return Network([(Controller(table, value), self.collection.address(table)) for table in tables])
+            return Network([(self._controller(plant, table, now), self.collection.address(table)) for table in tables],
+                           self.collection.certificates)
         except OSError:
             raise Refused(problem("refused.port_used", address=", ".join(table["address"] for table in tables))) \
                 from None

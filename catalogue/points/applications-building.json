@@ -1,0 +1,16 @@
+{
+  "controller": "it:collection-point:server-rooms",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "OTLP",
+  "address": "127.0.0.1:15143",
+  "points": [
+    {"resource": "it:application:access-control", "metric": "response_time", "address": "access-control/http.server.request.duration.p95", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:application:access-control", "metric": "error_share", "address": "access-control/http.server.error.ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:access-control", "metric": "cpu_share", "address": "access-control/process.cpu.utilization", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:access-control", "metric": "requests", "address": "access-control/http.server.requests", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true},
+    {"resource": "it:application:building-control", "metric": "response_time", "address": "building-control/http.server.request.duration.p95", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:application:building-control", "metric": "error_share", "address": "building-control/http.server.error.ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:building-control", "metric": "cpu_share", "address": "building-control/process.cpu.utilization", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:building-control", "metric": "requests", "address": "building-control/http.server.requests", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true}
+  ]
+}

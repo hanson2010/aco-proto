@@ -1,0 +1,11 @@
+{
+  "controller": "it:host:b-03",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "IPMI",
+  "address": "127.0.0.1:15132",
+  "access": "aco-reader:simulated",
+  "points": [
+    {"resource": "it:host:b-03", "metric": "processor_temperature", "address": "sensor:1", "unit": "°C", "scale": 1, "valid": [0, 150], "interval_s": 60},
+    {"resource": "it:host:b-03", "metric": "fan_speed", "address": "sensor:48", "unit": "1/min", "scale": 40, "valid": [0, 30000], "interval_s": 60}
+  ]
+}

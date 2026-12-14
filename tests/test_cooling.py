@@ -4,7 +4,7 @@ from unittest import mock
 from aco.pkg import times
 from aco.signals.cooling import Model
 
-from .support import DAY, NOW, Airport, resource
+from .support import DAY, NOW, Airport, resource, slow
 
 EAST, CONTROLLER, CHILLER = "apt:area:east-pier", "mec:controller:cooling", "mec:chiller:ch-1"
 PANEL, COUNTER = "mec:fire-panel:east", "it:people-counter:east-pier"
@@ -49,7 +49,7 @@ class ByHand(Airport):
 
     def test_wrong_files_are_refused(self):
         self.open()
-        folder = self.files([resource("mec:chiller:new", location="apt:room:energy-centre", fields={
+        folder = self.files([resource("mec:chiller:new", location="apt:room:energy-center", fields={
             "model": "A", "cooling_kw": 1, "lowest_water_temp_c": 12, "highest_water_temp_c": 5})])
         self.assertIn(("refused.bad_value", {"id": "mec:chiller:new", "field": "highest_water_temp_c"}),
                       self.problems(self.graph_area.load, folder, "more", "Li"))
@@ -104,6 +104,7 @@ class Advice(Airport):
                 self.assertNotIn("{{", out)
         self.assertIn("100% of the readings", self.run_aco("cooling", "--results")[1])
 
+    @slow
     def test_nobody_approves(self):
         self.night(minutes=125)
         self.simulation.go_on()  # without a decision
@@ -111,11 +112,13 @@ class Advice(Airport):
         self.assertEqual([item["state"] for item in self.proposals()], ["expired", "expired"])
         self.assertEqual((self.actions.work_orders(run=1), self.operations(), self.view()["setting"]), ([], [], 7))
 
+    @slow
     def test_mode_advice_only_shows(self):
         self.assertEqual(self.night(mode="advice")["state"], "finished")
         self.assertEqual((self.proposals(), self.view()["proposal"]["to"]), ([], 12))
         self.assertIn("in mode advice", self.run_aco("cooling")[1])
 
+    @slow
     def test_a_setting_that_is_not_allowed(self):
         self.night(minutes=20)
         found = self.actions.cooling.best(1)[2]
@@ -125,6 +128,7 @@ class Advice(Airport):
             self.assertEqual((shown["state"], shown["records"][-1]["reason"][0]), ("not_allowed", "refused.setting_range"))
             self.assertTrue(self.problems(self.actions.approve, shown["number"], "Li"))
 
+    @slow
     def test_an_area_leaves_its_range(self):
         """The real humidity rises more than the model of ACO says."""
         self.change_file("cooling", lambda content: content["simulated"]["humidity"].update(per_water_k=5))
@@ -138,6 +142,7 @@ class Advice(Airport):
         self.assertIn("humidity", self.run_aco("cooling", "--results")[1])
         self.assertLess(max((item["setting"]["to"] for item in self.proposals()[1:]), default=7), 12)  # not tried again
 
+    @slow
     def test_comfort_comes_first(self):
         """Water of 12 °C would save energy, but the air would become too humid; what is too humid already is corrected."""
         self.change_file("cooling", lambda content: content["comfort"].update(humidity=[40, 52]))
@@ -148,10 +153,12 @@ class Advice(Airport):
         self.assertEqual(shown["setting"]["purpose"], "comfort")
         self.assertLess(shown["setting"]["to"], 12)
 
+    @slow
     def test_no_useful_change(self):
         self.assertEqual(self.night(water_setting=12)["state"], "finished")
         self.assertEqual((self.proposals(), self.view()["reason"]), ([], "no_saving"))
 
+    @slow
     def test_old_data_and_open_incidents(self):
         self.night(silent=[{"resource": COUNTER, "at_minute": 5}])
         self.assertEqual((self.proposals(), self.view()["reason"]), ([], "old_data"))
@@ -165,6 +172,7 @@ class Advice(Airport):
                 with mock.patch.object(self.actions.cooling.incidents, "show", return_value={"alerts": [{"resource": target, "ended": ended}]}):
                     self.assertEqual(self.actions.cooling._disturbed(2), expected)
 
+    @slow
     def test_doors_are_left_to_the_controllers(self):
         self.night(minutes=58, doors=[{"area": EAST, "at_minute": 20, "minutes": 20, "more_kw": 200, "warmer_k": 4}])
         at = lambda minute: self.signals.cooling.state(1, NOW + minute * 60)["areas"][EAST]["temperature"]
@@ -172,6 +180,7 @@ class Advice(Airport):
         self.assertLess(at(36), 25)
         self.assertEqual((self.proposals(), self.operations()), ([], []))
 
+    @slow
     def test_fire_alarm(self):
         self.change_file("scenarios/cooling-day", lambda content: content["senders"].append(PANEL))
         self.night(minutes=70, faults=[{"fault": "fire-alarm", "target": PANEL, "at_minute": 63, "minutes": None}])
@@ -179,6 +188,7 @@ class Advice(Airport):
         self.simulation.go_on()
         self.assertEqual((self.proposals()[0]["state"], self.operations()), ("withdrawn", []))
 
+    @slow
     def test_a_saving_within_the_error_is_not_claimed(self):
         self.night(minutes=20)
         self.actions.cooling.propose(1, self.actions.cooling.best(1)[2], NOW)
@@ -195,6 +205,7 @@ class Advice(Airport):
 
 
 class Wear(Airport):
+    @slow
     def test_worn_chiller(self):
         self.change_file("faults/chiller-fouling", lambda content: content["target"]["metrics"]["energy_share"]["rise"].update(per_s=3e-7))
         for name in ("chiller", "controller"):

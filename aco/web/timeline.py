@@ -102,7 +102,7 @@ def _alert(words, alert):
         return _pair(t, name, t("cause." + {"missing": "silent", "declining": "declining"}.get(alert["kind"], "alarm")))
     metric = words.metric(alert["resource"], alert["metric"])
     if alert["value"] is None:
-        return _pair(t, name, t("web.with_range", text=metric, range=t("cause.silent")))
+        return _pair(t, name, t("web.with_range", text=metric, range=t("web.unusable")))
     value, side = words.amount(alert["resource"], alert["metric"], alert["value"]), "high" if alert["high"] is not None else "low"
     if alert[side] is None:
         return _pair(t, name, f"{metric} {value}")

@@ -1,0 +1,28 @@
+{
+  "name": {
+    "en": "Restart the operations overview",
+    "zh-CN": "重启运行态势平台"
+  },
+  "tier": "T2",
+  "when": {
+    "types": [
+      "overview"
+    ],
+    "kinds": [
+      "degraded"
+    ]
+  },
+  "targets": "cause",
+  "most_targets": 1,
+  "interrupts": true,
+  "do": "restart",
+  "undo": null,
+  "steps": [
+    {
+      "en": "Tell the operations center to work by telephone and radio meanwhile, then restart {target}",
+      "zh-CN": "通知运控中心期间改用电话和对讲机，然后重启{target}"
+    }
+  ],
+  "wait_s": 120,
+  "check_s": 120
+}

@@ -30,7 +30,7 @@ class Analysis:
 
     def _reports(self, alert):
         return alert["kind"] != "missing" and alert["metric"] \
-            and self.signals.known[alert["resource"]][alert["metric"]].shows in ("state", "alarm", "load")
+            and self.signals.known[alert["resource"]][alert["metric"]].shows in ("state", "alarm", "report", "load")
 
     def result(self):
         self.slower = self._slower()
@@ -147,6 +147,9 @@ class Analysis:
         if any(alert["kind"] != "missing" and alert["metric"] and metrics[alert["metric"]].shows == "alarm"
                for alert in alerts):
             return "alarm"
+        if any(alert["kind"] != "missing" and alert["metric"] and metrics[alert["metric"]].shows == "report"
+               for alert in alerts):
+            return "reported"
         if not alerts:
             return "silent" if resource in self.behind else "not_measured"
         if resource in self.declining:

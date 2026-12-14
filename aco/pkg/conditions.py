@@ -1,7 +1,7 @@
 """Conditions and texts that runbooks and preventive rules have in common."""
 from .files import is_text
 
-KINDS = ("degraded", "overloaded", "failed", "silent", "not_measured", "declining", "alarm")  # of a cause
+KINDS = ("degraded", "overloaded", "failed", "silent", "not_measured", "declining", "alarm", "reported")  # of a cause
 TRIGGERS = ("setting", "change", "none")
 
 

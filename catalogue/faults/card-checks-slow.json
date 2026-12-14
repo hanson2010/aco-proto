@@ -1,0 +1,37 @@
+{
+  "name": {
+    "en": "Card checks take too long",
+    "zh-CN": "刷卡验证过慢"
+  },
+  "ended_by": [
+    "restore_setting"
+  ],
+  "target": {
+    "metrics": {
+      "response_time": {
+        "add": 3500
+      }
+    },
+    "logs": [
+      {
+        "every_s": 30,
+        "level": "error",
+        "text": "card check waited for the central card list"
+      }
+    ]
+  },
+  "spread": [
+    {
+      "steps": 1,
+      "types": [
+        "door-controller"
+      ],
+      "delay_s": 15,
+      "metrics": {
+        "card_check_time": {
+          "add": 3500
+        }
+      }
+    }
+  ]
+}

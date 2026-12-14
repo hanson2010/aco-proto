@@ -8,7 +8,7 @@ from ..collection.service import Collection
 from ..graph.service import Graph
 from ..incidents.service import Incidents
 from ..pkg import cli
-from ..pkg.words import version_lines
+from ..pkg.words import simulated_time, version_lines
 from ..signals.service import Signals
 from .service import Simulation
 
@@ -53,12 +53,15 @@ def _with_simulation(run, options, screen):
 
 
 def scenarios(simulation, options, screen):
-    found = simulation.scenarios()
+    t, found = screen.t, simulation.scenario_groups()
     if screen.as_json:
         screen.data(found)
         return
-    for name, title in found.items():
-        screen.line(f"{name}  {screen.t.content(title)}")
+    for group in found:
+        screen.line(t.content(group["name"]) if group["name"] else t("scenario.other"))
+        for item in group["scenarios"]:
+            title = t.content(item["title"])
+            screen.line(f"{item['name']}  {title if item['minutes'] is None else t('scenario.line', title=title, time=simulated_time(t, item['minutes']))}", 1)
 
 
 def learn(simulation, options, screen):

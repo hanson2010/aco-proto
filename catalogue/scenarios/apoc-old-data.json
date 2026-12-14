@@ -1,0 +1,42 @@
+{
+  "name": {
+    "en": "The screens of the operations center show old data while its servers look healthy",
+    "zh-CN": "运控中心屏幕显示过期数据，而服务器看似正常"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 30,
+  "step_s": 15,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:database:airport",
+    "it:message-service:airport",
+    "it:switch:core-b",
+    "it:switch:apoc",
+    "it:overview:apoc",
+    "it:display:apoc-01",
+    "it:display:apoc-02",
+    "it:display:apoc-03",
+    "it:display:apoc-04",
+    "it:display:apoc-05",
+    "it:display:apoc-06"
+  ],
+  "faults": [
+    {
+      "fault": "overview-stalled",
+      "target": "it:overview:apoc",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:overview:apoc",
+    "kind": "degraded",
+    "trigger": null
+  }
+}

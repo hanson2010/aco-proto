@@ -1,0 +1,18 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Controlled door",
+    "zh-CN": "门禁门"
+  },
+  "always_safety_critical": true,
+  "fields": {
+    "open_limit_s": {
+      "kind": "number",
+      "name": {
+        "en": "longest time open (s)",
+        "zh-CN": "最长开启时间（s）"
+      },
+      "required": true
+    }
+  }
+}

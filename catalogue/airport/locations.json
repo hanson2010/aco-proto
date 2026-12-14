@@ -24,9 +24,11 @@
     {"id": "apt:room:network-room-east", "name": {"en": "Network room east pier", "zh-CN": "东指廊弱电间"}, "criticality": "P0", "location": "apt:area:east-pier"},
     {"id": "apt:room:network-room-west", "name": {"en": "Network room west pier", "zh-CN": "西指廊弱电间"}, "criticality": "P0", "location": "apt:area:west-pier"},
     {"id": "apt:room:network-room-hall", "name": {"en": "Network room halls", "zh-CN": "大厅弱电间"}, "criticality": "P0", "location": "apt:terminal:t3"},
-    {"id": "apt:room:energy-centre", "name": {"en": "Energy centre", "zh-CN": "能源中心"}, "criticality": "P0"},
+    {"id": "apt:room:energy-center", "name": {"en": "Energy center", "zh-CN": "能源中心"}, "criticality": "P0"},
     {"id": "apt:room:substation", "name": {"en": "Substation", "zh-CN": "变电站"}, "criticality": "P0"},
     {"id": "apt:room:lighting-station", "name": {"en": "Airfield lighting station", "zh-CN": "助航灯光站"}, "criticality": "P0"},
+    {"id": "apt:room:apoc", "name": {"en": "Airport Operations Center", "zh-CN": "机场运控中心"}, "criticality": "P0", "location": "apt:terminal:t3"},
+    {"id": "apt:area:perimeter", "name": {"en": "Airport perimeter", "zh-CN": "机场围界"}, "criticality": "P0"},
     {"id": "apt:runway:09-27", "name": {"en": "Runway 09/27", "zh-CN": "09/27 跑道"}, "criticality": "P0", "fields": {"length_m": 3600}},
     {"id": "apt:taxiway:a", "name": {"en": "Taxiway A", "zh-CN": "A 滑行道"}, "criticality": "P1"}
   ]

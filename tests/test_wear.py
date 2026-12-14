@@ -8,7 +8,7 @@ from aco.incidents import wear
 from aco.pkg import times
 from aco.simulation.service import Simulation
 
-from .support import BELT, DAY, HOUR, NOW, Airport, BeltReadings, write_json
+from .support import BELT, DAY, HOUR, NOW, Airport, BeltReadings, write_json, slow
 
 STANDBY, COLLECTOR = "mec:conveyor:cv-t3-005", "it:collection-point:baggage-hall"
 CONTROLLER = "mec:controller:baggage-1"
@@ -163,7 +163,7 @@ class Belts(BeltReadings):
         self.go(NOW, NOW + 2 * HOUR, quality="bad", temperature=60)
         kinds = {row["kind"] for row in self.incidents.store.rows("SELECT kind FROM incidents_alert")}
         self.assertEqual(kinds, {"missing"})
-        self.assertIn("outside their valid range", self.run_aco("evidence", BELT)[1])
+        self.assertIn("bad readings, not used", self.run_aco("evidence", BELT)[1])
 
     # --- declines
 
@@ -173,6 +173,7 @@ class Belts(BeltReadings):
         self.go(NOW, NOW + until, vibration=lambda at: 1 + 0.1 * share(at), motor_current=lambda at: 1 + 0.015 * share(at))
         return self.incidents.list(self.number)
 
+    @slow
     def test_one_incident_one_decline_and_a_new_start(self):
         found, = self.decline()
         self.assertEqual((found["cause"], found["cause_kind"], found["result"]), (BELT, "declining", "to_confirm"))
@@ -244,6 +245,7 @@ class Equipment(Airport):
     """The scenarios with one line of conveyors."""
     SENDERS = [CONTROLLER, *(f"mec:conveyor:cv-t3-{number:03}" for number in range(1, 5))]
 
+    @slow
     def test_wear(self):
         self.quick(self.SENDERS)
         shown = self.run_scenario("conveyor-wear")
@@ -263,6 +265,7 @@ class Equipment(Airport):
             for language in ("en", "zh-CN"):
                 self.assertEqual(self.run_aco(*command, "--lang", language)[::2], (0, ""))
 
+    @slow
     def test_no_decline(self):
         self.quick(self.SENDERS)
         for name in ("conveyor-week", "conveyor-more-load", "conveyor-one-day"):
@@ -279,6 +282,7 @@ class Equipment(Airport):
         with mock.patch.object(Simulation, "_go", stop):
             return self.simulation.run(name)
 
+    @slow
     def test_connection_lost(self):
         self.open()
         self.collection.load("Li")
@@ -303,6 +307,7 @@ class Equipment(Airport):
         self.assertEqual([tuple(row) for row in self.signals.store.rows(
             "SELECT point, at, value, quality FROM signals_reading WHERE run = 2 ORDER BY point, at")], rows)
 
+    @slow
     def test_late_abnormal_reading_raises_no_alert(self):
         self.change_file("scenarios/conveyor-connection", lambda content: content.update(faults=[
             {"fault": "own", "target": BELT, "at_minute": 60, "minutes": 60}]))
@@ -314,6 +319,7 @@ class Equipment(Airport):
         found = self.signals.evidence(1, BELT, NOW, NOW + 4 * HOUR)["metrics"]
         self.assertGreater(next(item["highest"] for item in found if item["metric"] == "vibration"), 3.5)
 
+    @slow
     def test_gap_of_more_than_72_hours(self):
         self.quick(self.SENDERS)
         self.change_file("scenarios/conveyor-connection", lambda content: content.update(
@@ -325,6 +331,7 @@ class Equipment(Airport):
                          (NOW + HOUR, NOW // HOUR + 6))
         self.assertIn("No readings from 12 Dec 2026 01:00:00", self.run_aco("evidence", BELT)[1])
 
+    @slow
     def test_silent_controller(self):
         self.change_file("scenarios/conveyor-week", lambda content: content.update(
             minutes=30, silent=[{"resource": CONTROLLER, "at_minute": 10}]))
@@ -333,6 +340,7 @@ class Equipment(Airport):
         alert, = self.run_scenario("conveyor-week")["alerts"]
         self.assertEqual((alert["resource"], alert["behind"]), (CONTROLLER, [*self.SENDERS[1:], "mec:sorter:st-1"]))
 
+    @slow
     def test_same_seed_same_readings(self):
         self.quick(self.SENDERS)
         self.change_file("scenarios/conveyor-week", lambda content: content.update(minutes=60))
@@ -366,6 +374,7 @@ class Equipment(Airport):
             (_, values), = self.problems(self.open)
             self.assertEqual((values["file"], values["item"]), ("usual.json", f"conveyor.vibration.{item}"))
 
+    @slow
     def test_progress(self):
         self.quick(self.SENDERS)
         self.change_file("scenarios/conveyor-week", lambda content: content.update(minutes=2 * 1440))

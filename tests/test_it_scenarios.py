@@ -2,7 +2,7 @@ import json
 
 from aco.simulation.plant import Effect, Plant
 
-from .support import Airport, relation, write_json
+from .support import Airport, relation, write_json, slow
 from .test_actions import DATABASE, Recovery
 
 MESSAGES, SWITCH, STANDBY = "it:message-service:airport", "it:switch:dist-east", "it:network-link:east-standby"
@@ -226,6 +226,7 @@ class PierNetwork(Recovery):
 
 
 class SameSettings(Recovery):
+    @slow
     def test_all_scenarios_with_other_seeds(self):
         for seed in (1, 7):
             for name in ("configuration-fault", "load-peak", "stalled-feed", "pier-network", "pier-network-no-standby",

@@ -1,0 +1,30 @@
+{
+  "name": {
+    "en": "Guard the fence and repair its controller",
+    "zh-CN": "看守围界并修复控制器"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "fence-controller"
+    ],
+    "kinds": [
+      "silent"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Send a patrol to the sections of {target}: intrusions are not reported there",
+      "zh-CN": "派巡逻人员前往{target}所管区段：这些区段目前不会报告入侵"
+    },
+    {
+      "en": "Check the supply and the data cable of {target}",
+      "zh-CN": "检查{target}的供电和数据线缆"
+    },
+    {
+      "en": "Test every section after the repair",
+      "zh-CN": "修复后逐段测试"
+    }
+  ]
+}

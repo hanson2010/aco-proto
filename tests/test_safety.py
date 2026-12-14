@@ -4,7 +4,7 @@ import datetime
 from aco.actions import inspections
 from aco.pkg import times
 
-from .support import Airport
+from .support import Airport, slow
 from .test_actions import DATABASE, Recovery
 
 SUPPLY, UPS, BRIDGE = "mec:power-supply:supply-1", "mec:ups:it-a", "mec:boarding-bridge:e01"
@@ -27,6 +27,7 @@ class Scenarios(Airport):
     def told(self, name):
         return {item["reason"].split(":")[0] for item in self.graph_area.people.sent(run=1) if item["person"] == name}
 
+    @slow
     def test_voltage_dip(self):
         self.graph_area.people.choose("Wang", priorities=["P0"], services=["apt:service:airport-website"])
         shown = self.run_scenario("voltage-dip")
@@ -50,6 +51,7 @@ class Scenarios(Airport):
         self.assertIn("启动发电机", self.run_aco("work-order", str(order["number"]), "--lang", "zh-CN")[1])
         self.assertIn("higher", self.told("Wang"))
 
+    @slow
     def test_one_conveyor_stops(self):
         fault = {"fault": "conveyor-stops", "target": CONVEYOR, "at_minute": 5, "minutes": None}
         shown = self.run_scenario(self.scenario("voltage-dip", minutes=20, faults=[fault]))
@@ -84,6 +86,7 @@ class Scenarios(Airport):
         self.assertIn("Follow the fire plan", self.run_aco("work-order", "3")[1])
         self.assertEqual([item["area"] for item in self.actions.alarms(1) if item["blocked"]], [ROOM_A])
 
+    @slow
     def test_lighting(self):
         shown = self.run_scenario("lighting-insulation")
         self.assertTrue(self.result["score"]["right"], self.result)

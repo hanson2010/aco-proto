@@ -1,0 +1,13 @@
+{
+  "controller": "mec:door-controller:halls",
+  "collected_by": "it:collection-point:terminal",
+  "protocol": "BACnet/IP",
+  "address": "127.0.0.1:15044",
+  "points": [
+    {"resource": "mec:door-controller:halls", "metric": "card_check_time", "address": "analog-input:1", "unit": "ms", "valid": [0, 60000], "interval_s": 15},
+    {"resource": "mec:door:halls-1", "metric": "open_time", "address": "analog-input:2", "unit": "s", "valid": [0, 86400], "interval_s": 15},
+    {"resource": "mec:door:halls-2", "metric": "open_time", "address": "analog-input:3", "unit": "s", "valid": [0, 86400], "interval_s": 15},
+    {"resource": "mec:door:halls-3", "metric": "open_time", "address": "analog-input:4", "unit": "s", "valid": [0, 86400], "interval_s": 15},
+    {"resource": "mec:door:halls-4", "metric": "open_time", "address": "analog-input:5", "unit": "s", "valid": [0, 86400], "interval_s": 15}
+  ]
+}

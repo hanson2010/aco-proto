@@ -181,9 +181,10 @@ The warnings of the rule are always shown. `learned --stop` stops its use.
 
 ## Safety-critical equipment
 
-For safety-critical MEC equipment ACO only gives advice: power, airfield lighting, boarding bridges, fire alarms, escalators
-and lifts. If a safety limit is exceeded, the incident becomes P0 at once, all admins are told, and a work order says what
-people have to do or decide. `incident` also shows what runs on a UPS and for how many minutes. Try a voltage dip:
+For safety-critical MEC equipment ACO only gives advice: power, airfield lighting, boarding bridges, fire alarms,
+escalators, lifts, the airport fence and staff doors. If a safety limit is exceeded, the incident becomes P0 at once,
+all admins are told, and a work order says what people have to do or decide. `incident` also shows what runs on a UPS
+and for how many minutes. Try a voltage dip:
 
 ```
 python -m aco run voltage-dip
@@ -229,6 +230,23 @@ python -m aco finish 4 --note "Bearing replaced" --found drive-bearing-worn --re
 `--replaced` records a replaced part. The normal values are then learned again, which takes 3 days with readings.
 
 The failure descriptions of the sample are mostly assumptions; each one states its source.
+
+## Fence, staff doors, terminal lighting and operations center
+
+ACO reads the fence and the staff doors but never opens, locks or resets them. An intrusion is an incident with P0: all
+admins are told, and work orders say what to check and decide. If a fence controller sends no data, its sections are
+`unknown`, not normal.
+
+| Scenario | What happens |
+|---|---|
+| `fence-intrusion` | A section of the fence reports an intrusion at night |
+| `fence-silent` | A fence controller fails, so three sections are not watched |
+| `door-open` | A staff door stays open for more than 60 seconds |
+| `access-slow` | A wrong setting of the access control system makes all staff doors slow; ACO proposes to undo it |
+| `terminal-lights-circuits` | Light circuits fail in the departures hall |
+| `terminal-lights-schedule` | A wrong schedule darkens the terminal in the evening; ACO proposes to undo it |
+| `apoc-old-data` | The screens of the Airport Operations Center (APOC) show old data; ACO proposes a restart |
+| `apoc-three-problems` | Lighting, a door and the fence have a problem within ten minutes: three incidents, P2, P1 and P0 |
 
 ## Crowding, cooling and power
 
@@ -278,20 +296,6 @@ python -m aco incidents
 `chiller-wear` simulates a week in which a chiller needs more and more energy. `incident N --view technical` shows how
 much of the additional energy comes from the chiller, the weather and the passengers.
 
-## Real-time readings
-
-Read the simulated MEC equipment over the network in real time. Run each command in its own window and stop it with
-Ctrl+C. These readings are stored, not analysed:
-
-```
-python -m aco equipment conveyor-wear
-python -m aco collect
-```
-
-ACO only reads: it refuses and records every other request to MEC equipment. `points` shows these refusals. Measuring
-points can only use addresses of this computer. If ACO cannot be reached, `collect` keeps the readings of the last 72
-hours and delivers them later.
-
 ## Figures
 
 See whether operations improve: times to detect and recover, alerts per incident, right causes, results of actions and
@@ -323,3 +327,18 @@ python -m aco runs
 python -m aco quarantine
 python -m aco expire
 ```
+
+### Start again
+
+`python -m aco reset` goes back to the state before the first run. Only an admin can do this. Stop `serve` and `collect` first.
+
+| Removed | Kept |
+|---|---|
+| Runs, readings and flights | People, roles and refused requests |
+| Incidents, actions, work orders, messages, announced maintenance | Airport, measuring points, failure knowledge |
+| Reviews and preventive records | Documents and the learned method |
+| Answers and drafts of the LLM | Whether the LLM is used |
+| The mode; ACO only advises again | |
+
+Before that, `reset` saves the database next to it as `aco-before-reset-DATE-TIME.db`. View this copy by adding `--db FILE` to any
+command. If a program was ended by force during a run, `reset` still regards the run as active; then use `--force`.

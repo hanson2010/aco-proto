@@ -1,0 +1,62 @@
+{
+  "name": {
+    "en": "A fence controller fails, so three fence sections are not watched",
+    "zh-CN": "围界控制器故障，三个围界区段无人监测"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 30,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "mec:fence-controller:north",
+    "mec:fence-controller:east",
+    "mec:fence-controller:south",
+    "mec:fence-controller:west",
+    "mec:fence-section:north-1",
+    "mec:fence-section:north-2",
+    "mec:fence-section:north-3",
+    "mec:fence-section:east-1",
+    "mec:fence-section:east-2",
+    "mec:fence-section:east-3",
+    "mec:fence-section:south-1",
+    "mec:fence-section:south-2",
+    "mec:fence-section:south-3",
+    "mec:fence-section:west-1",
+    "mec:fence-section:west-2",
+    "mec:fence-section:west-3"
+  ],
+  "faults": [
+    {
+      "fault": "fence-controller-off",
+      "target": "mec:fence-controller:north",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:fence-controller:north",
+    "kind": "silent",
+    "trigger": null,
+    "not_allowed": [
+      {
+        "resource": "mec:fence-section:north-1",
+        "state": "abnormal"
+      },
+      {
+        "resource": "mec:fence-section:north-2",
+        "state": "abnormal"
+      },
+      {
+        "resource": "mec:fence-section:north-3",
+        "state": "abnormal"
+      }
+    ]
+  }
+}

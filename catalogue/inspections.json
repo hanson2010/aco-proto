@@ -18,7 +18,7 @@
       },
       "resources": [
         "mec:light-circuit:runway-edge",
-        "mec:light-circuit:runway-centre",
+        "mec:light-circuit:runway-center",
         "mec:light-circuit:taxiway-a"
       ],
       "per_day": 3

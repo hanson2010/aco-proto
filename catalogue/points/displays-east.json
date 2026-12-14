@@ -1,0 +1,21 @@
+{
+  "controller": "it:collection-point:server-rooms",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "MQTT",
+  "address": "127.0.0.1:15171",
+  "access": "aco-reader:simulated",
+  "points": [
+    {"resource": "it:display:east-01", "metric": "data_age", "address": "airport/displays/east-01/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-02", "metric": "data_age", "address": "airport/displays/east-02/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-03", "metric": "data_age", "address": "airport/displays/east-03/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-04", "metric": "data_age", "address": "airport/displays/east-04/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-05", "metric": "data_age", "address": "airport/displays/east-05/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-06", "metric": "data_age", "address": "airport/displays/east-06/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-07", "metric": "data_age", "address": "airport/displays/east-07/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-08", "metric": "data_age", "address": "airport/displays/east-08/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-09", "metric": "data_age", "address": "airport/displays/east-09/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-10", "metric": "data_age", "address": "airport/displays/east-10/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-11", "metric": "data_age", "address": "airport/displays/east-11/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:east-12", "metric": "data_age", "address": "airport/displays/east-12/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15}
+  ]
+}

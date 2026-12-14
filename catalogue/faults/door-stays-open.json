@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "A door stays open",
+    "zh-CN": "门持续开启"
+  },
+  "target": {
+    "metrics": {
+      "open_time": {
+        "rise": {
+          "per_s": 1,
+          "clears_s": 15
+        }
+      }
+    }
+  }
+}

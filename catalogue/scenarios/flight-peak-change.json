@@ -1,7 +1,7 @@
 {
   "name": {
-    "en": "The same flight peak with a faulty change of the flight information database",
-    "zh-CN": "同一航班高峰，同时航班信息数据库出现错误变更"
+    "en": "A flight peak, and hidden in it a faulty change of the flight information database",
+    "zh-CN": "航班高峰中隐藏着航班信息数据库的错误变更"
   },
   "start": "2026-12-12T12:00:00+08:00",
   "minutes": 150,

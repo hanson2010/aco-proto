@@ -1,0 +1,22 @@
+{
+  "intrusion_alarm": {
+    "name": {
+      "en": "intrusion alarm",
+      "zh-CN": "入侵报警"
+    },
+    "unit": "count",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "limit": 0,
+    "shows": "report",
+    "fixed": true,
+    "safety_limit": {
+      "high": 0.5,
+      "advice": {
+        "en": "Decide now with the tower whether aircraft can go on moving nearby",
+        "zh-CN": "请立即与塔台共同决定附近的航空器能否继续运行"
+      }
+    }
+  }
+}

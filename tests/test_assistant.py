@@ -15,7 +15,7 @@ from aco.assistant.documents import read_documents
 from aco.assistant.service import Assistant
 from aco.pkg import times
 
-from .support import NOW, Airport, enter, write_json
+from .support import NOW, Airport, enter, write_json, slow
 from .test_actions import SEARCH, Recovery
 from .test_localisation import Artificial, chinese_only
 
@@ -621,6 +621,7 @@ class TextsOfAnswers(Artificial, WithModel):
         with mock.patch.dict(os.environ, {"ACO_LLM_KEY": KEY}):
             return self.output(*arguments, "--by", "LI", **options)
 
+    @slow
     def test_every_command(self):
         self.set(address=None)
         self.graph_area.people.set_role("LI", "admin", "Li")

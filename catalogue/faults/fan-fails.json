@@ -1,0 +1,26 @@
+{
+  "name": {
+    "en": "The fan of a server fails",
+    "zh-CN": "服务器风扇故障"
+  },
+  "target": {
+    "metrics": {
+      "fan_speed": {
+        "to": 0
+      },
+      "processor_temperature": {
+        "rise": {
+          "per_s": 0.04,
+          "clears_s": 600
+        }
+      }
+    },
+    "logs": [
+      {
+        "every_s": 60,
+        "level": "error",
+        "text": "fan 1: speed below the lower critical threshold"
+      }
+    ]
+  }
+}

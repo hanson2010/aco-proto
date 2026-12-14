@@ -1,0 +1,55 @@
+{
+  "name": {
+    "en": "A section of the airport fence reports an intrusion at night",
+    "zh-CN": "夜间机场围界某区段报告入侵"
+  },
+  "start": "2026-12-12T02:00:00+08:00",
+  "minutes": 60,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "low"
+    }
+  ],
+  "senders": [
+    "mec:fence-controller:north",
+    "mec:fence-controller:east",
+    "mec:fence-controller:south",
+    "mec:fence-controller:west",
+    "mec:fence-section:north-1",
+    "mec:fence-section:north-2",
+    "mec:fence-section:north-3",
+    "mec:fence-section:east-1",
+    "mec:fence-section:east-2",
+    "mec:fence-section:east-3",
+    "mec:fence-section:south-1",
+    "mec:fence-section:south-2",
+    "mec:fence-section:south-3",
+    "mec:fence-section:west-1",
+    "mec:fence-section:west-2",
+    "mec:fence-section:west-3"
+  ],
+  "faults": [
+    {
+      "fault": "fence-intrusion",
+      "target": "mec:fence-section:north-2",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:fence-section:north-2",
+    "kind": "reported",
+    "trigger": null,
+    "not_allowed": [
+      {
+        "resource": "mec:fence-section:north-2",
+        "kind": "failed"
+      }
+    ],
+    "priority": "P0"
+  }
+}

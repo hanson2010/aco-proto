@@ -19,11 +19,12 @@
     {"id": "mec:circuit:pier-west", "name": {"en": "Power circuit West pier", "zh-CN": "西指廊供电回路"}, "criticality": "P1", "location": "apt:room:substation", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "in_service", "fields": {"rated_a": 630}},
     {"id": "mec:circuit:transport", "name": {"en": "Power circuit Escalators and lifts", "zh-CN": "扶梯与电梯供电回路"}, "criticality": "P1", "location": "apt:room:substation", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "in_service", "fields": {"rated_a": 400}},
     {"id": "mec:circuit:airfield", "name": {"en": "Power circuit Airfield lighting station", "zh-CN": "助航灯光站供电回路"}, "criticality": "P0", "location": "apt:room:substation", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "in_service", "fields": {"rated_a": 250}},
+    {"id": "mec:circuit:security", "name": {"en": "Power circuit Perimeter and access control", "zh-CN": "围界与门禁供电回路"}, "criticality": "P1", "location": "apt:room:substation", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "in_service", "fields": {"rated_a": 100}},
     {"id": "mec:ups:it-a", "name": {"en": "UPS server room A", "zh-CN": "A 机房不间断电源"}, "criticality": "P0", "location": "apt:room:server-room-a", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "in_service", "fields": {"rated_kw": 200, "reserve_min": 30}},
     {"id": "mec:ups:it-b", "name": {"en": "UPS server room B", "zh-CN": "B 机房不间断电源"}, "criticality": "P0", "location": "apt:room:server-room-b", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "in_service", "fields": {"rated_kw": 200, "reserve_min": 30}},
     {"id": "mec:ups:airfield", "name": {"en": "UPS airfield lighting", "zh-CN": "助航灯光不间断电源"}, "criticality": "P0", "location": "apt:room:lighting-station", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "in_service", "fields": {"rated_kw": 200, "reserve_min": 15}},
-    {"id": "mec:generator:gen-1", "name": {"en": "Emergency generator 1", "zh-CN": "1 号应急发电机"}, "criticality": "P0", "location": "apt:room:energy-centre", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "standby", "fields": {"rated_kw": 1600}},
-    {"id": "mec:generator:gen-2", "name": {"en": "Emergency generator 2", "zh-CN": "2 号应急发电机"}, "criticality": "P0", "location": "apt:room:energy-centre", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "standby", "fields": {"rated_kw": 1600}}
+    {"id": "mec:generator:gen-1", "name": {"en": "Emergency generator 1", "zh-CN": "1 号应急发电机"}, "criticality": "P0", "location": "apt:room:energy-center", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "standby", "fields": {"rated_kw": 1600}},
+    {"id": "mec:generator:gen-2", "name": {"en": "Emergency generator 2", "zh-CN": "2 号应急发电机"}, "criticality": "P0", "location": "apt:room:energy-center", "team": {"en": "Power supply", "zh-CN": "供电保障组"}, "status": "standby", "fields": {"rated_kw": 1600}}
   ],
   "relations": [
     {"source": "mec:power-supply:supply-1", "type": "POWERS", "target": "mec:transformer:tr-1a"},
@@ -43,6 +44,7 @@
     {"source": "mec:transformer:tr-2b", "type": "POWERS", "target": "mec:circuit:pier-west"},
     {"source": "mec:transformer:tr-2b", "type": "POWERS", "target": "mec:circuit:transport"},
     {"source": "mec:transformer:tr-2a", "type": "POWERS", "target": "mec:circuit:airfield"},
+    {"source": "mec:transformer:tr-2b", "type": "POWERS", "target": "mec:circuit:security"},
     {"source": "mec:circuit:it-a", "type": "POWERS", "target": "mec:ups:it-a"},
     {"source": "mec:circuit:it-b", "type": "POWERS", "target": "mec:ups:it-b"},
     {"source": "mec:circuit:airfield", "type": "POWERS", "target": "mec:ups:airfield"}

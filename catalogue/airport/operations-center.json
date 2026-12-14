@@ -1,0 +1,32 @@
+{
+  "resources": [
+    {"id": "it:switch:apoc", "name": {"en": "Access switch operations center", "zh-CN": "运控中心接入交换机"}, "criticality": "P1", "location": "apt:room:apoc", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Switch 2", "ports": 48, "role": "access"}},
+    {"id": "it:display:apoc-01", "name": {"en": "Operations center screen 1", "zh-CN": "运控中心 1 号屏"}, "criticality": "P1", "location": "apt:room:apoc", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"size_inch": 55}},
+    {"id": "it:display:apoc-02", "name": {"en": "Operations center screen 2", "zh-CN": "运控中心 2 号屏"}, "criticality": "P1", "location": "apt:room:apoc", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"size_inch": 55}},
+    {"id": "it:display:apoc-03", "name": {"en": "Operations center screen 3", "zh-CN": "运控中心 3 号屏"}, "criticality": "P1", "location": "apt:room:apoc", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"size_inch": 55}},
+    {"id": "it:display:apoc-04", "name": {"en": "Operations center screen 4", "zh-CN": "运控中心 4 号屏"}, "criticality": "P1", "location": "apt:room:apoc", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"size_inch": 55}},
+    {"id": "it:display:apoc-05", "name": {"en": "Operations center screen 5", "zh-CN": "运控中心 5 号屏"}, "criticality": "P1", "location": "apt:room:apoc", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"size_inch": 55}},
+    {"id": "it:display:apoc-06", "name": {"en": "Operations center screen 6", "zh-CN": "运控中心 6 号屏"}, "criticality": "P1", "location": "apt:room:apoc", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"size_inch": 55}}
+  ],
+  "relations": [
+    {"source": "it:switch:apoc", "type": "DEPENDS_ON", "target": "it:switch:core-b"},
+    {"source": "it:display:apoc-01", "type": "DEPENDS_ON", "target": "it:switch:apoc"},
+    {"source": "it:display:apoc-01", "type": "DEPENDS_ON", "target": "it:overview:apoc"},
+    {"source": "it:display:apoc-01", "type": "SERVES", "target": "apt:service:airport-coordination"},
+    {"source": "it:display:apoc-02", "type": "DEPENDS_ON", "target": "it:switch:apoc"},
+    {"source": "it:display:apoc-02", "type": "DEPENDS_ON", "target": "it:overview:apoc"},
+    {"source": "it:display:apoc-02", "type": "SERVES", "target": "apt:service:airport-coordination"},
+    {"source": "it:display:apoc-03", "type": "DEPENDS_ON", "target": "it:switch:apoc"},
+    {"source": "it:display:apoc-03", "type": "DEPENDS_ON", "target": "it:overview:apoc"},
+    {"source": "it:display:apoc-03", "type": "SERVES", "target": "apt:service:airport-coordination"},
+    {"source": "it:display:apoc-04", "type": "DEPENDS_ON", "target": "it:switch:apoc"},
+    {"source": "it:display:apoc-04", "type": "DEPENDS_ON", "target": "it:overview:apoc"},
+    {"source": "it:display:apoc-04", "type": "SERVES", "target": "apt:service:airport-coordination"},
+    {"source": "it:display:apoc-05", "type": "DEPENDS_ON", "target": "it:switch:apoc"},
+    {"source": "it:display:apoc-05", "type": "DEPENDS_ON", "target": "it:overview:apoc"},
+    {"source": "it:display:apoc-05", "type": "SERVES", "target": "apt:service:airport-coordination"},
+    {"source": "it:display:apoc-06", "type": "DEPENDS_ON", "target": "it:switch:apoc"},
+    {"source": "it:display:apoc-06", "type": "DEPENDS_ON", "target": "it:overview:apoc"},
+    {"source": "it:display:apoc-06", "type": "SERVES", "target": "apt:service:airport-coordination"}
+  ]
+}

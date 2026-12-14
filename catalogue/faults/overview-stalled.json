@@ -1,0 +1,36 @@
+{
+  "name": {
+    "en": "The operations overview no longer takes in new data",
+    "zh-CN": "运行态势平台不再接收新数据"
+  },
+  "ended_by": [
+    "restart"
+  ],
+  "target": {
+    "metrics": {
+      "data_age": {
+        "rise": {
+          "per_s": 1,
+          "clears_s": 60
+        }
+      }
+    }
+  },
+  "spread": [
+    {
+      "steps": 1,
+      "types": [
+        "display"
+      ],
+      "delay_s": 0,
+      "metrics": {
+        "data_age": {
+          "rise": {
+            "per_s": 1,
+            "clears_s": 60
+          }
+        }
+      }
+    }
+  ]
+}

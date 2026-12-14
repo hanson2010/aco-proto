@@ -4,7 +4,7 @@ import sqlite3
 
 from aco.incidents.failures import compare
 
-from .support import BELT, DAY, HOUR, NOW, Airport, BeltReadings, write_json
+from .support import BELT, DAY, HOUR, NOW, Airport, BeltReadings, write_json, slow
 from .test_upgrade import BEFORE_FAILURES
 
 BEARING, LOOSE, JAM = "drive-bearing-worn", "belt-loose", "object-jammed"
@@ -220,6 +220,7 @@ class Chain(BeltReadings):
         self.assertEqual(rows[-1]["at"], NOW + 4 * DAY - HOUR)
         self.assertEqual(json.loads(rows[0]["content"])["fits"], [])  # the first sign alone fits nothing
 
+    @slow
     def test_tension_not_measured(self):
         order = self.wear(leave_out=("belt_tension",))
         self.assertEqual(self.actions.work_order(order)["failure"]["checks"][0]["metric"], "belt_tension")
@@ -293,6 +294,7 @@ class Simulated(Airport):
         self.run_scenario("conveyor-wear")
         return [self.incidents.show(item["number"]) for item in self.incidents.list(1)]
 
+    @slow
     def test_loose_belt(self):
         week = 7 * DAY
 

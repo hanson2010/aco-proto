@@ -2,6 +2,7 @@
 import copy
 import math
 import random
+import threading
 from dataclasses import dataclass, replace
 
 from ..pkg import times
@@ -14,6 +15,7 @@ from .people import People
 
 DAY, HISTORY_STEP = 86400, 300
 LOG_EVERY, TRACE_EVERY = 60, 10
+COUNTED_BEFORE = 3600  # seconds before a run at which its counters were at 0
 
 
 @dataclass
@@ -57,6 +59,7 @@ class Plant:
         self.senders, self.step = scenario["senders"], scenario["step_s"]
         self.collected = set()  # read through measuring points instead of sending by themselves
         self.counted = None, 0
+        self.totals, self.counting = {}, threading.Lock()
         self.lines = Lines(self.graph, self.signals.resources)
         self.plan = self._plan(files.flights)
         self.people = self.plan and People(self.plan, self.signals.passengers.stays, self.signals.resources, self.chance)
@@ -217,16 +220,17 @@ class Plant:
 
     def sources(self, at, unreadable=()):
         """What each source covers. Changes are recorded for the whole airport."""
-        sending = [resource for resource in self.senders if resource not in self.collected]
-        return [self._event("source", source, at, covers=[kind],
-                            resources=None if source == "changes" else sending,
+        own = [resource for resource in self.senders if resource not in self.collected]
+        logging = [resource for resource in self.senders if resource in own or resource.startswith("it:")]
+        sending = {source: own if source == "readings" else None if source == "changes" else logging for source in SOURCES}
+        return [self._event("source", source, at, covers=[kind], resources=sending[source],
                             state="unreadable" if source in unreadable else "readable")
-                for source, kind in SOURCES.items() if sending or source == "changes"]
+                for source, kind in SOURCES.items() if sending[source] or source == "changes"]
 
     def history(self, days, around):
         """Earlier values at the times of day that the run needs."""
         # All hours are needed to judge wear, and when the times of one day reach into the next.
-        long = bool(self.collected) or self.end - self.start + 2 * around + 900 >= DAY
+        long = any(resource.startswith("mec:") for resource in self.collected) or self.end - self.start + 2 * around + 900 >= DAY
         for resource in self.senders:
             for name, metric in self._sent(resource):
                 if not self.usual[resource.split(":")[1]]["metrics"][name].get("history", True):
@@ -250,9 +254,10 @@ class Plant:
     def _all(self, at, passed):
         yield from self._announced(passed)
         for resource in self.senders:
-            if resource in self.collected or self._silent(resource, passed):
+            collected = resource in self.collected
+            if collected and not resource.startswith("it:") or self._silent(resource, passed):
                 continue
-            for name, metric in self._sent(resource):
+            for name, metric in () if collected else self._sent(resource):
                 if passed % metric.interval == 0:
                     yield self._reading(resource, name, metric, at)
             if passed % LOG_EVERY == 0 and not self._counts(resource):
@@ -270,6 +275,49 @@ class Plant:
     def present(self, resource, metric, at):
         """What a controller knows of one of its points now, or None."""
         return None if self._silent(resource, at - self.start) else self.value(resource, metric, at)
+
+    def measured(self, resource, metric, at):
+        """The same as its sensor gives it."""
+        value, broken = self.present(resource, metric, at), self._broken(resource, metric, at)
+        return broken["value"] if broken and value is not None else value
+
+    def quality(self, resource, metric, at):
+        """What a controller thinks of the value: good, uncertain or bad."""
+        broken = self._broken(resource, metric, at)
+        return broken["quality"] if broken else "good"
+
+    def _broken(self, resource, metric, at):
+        return next((item for item in self.scenario.get("sensors", ()) if (item["resource"], item["metric"]) == (resource, metric)
+                     and self._during(item, at - self.start)), None)
+
+    def total(self, resource, metric, at):
+        """What a counter of a controller has counted by now: the sum of all values, each for one second. Or None."""
+        if self._silent(resource, at - self.start):
+            return None
+        interval, first = self.signals.known[resource][metric].interval, self.start - COUNTED_BEFORE
+        whole, part = int((at - first) // interval), (at - first) % interval
+        with self.counting:
+            sums = self.totals.setdefault((resource, metric), [0.0])
+            while len(sums) <= whole:
+                sums.append(sums[-1] + interval * self.value(resource, metric, first + len(sums) * interval))
+            found = sums[whole]
+        return found + (part * self.value(resource, metric, first + (whole + 1) * interval) if part else 0)
+
+    def restarted(self, table, at):
+        """When the counters of a controller last began again at 0, or None."""
+        found = [self.start + item["at_minute"] * 60 for item in self._interfaces(table) if item["how"] == "restarted"]
+        return max((since for since in found if since <= at), default=None)
+
+    def trouble(self, table, at):
+        """What is wrong with the interface of a controller now: silent, cut, denied or None."""
+        if table["controller"] in self.senders and self._silent(table["controller"], at - self.start):
+            return "silent"
+        return next((item["how"] for item in self._interfaces(table)
+                     if item["how"] != "restarted" and self._during(item, at - self.start)), None)
+
+    def _interfaces(self, table):
+        return [item for item in self.scenario["interfaces"] if item["controller"] == table["controller"]
+                and item.get("protocol", table["protocol"]) == table["protocol"]]
 
     def connected(self, at):
         """Whether ACO can be reached from the collection points."""

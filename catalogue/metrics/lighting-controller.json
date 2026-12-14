@@ -1,0 +1,26 @@
+{
+  "working_circuits": {
+    "name": {
+      "en": "working light circuits",
+      "zh-CN": "正常照明回路比例"
+    },
+    "unit": "%",
+    "interval_s": 60,
+    "abnormal": "low",
+    "smallest_change": 0,
+    "limit": 95,
+    "fixed": true,
+    "shows": "state"
+  },
+  "brightness": {
+    "name": {
+      "en": "brightness",
+      "zh-CN": "照度"
+    },
+    "unit": "lx",
+    "interval_s": 60,
+    "abnormal": "low",
+    "smallest_change": 20,
+    "limit": 100
+  }
+}

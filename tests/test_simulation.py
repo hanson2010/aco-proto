@@ -1,10 +1,11 @@
+import json
 import shutil
 from unittest import mock
 
 from aco.graph.service import Graph
 from aco.pkg import times
 
-from .support import Airport, enter
+from .support import Airport, enter, slow
 
 DATABASE, GATEWAY, CORE = "it:database:fids-01", "it:gateway:flight-info", "it:application:fids-core"
 
@@ -129,6 +130,22 @@ class Scenarios(Airport):
         self.assertEqual(self.problems(self.simulation.run, "configuration-fault")[0][1],
                          {"file": "connection-leak.json", "item": "query_time"})
 
+    def test_groups(self):
+        groups = self.simulation.scenario_groups()
+        self.assertNotIn(None, [group["name"] for group in groups])  # every scenario of the sample has a group
+        content = json.loads((self.catalogue / "scenario-groups.json").read_text(encoding="utf-8"))
+        named = [name for group in content for name in group["scenarios"]]
+        self.assertEqual((sorted(named), len(named)), (sorted(self.simulation.scenarios()), len(set(named))))
+        self.assertEqual([[item["name"] for item in group["scenarios"]] for group in groups], [group["scenarios"] for group in content])
+        self.scenario(minutes=45)
+        self.assertEqual([(group["name"], [(item["name"], item["minutes"]) for item in group["scenarios"]])
+                          for group in self.simulation.scenario_groups()[-1:]], [(None, [("changed", 45)])])
+        output = self.run_aco("scenarios")[1]
+        for text in ("\nBaggage handling\n  conveyor-week  ", "(25 min)", "(7 days)", "(1 day)", "(12 hours)", "\nOther scenarios\n  changed  "):
+            self.assertIn(text, output)
+        self.change_file("scenario-groups", lambda content: content[0].pop("name"))
+        self.assertEqual(self.problems(self.simulation.scenario_groups)[0][0], "refused.bad_type_file")
+
     def test_commands(self):
         self.assertIn("configuration-fault  A wrong database setting", self.run_aco("scenarios")[1])
         self.assertIn("configuration-fault  错误的数据库配置", self.run_aco("scenarios", "--lang", "zh")[1])
@@ -153,6 +170,7 @@ class Scoring(Airport):
         return [(check["check"], check["expected"], check["found"])
                 for check in self.result["score"]["checks"] if not check["right"]]
 
+    @slow
     def test_match_and_mismatch(self):
         self.assertEqual(self.wrong(), [])
         self.assertEqual(self.wrong(cause=GATEWAY), [("cause", GATEWAY, DATABASE)])
@@ -193,6 +211,7 @@ class Scoring(Airport):
 
 
 class WholeChain(Airport):
+    @slow
     def test_both_scenarios_with_other_seeds(self):
         self.open()
         for seed in (1, 2, 3):
@@ -216,7 +235,7 @@ class WholeChain(Airport):
         enter(database)
         graph = Graph(database, self.catalogue, create=True)
         self.addCleanup(graph.close)
-        self.assertEqual(graph.load(folder, "airport", "Li")["added"], 937 - len(services))
+        self.assertEqual(graph.load(folder, "airport", "Li")["added"], 1078 - len(services))
         self.open(graph)
         return self.run_scenario()
 

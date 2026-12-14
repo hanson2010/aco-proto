@@ -20,5 +20,29 @@
     "abnormal": "high",
     "smallest_change": 10,
     "limit": 95
+  },
+  "processor_temperature": {
+    "name": {
+      "en": "processor temperature",
+      "zh-CN": "处理器温度"
+    },
+    "unit": "°C",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 8,
+    "limit": 90,
+    "only_with": "management_controller"
+  },
+  "fan_speed": {
+    "name": {
+      "en": "fan speed",
+      "zh-CN": "风扇转速"
+    },
+    "unit": "1/min",
+    "interval_s": 60,
+    "abnormal": "low",
+    "smallest_change": 600,
+    "limit": 2000,
+    "only_with": "management_controller"
   }
 }

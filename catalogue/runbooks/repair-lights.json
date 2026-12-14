@@ -1,0 +1,26 @@
+{
+  "name": {
+    "en": "Repair the light circuits",
+    "zh-CN": "修复照明回路"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "lighting-controller"
+    ],
+    "kinds": [
+      "failed"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Check that stairs, escalators and exits behind {target} are lit well enough; put up lamps if they are not",
+      "zh-CN": "检查{target}所管区域的楼梯、扶梯和出口照度是否足够，不足时加装临时照明"
+    },
+    {
+      "en": "Check the circuit breakers and drivers of the failed circuits",
+      "zh-CN": "检查故障回路的断路器和驱动电源"
+    }
+  ]
+}

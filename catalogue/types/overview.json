@@ -1,0 +1,16 @@
+{
+  "domain": "IT",
+  "name": {
+    "en": "Operations overview",
+    "zh-CN": "运行态势平台"
+  },
+  "fields": {
+    "max_data_age_s": {
+      "kind": "number",
+      "name": {
+        "en": "highest data age (s)",
+        "zh-CN": "数据时延上限（s）"
+      }
+    }
+  }
+}

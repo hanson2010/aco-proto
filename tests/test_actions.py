@@ -8,7 +8,7 @@ from aco.pkg import times
 from aco.simulation.plant import Plant
 from aco.simulation.service import Site
 
-from .support import Airport, write_json
+from .support import Airport, write_json, slow
 from .test_signals import NOW, source
 
 DATABASE, GATEWAY, CORE = "it:database:fids-01", "it:gateway:flight-info", "it:application:fids-core"
@@ -104,6 +104,7 @@ class WaitingRuns(Recovery):
             "SELECT point, at, arrived, value FROM signals_reading WHERE run = ?", run)] for run in (1, 2)]
         self.assertEqual(*readings)
 
+    @slow
     def test_stop_while_alerts_are_counted(self):
         """The counts of readings in a row are not stored elsewhere."""
         self.run_scenario(self.scenario(operations=[]))
@@ -611,6 +612,7 @@ class WholeChain(Recovery):
             self.assertEqual(last["kind"], "verified")
             self.assertLess(last["at"], "2026-12-12T00:20:00Z")
 
+    @slow
     def test_every_incident_is_looked_after(self):
         """A verified recovery or a work order, whatever happens."""
         for name in ("configuration-fault", "load-peak", self.hung(), self.scenario(minutes=11.5),

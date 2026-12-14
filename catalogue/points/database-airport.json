@@ -1,0 +1,14 @@
+{
+  "controller": "it:database:airport",
+  "collected_by": "it:collection-point:server-rooms",
+  "protocol": "JDBC/PostgreSQL",
+  "address": "127.0.0.1:15152",
+  "access": "aco-reader:simulated",
+  "database": "monitoring",
+  "points": [
+    {"resource": "it:database:airport", "metric": "connections_used", "address": "aco_load.connections_used", "unit": "count", "scale": 1, "valid": [0, 100000], "interval_s": 15},
+    {"resource": "it:database:airport", "metric": "refused_connections", "address": "aco_load.connections_refused", "unit": "1/min", "scale": 60, "valid": [0, 1000000], "interval_s": 15, "counter": true},
+    {"resource": "it:database:airport", "metric": "query_time", "address": "aco_statements.mean_time_ms", "unit": "ms", "scale": 1, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:database:airport", "metric": "queries", "address": "aco_statements.calls", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true}
+  ]
+}

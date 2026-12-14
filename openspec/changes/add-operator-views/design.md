@@ -33,7 +33,7 @@ overview and the incident page, in light and dark and in both languages. Its but
 | Software | Taken as an idea | Not taken |
 |---|---|---|
 | [PagerDuty Operations Console](https://docs.pagerduty.com/ai-automation/aiops/operations-console) | Incidents by priority, side panel with details, filter by state | Configurable columns |
-| [Keep](https://docs.keephq.dev/incidents/overview) | Incident page with summary, services, timeline and relations | Chat with an LLM as the centre |
+| [Keep](https://docs.keephq.dev/incidents/overview) | Incident page with summary, services, timeline and relations | Chat with an LLM as the center |
 | [Datadog service map](https://docs.datadoghq.com/tracing/services/services_map/) | Diagram in columns, state as border colour, details on click | Customer side on the left: ACO starts with the cause, as the failure spreads |
 | [Frequentis AirportSUITE](https://www.frequentis.com/en/node/4604), [Amadeus Virtual APOC](https://amadeus.com/en/airports/products/virtual-airport-operations-center-apoc) | One view for all teams of the airport, adapted to the role | Map |
 | [High-performance control room displays](https://control.com/technical-articles/going-gray/) | Neutral colours for normal, strong colours only for what is abnormal, always with a shape or text | – |

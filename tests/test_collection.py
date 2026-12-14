@@ -46,8 +46,9 @@ class Tables(Airport):
 
     def test_sample(self):
         tables = self.collection.load("Zhao")
-        self.assertEqual({table["controller"].split(":")[2]: len(table["points"]) for table in tables},
-                         {"baggage-1": 41, "baggage-2": 81, "escalators": 6, "power": 10, "cooling": 35,
+        self.assertEqual({table["controller"].split(":")[2]: len(table["points"]) for table in tables
+                          if ":controller:" in table["controller"]},
+                         {"baggage-1": 41, "baggage-2": 81, "escalators": 6, "power": 4, "cooling": 35,
                           "airfield-lighting": 15, "boarding-bridges": 12, "fire-alarm": 6})
         self.assertEqual(self.collection.tables(), tables)
 
@@ -70,7 +71,7 @@ class Tables(Airport):
                 (None, {"metric": "speed", "unit": "m/s"}, ("refused.point_twice", f"{'mec:conveyor:cv-t3-001'} speed")),
                 ({"controller": "mec:controller:none"}, None, ("refused.unknown_target", "mec:controller:none")),
                 ({"collected_by": None}, None, ("refused.unknown_target", "None")),
-                ({"protocol": "OPC UA"}, None, ("refused.bad_type_file", "protocol")),
+                ({"protocol": "Profinet"}, None, ("refused.bad_type_file", "protocol")),
                 ({"protocol": "BACnet/IP"}, None, ("refused.bad_type_file", "protocol")),
                 ({"address": "127.0.0.1"}, None, ("refused.bad_type_file", "address")),
                 ({"address": "192.168.1.5:502"}, None, ("refused.not_simulated", "192.168.1.5:502")),
@@ -90,10 +91,10 @@ class Tables(Airport):
         self.assertEqual((values["number"], values["point"]), (3, "mec:conveyor:cv-t3-001 motor_current"))
 
     def test_same_address_of_another_controller(self):
-        self.change_file("points/baggage-2", lambda content: content.update(address="127.0.0.1:15021"))
+        self.change_file("points/boarding-bridges", lambda content: content.update(address="127.0.0.1:15021"))
         self.assertEqual({key for key, _ in self.problems(self.collection.load, "Li")}, {"refused.point_twice"})
-        self.change_file("points/baggage-2", lambda content: content.update(unit_id=2))
-        self.assertEqual(len(self.collection.load("Li")), 8)
+        self.change_file("points/boarding-bridges", lambda content: content.update(unit_id=2))
+        self.assertEqual(len(self.collection.load("Li")), 42)
 
     def test_other_files(self):
         (self.catalogue / "points/broken.json").write_text("{", encoding="utf-8")
@@ -367,6 +368,7 @@ class OverTheNetwork(Airport):
         with mock.patch("aco.collection.network.WAIT", 0.3), self.refusing(self.ports[0]):
             now = int(time.time())
             point = self.collection.begin("Li", now)
+            self.addCleanup(lambda: [reader.send.close() for reader in point.readers])
             began = time.monotonic()
             self.assertEqual(point.step(now), 0)
             self.assertLess(time.monotonic() - began, 3)
@@ -462,6 +464,7 @@ class OverTheNetwork(Airport):
 
     def test_refused_request_is_shown(self):
         point = self.collection.point(1, 0, self.collection.tables())
+        self.addCleanup(lambda: [reader.send.close() for reader in point.readers])
         with self.assertRaises(Refused):
             next(reader for reader in point.readers if reader.table["controller"] == CONTROLLER).exchange(
                 modbus.frame(1, 1, b"\x06\x00\x00\x00\x01"))

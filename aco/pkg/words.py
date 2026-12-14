@@ -74,6 +74,14 @@ class Words:
             self.t("time.both", minutes=minutes, seconds=seconds)
 
 
+def simulated_time(t, minutes):
+    """How long a scenario takes, in the largest unit that fits."""
+    for unit, size in (("days", 1440), ("hours", 60)):
+        if minutes % size == 0 and minutes >= size:
+            return t(f"scenario.{unit}", count=minutes // size)
+    return t("scenario.minutes", count=minutes)
+
+
 def version_lines(screen, item):
     """How a version of the learned method compares with the rule, and why it may not be used."""
     t, compared = screen.t, item["comparison"]

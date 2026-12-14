@@ -7,7 +7,9 @@
 | `catalogue/settings.json` | Confidence below which an entry waits (0.7), days until the next check (180), offset of the airport's time from UTC |
 | `catalogue/metrics/` | Metrics of each resource type with unit, interval, limit, and safety limit with its advice |
 | `catalogue/scenarios/`, `catalogue/faults/` | Simulated scenarios and the faults they use |
-| `catalogue/points/` | Measuring points of each controller: protocol (Modbus TCP or BACnet/IP), address, unit, scale and valid range |
+| `catalogue/scenario-groups.json` | Groups and order in which scenarios are listed, by what has the problem; a scenario without a group comes last |
+| `catalogue/points/` | Measuring points of each controller, device or service: protocol, address, unit, scale and valid range, see [Measuring points](protocols.md#measuring-points) |
+| `catalogue/certificates/` | Certificates that ACO trusts for HTTPS |
 | `catalogue/failures/` | How MEC equipment fails: signs, differences from similar failures, checks, steps and source; load changes with `load-failures` |
 | `catalogue/usual.json` | Usual values of the simulated metrics |
 | `catalogue/analysis.json` | Limits of the analysis and retention periods |

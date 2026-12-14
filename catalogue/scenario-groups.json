@@ -1,0 +1,112 @@
+[
+  {
+    "name": {
+      "en": "Airport operations and passengers",
+      "zh-CN": "机场运行与旅客"
+    },
+    "scenarios": [
+      "apoc-three-problems",
+      "apoc-old-data",
+      "flight-peak",
+      "flight-peak-change",
+      "flight-peak-unrelated",
+      "crowded-pier",
+      "crowded-pier-delayed"
+    ]
+  },
+  {
+    "name": {
+      "en": "Perimeter and access control",
+      "zh-CN": "围界与门禁"
+    },
+    "scenarios": [
+      "fence-intrusion",
+      "fence-silent",
+      "door-open",
+      "access-slow"
+    ]
+  },
+  {
+    "name": {
+      "en": "Baggage handling",
+      "zh-CN": "行李处理"
+    },
+    "scenarios": [
+      "conveyor-week",
+      "conveyor-wear",
+      "conveyor-wear-no-standby",
+      "conveyor-loose-belt",
+      "conveyor-jam",
+      "conveyor-jump",
+      "conveyor-one-day",
+      "conveyor-more-load",
+      "fire-alarm"
+    ]
+  },
+  {
+    "name": {
+      "en": "Escalators and boarding bridges",
+      "zh-CN": "自动扶梯与登机桥"
+    },
+    "scenarios": [
+      "escalator-chain",
+      "escalator-handrail",
+      "bridge-interlock"
+    ]
+  },
+  {
+    "name": {
+      "en": "Heating and cooling",
+      "zh-CN": "供暖与制冷"
+    },
+    "scenarios": [
+      "cooling-day",
+      "chiller-wear",
+      "hot-day"
+    ]
+  },
+  {
+    "name": {
+      "en": "Power and lighting",
+      "zh-CN": "供电与照明"
+    },
+    "scenarios": [
+      "voltage-dip",
+      "ups-battery-hot",
+      "lighting-insulation",
+      "terminal-lights-circuits",
+      "terminal-lights-schedule"
+    ]
+  },
+  {
+    "name": {
+      "en": "IT services and network",
+      "zh-CN": "IT 服务与网络"
+    },
+    "scenarios": [
+      "configuration-fault",
+      "protocols-database",
+      "load-peak",
+      "stalled-feed",
+      "quiet-night",
+      "pier-network",
+      "pier-network-no-standby",
+      "protocols-pier",
+      "protocols-server-fan"
+    ]
+  },
+  {
+    "name": {
+      "en": "Data collection",
+      "zh-CN": "数据采集"
+    },
+    "scenarios": [
+      "protocols-quiet",
+      "protocols-sensor",
+      "protocols-login",
+      "protocols-faulty",
+      "protocols-outage",
+      "conveyor-connection"
+    ]
+  }
+]
