@@ -62,13 +62,14 @@ stops ACO and ends an active run. Choose your name at the top right: there are n
 
 | Page | Content |
 |---|---|
-| Overview | What needs attention now, open incidents, limits, all resources and the flights |
-| Incidents | For each incident: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
-| Services | Availability, minutes left and flights |
-| Equipment | Condition and wear, load against limits, cooling, fire alarms, inspections and maintenance |
-| Reviews | Reviews, preventive records, figures, comparisons and drafts of the LLM |
+| Overview | What needs attention now, open incidents, limits, all resources, plans of the airport and the flights. The business view shows the airport services with their availability this month |
 | Simulation | Start, continue or end a run, change its speed, and let ACO act or only advise |
+| Maintenance | Condition and wear, load against limits, cooling, fire alarms, inspections and maintenance windows |
+| Incidents | For each incident: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
+| Reviews | Reviews, preventive records, figures, comparisons and drafts of the LLM |
 | Settings | Your view and messages; people and roles for admins |
+
+Before the first run, only Simulation, Reviews and Settings are shown.
 
 Choose the speed "As fast as possible" for scenarios that simulate a week. One run at a time can be active on the pages. Export
 saves a review, figures, a comparison or a draft as one HTML file, which a browser can print or save as PDF.

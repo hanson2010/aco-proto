@@ -65,7 +65,7 @@ class Scenarios(Airport):
         self.assertIn("Stop the use", self.orders()["work_order.advice"]["steps"][0]["en"])
         self.assertTrue(self.incidents.flights(1)["flights"])
         for language, text in (("en", "Assign another gate"), ("zh-CN", "另行分配登机口")):
-            self.assertIn(text, self.run_aco("incident", "1", "--view", "airport", "--lang", language)[1])
+            self.assertIn(text, self.run_aco("incident", "1", "--view", "business", "--lang", language)[1])
         for call in ((self.actions.approve, 1, "Li"), (self.actions.request, 1, "secure-bridge", "Zhao")):
             self.assertEqual(self.problems(*call), [("refused.only_people", {"id": BRIDGE})])
         self.assertEqual([item["kind"] for item in self.incidents.show(1)["events"]].count("refused"), 1)

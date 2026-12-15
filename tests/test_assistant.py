@@ -561,12 +561,12 @@ class Closed(WithModel):
             return {"effect": [said(f"{passengers} passengers were affected.", figures)],
                     "cause": [said("A timeout was switched off.", of(records, "closed"))], "response": [said("x", "E99")], "next": []}
         shown = []
-        for view in ("airport", "technical"):
+        for view in ("business", "technical"):
             self.answers(report)
             found = self.assistant.report("Zhao", ENGLISH, view, incident=1)
             shown.append(found["result"])
             out = self.run_aco("drafts", str(found["result"]["draft"]))[1]
-            self.assertEqual(out.index("Effect") < out.index("\n  Cause"), view == "airport")
+            self.assertEqual(out.index("Effect") < out.index("\n  Cause"), view == "business")
             self.assertIn("proposed", out)
         self.assertEqual(shown[0]["figures"], shown[1]["figures"])
         self.assertEqual((shown[0]["figures"]["incidents"], shown[0]["left_out"]), (1, 1))
@@ -576,10 +576,10 @@ class Closed(WithModel):
         self.assertEqual(self.run_aco("drafts", "1", "--export", str(file), "--lang", "zh-CN")[0], 0)
         self.assertIn("旅客", file.read_text(encoding="utf-8"))
         self.answers(lambda records: {**report(records), "effect": [said("987,654 passengers were affected.", of(records, "figures"))]})
-        found = self.assistant.report("Zhao", ENGLISH, "airport", since="2026-12-01")["result"]
+        found = self.assistant.report("Zhao", ENGLISH, "business", since="2026-12-01")["result"]
         self.assertEqual((found["draft"], found["differences"][0]["about"], found["figures"]["incidents"]), (None, ["987,654"], 3))
         self.assertIn("The draft is refused", self.run_aco("answers", "3")[1])
-        self.assertEqual(self.problems(self.assistant.report, "Zhao", ENGLISH, "airport", None, "2027-01-01")[0][0], "refused.no_closed")
+        self.assertEqual(self.problems(self.assistant.report, "Zhao", ENGLISH, "business", None, "2027-01-01")[0][0], "refused.no_closed")
 
 
 class Measure(WithModel):

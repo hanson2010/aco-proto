@@ -38,7 +38,7 @@ def add_commands(commands, common, t):
     about = report.add_mutually_exclusive_group(required=True)
     about.add_argument("number", metavar="NUMBER", type=int, nargs="?", help=t("help.incident_number"))
     about.add_argument("--since", metavar="DATE", help=t("help.closed_since"))
-    report.add_argument("--view", choices=tuple(PARTS), default="airport", help=t("help.incident_view"))
+    report.add_argument("--view", choices=tuple(PARTS), default="business", help=t("help.incident_view"))
     command("answers", answers).add_argument("number", metavar="NUMBER", type=int, nargs="?", help=t("help.use_number"))
     judge_it = command("judge", judge, "use_number").add_mutually_exclusive_group(required=True)
     judge_it.add_argument("--right", action="store_true", help=t("help.judge_right"))

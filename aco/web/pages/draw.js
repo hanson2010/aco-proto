@@ -1,4 +1,4 @@
-// Everything that is drawn: meters, flights, the failure path and charts.
+// Everything that is drawn: meters, flights, the failure path, plans and charts.
 import {S, t, T, esc, nf, nm, type, metric, unit, clock, seconds, colon} from './core.js'
 
 /** value and high: shares of the limit. */
@@ -104,6 +104,24 @@ export function diagram(data) {
   })
   const tip = (id, colour) => `<marker id="${id}" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(${colour})"/></marker>`
   return `<div class="scroll"><svg class="draw" viewBox="-2 0 ${total + 8} ${high + 4}"><defs>${tip('calm', '--ok')}${tip('hot', '--bad')}</defs>${lines.join('')}${nodes.join('')}</svg></div>`
+}
+
+// --- plans
+
+/** One plan of the airport. states: of each resource, places with the worst of what is in them. */
+export function plan(found, states, dim) {
+  const [width, height] = found.size
+  const shapes = found.shapes.map(item => {
+    const [x, y, wide, high] = item.box || []
+    const form = item.box ? `<rect x="${x}" y="${y}" width="${wide}" height="${high}" rx="4"/>`
+      : item.line ? `<polyline points="${item.line.join(' ')}"/>` : `<circle cx="${item.dot[0]}" cy="${item.dot[1]}" r="8"/>`
+    if (!item.r) return `<g class="ground">${form}</g>`
+    const state = states[item.r] || 'unknown', about = `${nm(item.r)}: ${T(state)}`
+    const label = item.box && item.label ? `<text x="${x + wide / 2}" y="${item.label == 'top' ? y + 18 : y + high / 2}">${esc(nm(item.r))}</text>` : ''
+    return `<g class="spot ${item.box ? 'area' : item.line ? 'run' : 'point'} ${state} ${dim(item.r)}" ${item.plan ? `data-plan="${esc(item.plan)}"` : `data-r="${esc(item.r)}"`}
+      data-tip="${esc(about)}" tabindex="0" role="button" aria-label="${esc(about)}">${form}${label}</g>`
+  })
+  return `<div class="scroll"><svg class="plan" viewBox="0 0 ${width} ${height}">${shapes.join('')}</svg></div>`
 }
 
 // --- charts

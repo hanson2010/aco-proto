@@ -201,12 +201,12 @@ class Simulated(Airport):
         self.assertLess(abs(plan["confirmed"] - (run["started"] + 600)), 60)
         self.assertIn("flight load: unknown", self.run_aco("flights")[1])
 
-    def test_airport_view(self):
+    def test_business_view(self):
         self.open()
         self.simulation.run("configuration-fault")
         for language, words in (("en", ("Affected flights: ", "passengers (estimated): ", "and ", " more")),
                                 ("zh-CN", ("受影响的航班：", "旅客（估计）：", "另有"))):
-            code, output, _ = self.run_aco("incident", "1", "--view", "airport", "--lang", language)
+            code, output, _ = self.run_aco("incident", "1", "--view", "business", "--lang", language)
             self.assertEqual(code, 0)
             for word in words:
                 self.assertIn(word, output)

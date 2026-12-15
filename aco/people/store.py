@@ -3,16 +3,18 @@ import json
 
 from ..pkg.db import Database
 
-SCHEMA = """
+PERSON = """
 CREATE TABLE people_person (
     name TEXT PRIMARY KEY,
     role TEXT CHECK (role IN ('admin', 'user', 'viewer')),
     language TEXT,
-    view TEXT NOT NULL DEFAULT 'technical' CHECK (view IN ('airport', 'technical')),
+    view TEXT NOT NULL DEFAULT 'technical' CHECK (view IN ('business', 'technical')),
     choice TEXT CHECK (choice IS NULL OR json_valid(choice)),
     changed_by TEXT NOT NULL,
     changed TEXT NOT NULL
 ) STRICT;
+"""
+SCHEMA = PERSON + """
 CREATE TABLE people_message (
     number INTEGER PRIMARY KEY,
     person TEXT NOT NULL REFERENCES people_person (name),
@@ -36,9 +38,21 @@ CREATE INDEX people_message_incident ON people_message (incident);
 """
 
 
+# The airport view became the business view. A CHECK cannot change, so the table is made again; messages refer to it,
+# so their check waits until the end.
+UPGRADES = {2: f"""
+PRAGMA defer_foreign_keys = ON;
+CREATE TEMP TABLE people_before AS SELECT * FROM people_person;
+DROP TABLE people_person;
+{PERSON}
+INSERT INTO people_person SELECT name, role, language, CASE view WHEN 'airport' THEN 'business' ELSE view END, choice,
+    changed_by, changed FROM people_before;
+DROP TABLE people_before;"""}
+
+
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="people", version=1, schema=SCHEMA, create=create, wait=wait)
+        super().__init__(path, area="people", version=2, schema=SCHEMA, create=create, wait=wait, upgrades=UPGRADES)
 
     def people(self):
         """Everyone with a role. A removed person keeps the name without one."""

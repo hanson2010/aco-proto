@@ -54,7 +54,7 @@ class Terminal(Recovery):
         self.assertEqual(self.problems(self.actions.approve, 1, "Li"), [("refused.only_people", {"id": SECTION})])
         self.assertIn("reports: intrusion alarm. Decide now", self.run_aco("work-order", "1")[1])
         self.assertIn("上报：入侵报警。请立即", self.run_aco("work-order", "1", "--lang", "zh-CN")[1])
-        self.assertIn("with the tower", self.run_aco("incident", "1", "--view", "airport")[1])
+        self.assertIn("with the tower", self.run_aco("incident", "1", "--view", "business")[1])
 
     def test_fence_not_watched(self):
         """Nobody knows whether somebody is there: unknown, not normal and not an intrusion."""

@@ -1,4 +1,4 @@
-"""Writes the sample airport to catalogue/airport and a second source to catalogue/second-source.
+"""Writes the sample airport to catalogue/airport, its plans to catalogue/plans.json and a second source to catalogue/second-source.
 
 The airport is fictional. The output is always the same, so run this again after a change here:
     python tools/make_sample.py
@@ -660,6 +660,234 @@ def airfield():
         link(f, circuit, "SERVES", "apt:service:runway-operation")
 
 
+# --- plans ----------------------------------------------------------------------------------
+# Drawings for the overview: each shape stands for a resource, or for nothing when it only shows the ground.
+
+plans = []
+
+
+def plan(identifier, width, height, location=None, name=None):
+    found = {"id": identifier, **({"location": location} if location else {}), **({"name": name} if name else {}),
+             "size": [width, height], "shapes": []}
+    plans.append(found)
+    return found["shapes"]
+
+
+def box(shapes, resource, x, y, width, height, opens=None, label=False):
+    shapes.append({**({"r": resource} if resource else {}), "box": [x, y, width, height],
+                   **({"plan": opens} if opens else {}), **({"label": label} if label else {})})
+
+
+def line(shapes, resource, *points):
+    shapes.append({**({"r": resource} if resource else {}), "line": [round(value) for value in points]})
+
+
+def dot(shapes, resource, x, y):
+    shapes.append({"r": resource, "dot": [round(x), round(y)]})
+
+
+def fence(shapes, width, height):
+    """Three sections on each side, clockwise from the north-west corner, and a controller in the middle of each side."""
+    right, bottom = width - 20, height - 20
+    across, down = (right - 20) / 3, (bottom - 20) / 3
+    for number in range(3):
+        line(shapes, f"mec:fence-section:north-{number + 1}", 20 + number * across, 20, 20 + (number + 1) * across, 20)
+        line(shapes, f"mec:fence-section:east-{number + 1}", right, 20 + number * down, right, 20 + (number + 1) * down)
+        line(shapes, f"mec:fence-section:south-{number + 1}", right - number * across, bottom, right - (number + 1) * across, bottom)
+        line(shapes, f"mec:fence-section:west-{number + 1}", 20, bottom - number * down, 20, bottom - (number + 1) * down)
+    for side, x, y in (("north", width / 2, 38), ("east", right - 18, height / 2), ("south", width / 2, bottom - 18),
+                       ("west", 38, height / 2)):
+        dot(shapes, f"mec:fence-controller:{side}", x, y)
+
+
+def site_plans():
+    shapes = plan("airport", 1000, 640, name=text("Airport", "机场"))
+    box(shapes, None, 130, 176, 740, 96)  # the apron
+    shapes.append({"r": "apt:area:perimeter", "line": [20, 20, 980, 20, 980, 620, 20, 620, 20, 20], "plan": "perimeter"})
+    box(shapes, "apt:runway:09-27", 80, 64, 840, 48, "airfield", True)
+    box(shapes, "apt:taxiway:a", 80, 136, 840, 20, "airfield")
+    box(shapes, "apt:terminal:t3", 120, 340, 760, 198)
+    for name, x, y, width, height in (("west-pier", 140, 280, 330, 52), ("east-pier", 530, 280, 330, 52),
+                                      ("departures-hall", 130, 350, 300, 84), ("arrivals-hall", 130, 444, 300, 84),
+                                      ("baggage-hall", 440, 350, 180, 84), ("baggage-reclaim", 440, 444, 180, 84)):
+        box(shapes, f"apt:area:{name}", x, y, width, height, name, True)
+    for number, name in enumerate(("apoc", "server-room-a", "server-room-b", "network-room-hall")):
+        box(shapes, f"apt:room:{name}", 630, 350 + number * 46, 240, 40, name, True)
+    for name, x, width in (("energy-center", 130, 200), ("substation", 350, 160), ("lighting-station", 530, 220)):
+        box(shapes, f"apt:room:{name}", x, 560, width, 40, name, True)
+
+    shapes = plan("perimeter", 1000, 640, "apt:area:perimeter")
+    for x, y, width, height in ((80, 64, 840, 48), (130, 176, 740, 96), (120, 280, 760, 258)):
+        box(shapes, None, x, y, width, height)  # the runway, the apron and the terminal, to find one's way
+    fence(shapes, 1000, 640)
+
+    shapes = plan("airfield", 1000, 560, name=text("Airfield", "飞行区"))
+    fence(shapes, 1000, 560)
+    box(shapes, "apt:runway:09-27", 100, 70, 800, 60)
+    line(shapes, "mec:light-circuit:runway-edge", 106, 76, 894, 76, 894, 124, 106, 124, 106, 76)
+    line(shapes, "mec:light-circuit:runway-center", 116, 100, 884, 100)
+    line(shapes, "mec:light-circuit:approach-09", 44, 100, 100, 100)
+    line(shapes, "mec:light-circuit:approach-27", 900, 100, 956, 100)
+    box(shapes, "apt:taxiway:a", 100, 176, 800, 30)
+    line(shapes, "mec:light-circuit:taxiway-a", 106, 191, 894, 191)
+    box(shapes, None, 100, 226, 800, 96)  # the apron
+    for side, letter, left in (("west", "w", 120), ("east", "e", 530)):
+        for number in range(1, 7):
+            x = left + (6 - number if side == "west" else number - 1) * 62
+            box(shapes, f"apt:gate:{letter}{number:02}", x, 240, 52, 52)
+            line(shapes, f"mec:boarding-bridge:{letter}{number:02}", x + 26, 296, x + 26, 336)
+        box(shapes, f"apt:area:{side}-pier", left - 10, 336, 380, 50, f"{side}-pier", True)
+    box(shapes, "apt:room:lighting-station", 100, 440, 240, 44, "lighting-station", True)
+
+
+def terminal_plans():
+    for side, letter in (("east", "e"), ("west", "w")):
+        shapes = plan(f"{side}-pier", 1000, 420, f"apt:area:{side}-pier")
+        box(shapes, None, 20, 140, 960, 200)  # the pier
+        for number in range(1, 7):
+            x = 40 + (number - 1) * 160
+            box(shapes, f"apt:gate:{letter}{number:02}", x, 150, 140, 84, label="top")
+            for screen in (1, 2):
+                dot(shapes, f"it:display:{side}-{(number - 1) * 2 + screen:02}", x + 30 + (screen - 1) * 80, 212)
+            line(shapes, f"mec:boarding-bridge:{letter}{number:02}", x + 70, 150, x + 70, 70, x + 110, 50)
+        for number in range(1, 9):
+            dot(shapes, f"it:access-point:{side}-{number:02}", 80 + (number - 1) * 120, 262)
+        for number in range(1, 5):
+            dot(shapes, f"mec:door:{side}-{number}", 100 + (number - 1) * 220, 318)
+        for number, resource in enumerate((f"mec:door-controller:{side}", f"it:people-counter:{side}-pier",
+                                            f"mec:fire-panel:{side}", f"mec:lighting-controller:{side}")):
+            dot(shapes, resource, 210 + number * 220, 290)
+        for number in range(1, 5):
+            box(shapes, f"mec:air-handler:{side}-{number}", 40 + (number - 1) * 130, 356, 110, 40)
+        box(shapes, f"apt:room:network-room-{side}", 600, 352, 260, 48, f"network-room-{side}", True)
+
+    shapes = plan("departures-hall", 1000, 520, "apt:area:departures-hall")
+    box(shapes, None, 20, 20, 960, 480)
+    for number in range(1, 9):
+        dot(shapes, f"it:display:halls-{number:02}", 100 + (number - 1) * 110, 60)
+        dot(shapes, f"it:access-point:halls-{number:02}", 150 + (number - 1) % 4 * 230, 150 if number <= 4 else 360)
+    for number in range(1, 5):
+        box(shapes, f"mec:escalator:es-{number:02}", 300 + (number - 1) * 70, 200, 40, 110)
+    dot(shapes, "mec:controller:escalators", 600, 255)
+    for number in range(1, 7):
+        box(shapes, f"mec:lift:lf-{number:02}", 690 + (number - 1) % 3 * 60, 200 if number <= 3 else 266, 44, 44)
+    for number in range(1, 5):
+        box(shapes, f"mec:air-handler:halls-{number}", 60 + (number - 1) * 130, 430, 110, 40)
+    for number, resource in enumerate(("mec:lighting-controller:halls", "mec:fire-panel:halls",
+                                       "it:people-counter:departures-hall")):
+        dot(shapes, resource, 640 + number * 90, 450)
+
+    shapes = plan("arrivals-hall", 1000, 400, "apt:area:arrivals-hall")
+    box(shapes, None, 20, 20, 960, 360)
+    for number in range(9, 17):
+        dot(shapes, f"it:display:halls-{number:02}", 100 + (number - 9) * 110, 60)
+    for number in range(5, 9):
+        box(shapes, f"mec:escalator:es-{number:02}", 300 + (number - 5) * 70, 130, 40, 110)
+    for number in range(1, 5):
+        dot(shapes, f"mec:door:halls-{number}", 150 + (number - 1) * 230, 340)
+    dot(shapes, "mec:door-controller:halls", 850, 280)
+    dot(shapes, "it:people-counter:arrivals-hall", 850, 180)
+
+    shapes = plan("baggage-reclaim", 1000, 360, "apt:area:baggage-reclaim")
+    box(shapes, None, 20, 20, 960, 320)
+    for number in range(1, 7):
+        box(shapes, f"mec:baggage-belt:{number:02}", 60 + (number - 1) % 3 * 290, 50 if number <= 3 else 190, 230, 100,
+            label=True)
+    dot(shapes, "it:people-counter:baggage-reclaim", 950, 180)
+
+    shapes = plan("baggage-hall", 1000, 520, "apt:area:baggage-hall")
+    box(shapes, None, 20, 20, 960, 480)
+    for row, (name, first) in enumerate((("a", 1), ("s", 5), ("b", 9))):
+        y = 120 + row * 120
+        line(shapes, f"mec:conveyor-line:{name}", 50, y, 630, y)
+        for number in range(first, first + 4):
+            box(shapes, f"mec:conveyor:cv-t3-{number:03}", 60 + (number - first) * 142, y - 14, 122, 28)
+    for number, y in ((1, 80), (2, 320)):
+        box(shapes, f"mec:sorter:st-{number}", 670, y, 140, 80, label=True)
+        for offset in range(4):
+            box(shapes, f"mec:sorting-exit:{(number - 1) * 4 + offset + 1:02}", 840, y + offset * 21, 60, 16)
+        for offset in range(2):
+            dot(shapes, f"mec:bag-reader:{(number - 1) * 2 + offset + 1:02}", 650, y + 20 + offset * 40)
+        dot(shapes, f"mec:controller:baggage-{number}", 740, y + 100)
+    dot(shapes, "it:collection-point:baggage-hall", 860, 470)
+    dot(shapes, "mec:fire-panel:baggage", 920, 470)
+
+    shapes = plan("apoc", 800, 300, "apt:room:apoc")
+    box(shapes, None, 20, 20, 760, 260)
+    for number in range(1, 7):
+        box(shapes, f"it:display:apoc-{number:02}", 40 + (number - 1) * 122, 36, 104, 20)
+    box(shapes, "it:switch:apoc", 560, 210, 180, 40)
+
+
+def technical_plans():
+    for side in ("a", "b"):
+        shapes = plan(f"server-room-{side}", 1000, 400, f"apt:room:server-room-{side}")
+        box(shapes, None, 20, 20, 960, 360)
+        for number in range(1, 7):
+            x = 60 + (number - 1) * 150
+            box(shapes, f"it:rack:{side}{number:02}", x, 60, 120, 220, label="top")
+            inside = ([f"it:host:{side}-{number * 2 - 1:02}", f"it:host:{side}-{number * 2:02}"] if number <= 4 else
+                      [f"it:storage:{side}"] if number == 5 else [f"it:switch:core-{side}", f"it:firewall:{side}"])
+            for slot, resource in enumerate(inside):
+                box(shapes, resource, x + 10, 100 + slot * 46, 100, 36)
+        box(shapes, f"mec:ups:it-{side}", 60, 310, 200, 50, label=True)
+        dot(shapes, f"mec:fire-panel:server-room-{side}", 320, 335)
+        if side == "b":
+            dot(shapes, "it:collection-point:server-rooms", 400, 335)
+
+    for area, room in (("east", "network-room-east"), ("west", "network-room-west"), ("halls", "network-room-hall")):
+        shapes = plan(room, 800, 300, f"apt:room:{room}")
+        box(shapes, None, 20, 20, 760, 260)
+        line(shapes, f"it:network-link:{area}-main", 20, 100, 120, 100)
+        line(shapes, f"it:network-link:{area}-standby", 20, 140, 120, 140)
+        box(shapes, f"it:switch:dist-{area}", 120, 80, 220, 80)
+        for number in range(1, 5):
+            box(shapes, f"it:switch:access-{area}-{number}", 400, 40 + (number - 1) * 54, 220, 40)
+        if area == "halls":
+            for number, resource in enumerate(("it:collection-point:terminal", "mec:controller:boarding-bridges",
+                                               "mec:controller:fire-alarm")):
+                dot(shapes, resource, 680, 70 + number * 70)
+
+    shapes = plan("energy-center", 1000, 380, "apt:room:energy-center")
+    box(shapes, None, 20, 20, 960, 340)
+    for number in range(1, 5):
+        x = 60 + (number - 1) * 230
+        box(shapes, f"mec:chiller:ch-{number}", x, 50, 190, 80, label=True)
+        box(shapes, f"mec:pump:chw-{number}", x, 145, 190, 36, label=True)
+        box(shapes, f"mec:cooling-tower:ct-{number}", x, 196, 190, 46, label=True)
+    for number in range(1, 3):
+        box(shapes, f"mec:generator:gen-{number}", 60 + (number - 1) * 230, 290, 190, 50, label=True)
+    dot(shapes, "mec:controller:cooling", 800, 315)
+
+    shapes = plan("substation", 1000, 360, "apt:room:substation")
+    box(shapes, None, 20, 20, 960, 320)
+    feeders = {"1a": ("it-a", "baggage-1"), "1b": ("chillers-1", "air-east", "pier-east"),
+               "2a": ("it-b", "baggage-2", "reclaim", "airfield"), "2b": ("chillers-2", "air-west", "pier-west", "transport", "security")}
+    for number in (1, 2):
+        box(shapes, f"mec:power-supply:supply-{number}", 100 + (number - 1) * 470, 40, 360, 40, label=True)
+    for column, (transformer, circuits) in enumerate(feeders.items()):
+        x = 50 + column * 235
+        line(shapes, None, 280 + (column // 2) * 470, 80, x + 100, 120)
+        box(shapes, f"mec:transformer:tr-{transformer}", x, 120, 200, 50, label=True)
+        for number, circuit in enumerate(circuits):
+            line(shapes, f"mec:circuit:{circuit}", x + 20 + number * 40, 186, x + 20 + number * 40, 270)
+    dot(shapes, "mec:controller:power", 920, 300)
+
+    shapes = plan("lighting-station", 1000, 320, "apt:room:lighting-station")
+    box(shapes, None, 20, 20, 960, 280)
+    for number in range(1, 6):
+        box(shapes, f"mec:light-regulator:ccr-{number}", 50 + (number - 1) * 186, 60, 160, 60, label=True)
+    box(shapes, "mec:ups:airfield", 50, 200, 220, 50, label=True)
+    dot(shapes, "mec:controller:airfield-lighting", 330, 225)
+
+
+def write_plans(path):
+    body = ",\n".join("    {" + ", ".join(f'"{key}": {json.dumps(value, ensure_ascii=False)}' for key, value in found.items()
+                                         if key != "shapes") + ', "shapes": [\n' + ",\n".join(
+        "      " + json.dumps(shape) for shape in found["shapes"]) + "\n    ]}" for found in plans)
+    path.write_text('{\n  "plans": [\n' + body + "\n  ]\n}\n", encoding="utf-8", newline="\n")
+
+
 # --- uncertain entries and a second source --------------------------------------------------
 
 def discovered():
@@ -689,6 +917,9 @@ def main():
         part()
     write(CATALOGUE / "airport", files)
     write(CATALOGUE / "points", points())
+    for part in (site_plans, terminal_plans, technical_plans):
+        part()
+    write_plans(CATALOGUE / "plans.json")
     # The second source places one conveyor elsewhere and states another current.
     conveyor = next(item for item in files["baggage"]["resources"] if item["id"] == "mec:conveyor:cv-t3-012")
     other = {**conveyor, "location": "apt:area:baggage-reclaim",

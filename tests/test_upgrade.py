@@ -1,10 +1,12 @@
-"""Databases of older versions: before actions existed, and before priorities and people existed."""
+"""Databases of older versions: before actions existed, before priorities and people existed, and before the business view."""
 import sqlite3
 from unittest import mock
 
+from aco.assistant.store import Store as AssistantStore
 from aco.incidents import store as incidents
+from aco.people import store as people
 
-from .support import Airport, enter
+from .support import Airport, Case, enter
 from .test_actions import Recovery
 
 OLDER_RUN = """
@@ -169,3 +171,34 @@ class OlderDatabase(Airport):
         db.commit()
         db.close()
         self.assertEqual(self.problems(incidents.Store, self.database)[0][0], "refused.bad_database")
+
+
+class BeforeBusinessView(Case):
+    """The business view was called the airport view."""
+
+    def test_airport_view_becomes_business_view(self):
+        for store in (people.Store, AssistantStore):
+            store(self.database, create=True).close()
+        db = sqlite3.connect(self.database, isolation_level=None)
+        db.executescript("DROP TABLE people_person;" + people.PERSON.replace("'business'", "'airport'") + """
+            INSERT INTO people_person VALUES ('Li', 'admin', NULL, 'airport', NULL, 'Li', '2026-12-01');
+            INSERT INTO people_person VALUES ('Wang', 'user', NULL, 'technical', NULL, 'Li', '2026-12-01');
+            INSERT INTO people_message VALUES (1, 'Li', 1, NULL, 'new', 0, '{}', NULL, NULL);
+            INSERT INTO assistant_draft (number, use, kind, content) VALUES (1, 1, 'report', '{"view": "airport", "since": "x"}');
+            UPDATE area_version SET version = 1 WHERE area IN ('people', 'assistant');""")
+        db.close()
+        for store in (people.Store, AssistantStore):
+            store(self.database).close()
+        db = sqlite3.connect(self.database)
+        self.assertEqual(db.execute("SELECT name, view FROM people_person ORDER BY name").fetchall(),
+                         [("Li", "business"), ("Wang", "technical")])
+        self.assertEqual(db.execute("SELECT person FROM people_message").fetchall(), [("Li",)])
+        self.assertEqual(db.execute("SELECT json_extract(content, '$.view') FROM assistant_draft").fetchall(), [("business",)])
+        self.assertEqual(db.execute("SELECT version FROM area_version WHERE area IN ('people', 'assistant')").fetchall(), [(2,), (2,)])
+        db.close()
+        with people.Store(self.database) as store:
+            store.update("Wang", view="business")
+            with self.assertRaises(sqlite3.IntegrityError):
+                store.update("Wang", view="airport")
+            with self.assertRaises(sqlite3.IntegrityError):
+                store.db.execute("INSERT INTO people_message VALUES (2, 'Nobody', 1, NULL, 'new', 0, '{}', NULL, NULL)")

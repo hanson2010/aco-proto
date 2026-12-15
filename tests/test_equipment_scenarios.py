@@ -267,7 +267,7 @@ class Escalators(Airport):
         self.assertEqual([item["runbook"] for item in self.incidents.show(1)["events"] if item["kind"] == "refused"],
                          ["close-escalator", "use-standby-line"])
         for language, text in (("en", "only people on site may do this"), ("zh-CN", "只能由现场人员执行")):
-            self.assertIn(text, self.run_aco("incident", "1", "--view", "airport", "--lang", language)[1])
+            self.assertIn(text, self.run_aco("incident", "1", "--view", "business", "--lang", language)[1])
 
     def test_handrail_at_low_flight_load(self):
         self.open()

@@ -56,6 +56,7 @@ class Sample(Case):
             made, kept = ({path.name: path.read_text(encoding="utf-8") for path in (base / folder).glob("*.json")}
                           for base in (self.folder / "made", CATALOGUE))
             self.assertEqual(made, kept)
+        self.assertEqual(*((base / "plans.json").read_text(encoding="utf-8") for base in (self.folder / "made", CATALOGUE)))
 
     def test_one_transformer_affects_both_domains_and_services(self):
         result = self.airport.impact("mec:transformer:tr-1a")

@@ -64,9 +64,13 @@ def dump(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+UPGRADES = {2: """UPDATE assistant_draft SET content = json_set(content, '$.view', 'business')
+    WHERE json_extract(content, '$.view') = 'airport';"""}  # the airport view became the business view
+
+
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="assistant", version=1, schema=SCHEMA, create=create, wait=wait)
+        super().__init__(path, area="assistant", version=2, schema=SCHEMA, create=create, wait=wait, upgrades=UPGRADES)
 
     def add(self, table, **values):
         names, marks = ", ".join(values), ", ".join("?" * len(values))

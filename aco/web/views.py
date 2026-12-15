@@ -17,6 +17,7 @@ from ..reviews.service import FIGURES, Reviews
 from ..signals.service import Signals
 from ..simulation.service import Simulation
 from .diagram import diagram
+from .plans import read_plans
 from .timeline import steps, timeline
 
 AHEAD, BEFORE = 90 * 60, 15 * 60  # seconds of flights in the overview
@@ -51,7 +52,7 @@ class Views:
         self.conditions = None, []  # what it was found for, and the result: after some days of readings it takes seconds
         self.watch = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
         self.pages = {"names": self._names, "overview": self._overview, "incidents": self._incidents, "incident": self._incident,
-                      "resource": self._resource, "services": self._services, "equipment": self._equipment,
+                      "resource": self._resource, "maintenance": self._maintenance,
                       "reviews": self._reviews, "simulation": self._simulation, "settings": self._settings}
 
     def close(self):
@@ -81,11 +82,19 @@ class Views:
 
     def state(self):
         """A number that changes with every change in the database, and the background run."""
-        return {"change": self._change(), "run": self.runs.state()}
+        return {"change": self._change(), "run": self.runs.state(), "ran": self._ran()}
 
     def _change(self):
         with self.lock:
             return self.watch.execute("PRAGMA data_version").fetchone()[0]
+
+    def _ran(self):
+        """Whether there is a run at all: the pages that show one are hidden before the first."""
+        with self.lock:
+            try:
+                return bool(self.watch.execute("SELECT EXISTS (SELECT 1 FROM simulation_run)").fetchone()[0])
+            except sqlite3.OperationalError:  # no tables yet
+                return False
 
     def _condition(self, areas, run):
         about = self._change(), run
@@ -111,12 +120,17 @@ class Views:
 
     def _names(self, areas, values, person):
         t, types = areas.t, areas.graph.types.resources
+        try:
+            plans, refused = read_plans(self.place[1], areas.signals.resources, t), []
+        except Refused as refusal:  # the pages work without plans
+            plans, refused = [], [t(key, **found) for key, found in refusal.problems]
         return {"offset": areas.graph.zone.utcoffset(None).total_seconds(),
                 "resources": {name: [t.content(item["name"]), item["type"], item["criticality"], item["location"]]
                               for name, item in areas.signals.resources.items()},
                 "types": {name: [t.content(item["name"]), item["domain"], item.get("airport_service", False)] for name, item in types.items()},
                 "metrics": {kind: {name: [t.content(item["name"]), item["unit"]] for name, item in found.items()}
-                            for kind, found in areas.signals.metrics.types.items()}}
+                            for kind, found in areas.signals.metrics.types.items()},
+                "plans": plans, "plans_refused": refused}
 
     # --- overview
 
@@ -177,8 +191,10 @@ class Views:
                 flights.append({**areas.signals.flights.shown(item, run["at"]), "pier": areas.signals.resources[item["gate"]]["location"],
                                 "effect": effect.get(item["number"], {}).get("effect")})
         affected = [item for item in effect.values() if item["effect"] == "affected"]
+        availability = {item["service"]: {key: item[key] for key in ("target", "allowance", "used", "remaining")}
+                        for item in areas.incidents.services(number) if item["measured"]}  # this month, of the business view
         return {"run": run, "incidents": self._short(areas, found), "waiting": self._waiting(areas, number), "states": states,
-                "services": services, "behind": behind, "limits": self._limits(areas, number), "flights": flights,
+                "services": services, "availability": availability, "behind": behind, "limits": self._limits(areas, number), "flights": flights,
                 "affected": {"flights": len(affected), "passengers": sum(item["passengers"] for item in affected), "all": len(effect)},
                 "alarms": [item["area"] for item in areas.actions.alarms(number) if item["blocked"] or item["state"] == "alarm"],
                 "mode": areas.actions.mode()["mode"]}
@@ -338,26 +354,9 @@ class Views:
                                              "high": alert.get("high"), "limit": about.limit, "change": None})
         return result
 
-    # --- services, equipment
+    # --- maintenance
 
-    def _services(self, areas, values, person):
-        run = self._run(areas, values)
-        if run is None:
-            return {"run": None}
-        found = self._open(areas, run["number"])
-        _, services, _ = self._states(areas, run["number"], found)
-        measured, shown = {item["service"]: item for item in areas.incidents.services(run["number"])}, []
-        for name, item in sorted(areas.signals.resources.items(), key=lambda pair: (pair[1]["criticality"], pair[0])):
-            if not areas.graph.types.resources[item["type"]].get("airport_service"):
-                continue
-            about = measured.get(name)
-            shown.append({"service": name, "state": services.get(name) or ("normal" if about and about["measured"] else "unknown"),
-                          "level": item["criticality"], "incidents": [other["number"] for other in found
-                                                                      if name in {one["service"] for one in other["services"]}],
-                          "measured": about and {key: about[key] for key in ("target", "allowance", "used", "remaining", "missed")}})
-        return {"run": run, "services": shown}
-
-    def _equipment(self, areas, values, person):
+    def _maintenance(self, areas, values, person):
         run, t = self._run(areas, values), areas.t
         if run is None:
             return {"run": None}

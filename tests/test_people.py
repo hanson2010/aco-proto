@@ -123,11 +123,11 @@ class Rights(Recovery):
 
     def test_viewer_changes_own_settings(self):
         people = self.graph_area.people
-        people.set_own("Chen", language="zh-CN", view="airport")
+        people.set_own("Chen", language="zh-CN", view="business")
         self.incidents.choose("Chen", services=[DISPLAYS])
         person = people.person("Chen")
         self.assertEqual((person["role"], person["language"], person["view"], person["choice"]["services"]),
-                         ("viewer", "zh-CN", "airport", [DISPLAYS]))
+                         ("viewer", "zh-CN", "business", [DISPLAYS]))
         people.reset("Chen")
         self.assertEqual(people.person("Chen")["choice"]["services"], [])
 
@@ -138,7 +138,7 @@ class Rights(Recovery):
     def test_same_rights_in_both_views(self):
         self.start()
         outputs = []
-        for view in ("airport", "technical"):
+        for view in ("business", "technical"):
             outputs.append(self.run_aco("incident", "1", "--view", view, "--by", "Chen")[1])
             self.graph_area.people.set_own("Chen", view=view)
             self.assertEqual(self.run_aco("incident", "1", "--by", "Chen")[1], outputs[-1])

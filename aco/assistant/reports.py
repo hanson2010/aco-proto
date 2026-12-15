@@ -1,7 +1,7 @@
 """The figures of a report, all from stored results."""
 import statistics
 
-PARTS = {"airport": ("effect", "cause", "response", "next"),  # flights and passengers first
+PARTS = {"business": ("effect", "cause", "response", "next"),  # flights and passengers first
          "technical": ("cause", "response", "effect", "next")}
 
 

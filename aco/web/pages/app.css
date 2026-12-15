@@ -44,7 +44,7 @@ main{max-width:1720px;margin:0 auto;padding:20px 24px 48px}
 p>.cell{vertical-align:-3px}.dim{opacity:.16}
 .svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:6px}
 .svc{display:flex;gap:9px;align-items:center;text-align:left;border:1px solid var(--line);background:none;border-radius:6px;padding:6px 9px;min-height:44px;line-height:1.25;width:100%}.svc:hover{border-color:var(--accent)}
-.svc i.cell{pointer-events:none}.svc.abnormal{background:var(--badwash);border-color:var(--bad)}.svc.reached{background:var(--warnwash);border-color:var(--warn)}.svc small{display:block;color:var(--ink2);font-size:12px}
+.svc i.cell{pointer-events:none}.svc.abnormal{background:var(--badwash);border-color:var(--bad)}.svc.reached{background:var(--warnwash);border-color:var(--warn)}.svc small{display:block;color:var(--ink2);font-size:12px}.svc .track{display:block;height:4px;margin-top:4px}.svc>span{flex:1;min-width:0}
 svg.draw{display:block;width:100%;height:auto;overflow:visible}svg.draw text{fill:var(--ink2);font:12px var(--text)}svg.draw .strong{fill:var(--ink);font-weight:600}svg.draw .sign{font-family:var(--sign)}
 .loop{display:grid;grid-template-columns:repeat(8,1fr);margin:18px 0 16px;gap:4px;list-style:none;padding:0}
 .loop li{border-top:4px solid var(--accent);padding:8px 8px 0 0}.loop li.now{border-color:var(--warn)}.loop li.failed{border-color:var(--bad)}.loop li.none{border-top:4px dotted var(--ok);color:var(--ink2)}.loop b{display:block}
@@ -52,6 +52,14 @@ svg.draw{display:block;width:100%;height:auto;overflow:visible}svg.draw text{fil
 .node{cursor:pointer}.node rect{fill:var(--card);stroke:var(--ok);stroke-width:1}.node.abnormal rect{fill:var(--badwash);stroke:var(--bad);stroke-width:1.5}.node.cause rect{stroke-width:3}
 .node.reached rect{fill:var(--warnwash);stroke:var(--warn);stroke-dasharray:4 3}.node foreignObject div{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 9px;font-size:12px;line-height:1.22;color:var(--ink)}
 .node small{color:var(--ink2);font-size:11px}.node:hover rect{stroke:var(--accent)}
+svg.plan{display:block;width:100%;height:auto}.plan .ground rect{fill:var(--soft);stroke:var(--line)}.plan .ground polyline{fill:none;stroke:var(--line);stroke-width:3}
+.spot{cursor:pointer}.spot text{fill:var(--ink);font:15px var(--text);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.spot rect,.spot circle{fill:var(--card);stroke:var(--ok);stroke-width:1.5}.spot.normal circle{fill:var(--ok)}.spot polyline{fill:none;stroke:var(--ok);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.spot.unknown rect,.spot.unknown circle,.spot.unknown polyline{stroke-dasharray:4 3}
+.spot.reached rect{fill:var(--warnwash);stroke:var(--warn);stroke-width:2}.spot.reached circle{fill:var(--warn);stroke:var(--warn)}.spot.reached polyline{stroke:var(--warn)}
+.spot.abnormal rect{fill:var(--badwash);stroke:var(--bad);stroke-width:2.5}.spot.abnormal circle{fill:var(--bad);stroke:var(--bad)}.spot.abnormal polyline{stroke:var(--bad)}
+.spot:hover rect,.spot:hover circle,.spot:focus-visible rect,.spot:focus-visible circle{stroke:var(--accent);stroke-width:3}.spot:hover polyline,.spot:focus-visible polyline{stroke:var(--accent)}.spot:focus-visible{outline:none}
+.crumbs{margin-bottom:10px;color:var(--ink2);font-size:13px}
 .edge{fill:none;stroke:var(--ok);stroke-width:1.5}.edge.hot{stroke:var(--bad);stroke-width:2.5}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0}dt{color:var(--ink2)}dd{margin:0}
 .row{display:flex;gap:8px;flex-wrap:wrap}textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:6px;background:var(--soft);padding:9px;resize:vertical}
@@ -90,6 +98,6 @@ table{border-collapse:collapse;width:100%;min-width:560px}td:first-child{white-s
 #said{position:fixed;left:24px;bottom:24px;max-width:min(560px,calc(100vw - 48px));display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 28px #0003;z-index:8}
 #said.refused{border-left-color:var(--bad)}#said p{overflow-wrap:anywhere}
 @media(max-width:1340px){nav{order:9;flex-basis:100%;overflow-x:auto;scrollbar-width:none}nav a{padding:8px 10px}#top{padding-top:10px;gap:8px 20px}.tools{margin-left:auto}}
-@media(max-width:1050px){.grid,.grid.wide,.inpage,.halves{grid-template-columns:minmax(0,1fr)}.loop{grid-template-columns:repeat(4,1fr);row-gap:14px}.inpage>.col:last-child{order:-1}.scroll{overflow-x:auto}.scroll svg.draw{min-width:860px}}
+@media(max-width:1050px){.grid,.grid.wide,.inpage,.halves{grid-template-columns:minmax(0,1fr)}.loop{grid-template-columns:repeat(4,1fr);row-gap:14px}.inpage>.col:last-child{order:-1}.scroll{overflow-x:auto}.scroll svg.draw{min-width:860px}.scroll svg.plan{min-width:640px}}
 @media(max-width:600px){main,#top{padding-left:14px;padding-right:14px}#top{gap:8px 12px}.who select{max-width:92px}.halves{grid-template-columns:minmax(0,1fr)}.lane{grid-template-columns:minmax(0,1fr);gap:8px}.decide{flex-wrap:wrap}.time li{grid-template-columns:62px 1fr}.time li>:last-child{grid-column:1/-1}}
 @media(max-width:600px){.halves{gap:12px}#strip>div{padding:7px 14px}}

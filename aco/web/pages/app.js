@@ -5,13 +5,16 @@ import {PAGES, SPEEDS, panel} from './pages.js'
 import {blank, notice} from './parts.js'
 
 const $ = selector => document.querySelector(selector)
-const NAV = [['overview', 'layout-dashboard'], ['incidents', 'alert-triangle'], ['services', 'building-airport'], ['equipment', 'engine'],
-  ['reviews', 'clipboard-check'], ['simulation', 'player-play'], ['settings', 'settings']]
+const NAV = [['overview', 'layout-dashboard'], ['simulation', 'player-play'], ['maintenance', 'tool'],
+  ['incidents', 'alert-triangle'], ['reviews', 'clipboard-check'], ['settings', 'settings']]
+const LATER = new Set(['overview', 'incidents', 'incident', 'maintenance']) // pages that show a run: hidden before the first
 const EVERY = 2000 // milliseconds between two questions to the server
 
+const early = () => S.ran === false
+const home = () => early() ? 'simulation' : 'overview'
 const routeOf = () => {
-  const [, page, id] = location.hash.split('/')
-  return {page: PAGES[page] ? page : 'overview', id}
+  const [, page, id] = location.hash.split('/'), found = PAGES[page] ? page : 'overview'
+  return early() && LATER.has(found) ? {page: 'simulation'} : {page: found, id}
 }
 const known = () => S.people.some(item => item.name == S.person)
 
@@ -23,13 +26,17 @@ async function load() {
   try { await fetched() } finally { loading-- }
 }
 async function fetched() {
-  const mine = ++turn, route = routeOf()
-  let data
+  const mine = ++turn
+  let data, route
   try {
+    if (S.ran == null && known()) await sense()
+    route = routeOf()
+    if (location.hash.split('/')[1] != route.page) history.replaceState(null, '', `#/${[route.page, route.id].filter(Boolean).join('/')}`)
     data = await api(route.page, {run: S.run, number: route.page == 'incident' ? route.id : null})
   } catch (problem) {
     if (S.lost) return strip()
     data = {failed: problem.refused}
+    route ??= routeOf()
   }
   if (mine != turn) return
   if (S.route && (S.route.page != route.page || S.route.id != route.id)) S.lines = {}
@@ -67,13 +74,18 @@ async function embedded() {
   draw()
 }
 
+/** Asks for the state of the database and the runs. Returns whether it moved. */
+async function sense() {
+  const {change, run, ran} = await api('state'), moved = change != S.change || ran != S.ran || JSON.stringify(run) != JSON.stringify(S.live)
+  Object.assign(S, {change, ran, live: run})
+  return moved
+}
+
 async function ask() {
   if (document.hidden || !known() || loading) return // a slow answer is never overtaken by the next question
   const before = S.lost
   try {
-    const {change, run} = await api('state'), moved = change != S.change || JSON.stringify(run) != JSON.stringify(S.live)
-    Object.assign(S, {change, live: run})
-    if (moved || before) await load()
+    if (await sense() || before) await load()
   } catch { strip() }
 }
 
@@ -105,7 +117,7 @@ function draw() {
   beside.classList.toggle('wide', Boolean(S.sheet && !S.sheet.members))
   put('#drawer', open ? panel() : '')
   restore()
-  const again = mark && !active.isConnected && [...document.querySelectorAll('a,button,input,select,textarea,summary,g.node')].find(element => sign(element) == mark)
+  const again = mark && !active.isConnected && [...document.querySelectorAll('a,button,input,select,textarea,summary,g.node,g.spot')].find(element => sign(element) == mark)
   if (again) {
     again.focus({preventScroll: true})
     try { if (caret[0] != null) again.setSelectionRange(...caret) } catch { /* fields such as dates have no caret */ }
@@ -128,7 +140,7 @@ function restore() {
 
 function header() {
   const page = routeOf().page, here = page == 'incident' ? 'incidents' : page, run = S.data?.run
-  put('#top', `<a class="mark" href="#/overview">ACO</a><nav>${known() ? NAV.map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
+  put('#top', `<a class="mark" href="#/${home()}">ACO</a><nav>${known() ? NAV.filter(([name]) => !early() || !LATER.has(name)).map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
     <div class="tools">${known() ? `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
     <span class="seg"><button data-lang="en" aria-pressed="${S.lang == 'en'}">EN</button><button data-lang="zh-CN" aria-pressed="${S.lang == 'zh-CN'}">中文</button></span>
     <button class="btn lite solo" data-theme-to aria-label="${T('theme')}">${ic(S.theme == 'light' ? 'moon' : 'sun')}</button></div>
@@ -266,6 +278,7 @@ const ACTIONS = {
   close: () => { Object.assign(S, {open: null, sheet: null, detail: null}); draw() },
   filter: value => { S.filter = S.filter == value ? null : value; draw() },
   view: value => { S.view = value; draw() },
+  plan: value => { S.plan = value; draw() },
   lang: async value => {
     if (value == S.lang) return
     keep('lang', value)
@@ -283,7 +296,7 @@ const ACTIONS = {
 }
 
 document.addEventListener('click', event => {
-  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-continue],[data-stop],[data-quiet],[data-reload]'); element;) {
+  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-continue],[data-stop],[data-quiet],[data-reload]'); element;) {
     const name = Object.keys(ACTIONS).find(name => name in element.dataset)
     return void ACTIONS[name](element.dataset[name], element.dataset)
   }
@@ -318,6 +331,7 @@ document.addEventListener('change', async event => {
   if ('speed' in dataset) await background({do: 'speed', speed: Number(value)})
   if ('role' in dataset) await command(['person', `--role=${value}`, '--', dataset.role])
   if ('figure' in dataset) { S.typed.figure = {name: value}; draw() }
+  if ('planPick' in dataset) { S.plan = value; draw() }
   if ('own' in dataset) {
     S.view = null
     await carryOut(() => api('own', {view: value}, true))
@@ -330,7 +344,7 @@ document.addEventListener('toggle', event => {
 }, true)
 document.addEventListener('keydown', event => {
   if (event.key == 'Escape' && (S.open || S.sheet)) ACTIONS.close()
-  if ((event.key == 'Enter' || event.key == ' ') && event.target.matches?.('g.node')) {
+  if ((event.key == 'Enter' || event.key == ' ') && event.target.matches?.('g.node,g.spot')) {
     event.preventDefault()
     event.target.dispatchEvent(new MouseEvent('click', {bubbles: true}))
   }
@@ -349,7 +363,7 @@ try {
   await texts()
   if (!known()) draw()
   else {
-    Object.assign(S, await api('state').then(({change, run}) => ({change, live: run})))
+    await sense()
     await load()
   }
 } catch (problem) { say('refused', problem.refused || [String(problem)]) }

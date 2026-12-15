@@ -52,19 +52,19 @@ python -m aco incident 1
 python -m aco evidence it:database:fids-01 --since 2026-12-12T08:09 --until 2026-12-12T08:12
 ```
 
-An incident has a priority from P0 (most urgent) to P3, with its reasons. `--view airport` shows what it means
+An incident has a priority from P0 (most urgent) to P3, with its reasons. `--view business` shows what it means
 for the airport instead of the technical details. Read your messages, take charge of the incident, see the
 downtime that each service has left, and report a problem:
 
 ```
 python -m aco messages
 python -m aco take 1 --by Zhao
-python -m aco incident 1 --view airport
+python -m aco incident 1 --view business
 python -m aco services
 python -m aco report apt:service:passenger-wifi --text "No connection at gate 12" --by Zhao
 ```
 
-The airport view also lists the flights that the incident affects or could affect, with their estimated passengers. See
+The business view also lists the flights that the incident affects or could affect, with their estimated passengers. See
 the flight plan of the run, and find a time at which no flight needs a resource:
 
 ```
@@ -76,10 +76,10 @@ python -m aco quiet mec:baggage-belt:01 --minutes 90
 Flight data that is older than 15 minutes is marked, and the flight load then counts as unknown.
 
 Admins and users receive messages about P0, P1 and P2. If nobody takes charge within 5, 15 or 60 simulated
-minutes, all admins are told. To receive fewer messages, and to see the airport view at first:
+minutes, all admins are told. To receive fewer messages, and to see the business view at first:
 
 ```
-python -m aco choices --priority P0,P1 --service apt:service:flight-displays-east --view airport
+python -m aco choices --priority P0,P1 --service apt:service:flight-displays-east --view business
 python -m aco choices --reset
 ```
 

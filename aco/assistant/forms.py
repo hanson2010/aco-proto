@@ -63,5 +63,5 @@ languages. "reasons": the statements that prove the pattern. Without a common pa
 flights, passengers and services. "cause": what happened and why. "response": what was done. "next": the follow-up work. One to four
 statements for each part; leave a part empty if the records say nothing about it. Mention a figure only if a record gives it.""",
 }
-READERS = {"airport": "the airport's operations staff, without technical terms",
+READERS = {"business": "the airport's operations staff, without technical terms",
            "technical": "engineers, with resources, metrics and times"}

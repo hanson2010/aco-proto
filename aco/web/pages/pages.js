@@ -1,7 +1,7 @@
 // The pages. Each one gets its data and returns HTML; nothing here changes anything.
 import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
-import {limits, flights, diagram, chart} from './draw.js'
-import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, none, blank, lines, embed, priority, incidentLine, action, order, service} from './parts.js'
+import {limits, flights, diagram, plan, chart} from './draw.js'
+import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, none, blank, lines, embed, priority, incidentLine, action, order, service, notice} from './parts.js'
 
 const stateText = (id, data) => data.services?.[id] ? T(data.services[id]) : T(stateOf(id, data))
 const title = (text, more = '') => `<div class="state"><h1>${esc(text)}</h1>${more}</div>`
@@ -31,31 +31,66 @@ function board(data, states, view) {
     `<div class="group"><span>${esc(S.names.types[kind][0])} ×${found.length}</span><div class="cells">${found.sort((a, b) => rank(a) - rank(b)).map(id =>
       `<button class="cell ${states[id]} ${dim(id)}" data-r="${esc(id)}" data-tip="${esc(`${nm(id)}: `)}${stateText(id, data)}" aria-label="${esc(`${nm(id)}: `)}${stateText(id, data)}"></button>`).join('')}</div></div>`).join('')
   const services = `<div class="svcs">${ids.filter(id => type(id)[2]).sort((a, b) => rank(a) - rank(b) || (resource(a)[2] || '').localeCompare(resource(b)[2] || '')).map(id =>
-    service(id, `${states[id]} ${dim(id)}`, `${esc(resource(id)[2])}${comma()}${stateText(id, data)}`)).join('')}</div>`
+    service(id, `${states[id]} ${dim(id)}`, `${esc(resource(id)[2])}${comma()}${stateText(id, data)}${available(data.availability[id])}`, allowed(data.availability[id]))).join('')}</div>`
   const legend = `<div class="legend">${ORDER.map(state => `<button data-filter="${state}" aria-pressed="${S.filter == state}">${cell(state)}${T(state)} <b class="num">${
     ids.filter(id => states[id] == state).length}</b></button>`).join('')}</div>`
   const row = (name, content) => `<div class="lane"><h3>${T(name)}</h3>${content}</div>`
   const groups = name => row(`lane_${name}`, `<div class="groups">${lane(name)}</div>`)
-  return [card(t('lane_services'), services, {kind: 'services'}),
-    card(t('all_resources'), (view == 'airport' ? '' : row('lane_services', services)) + groups('IT') + groups('MEC') + groups('places'), {aside: legend, kind: 'board'})]
+  return [card(t('lane_services'), `<p class="sub small">${T('services_about')}</p>${services}`, {kind: 'services'}),
+    card(t('all_resources'), (view == 'business' ? '' : row('lane_services', services)) + groups('IT') + groups('MEC') + groups('places'), {aside: legend, kind: 'board'})]
+}
+
+/** Downtime of a service this month against what its target allows. */
+function available(found) {
+  if (!found) return ''
+  const share = found.allowance ? found.used / found.allowance : 0
+  return `${comma()}${T('minutes_left', {count: nf(found.remaining)})}<span class="track"><i class="${share >= 1 ? 'bad' : share >= 0.75 ? 'warn' : ''}" style="width:${Math.min(share, 1) * 100}%"></i></span>`
+}
+const allowed = found => found ? `${t('head_downtime')}${colon()}${t('minutes_of', {used: nf(found.used), all: nf(found.allowance)})}${comma()}${t('head_target')}${colon()}${found.target}%` : ''
+
+
+/** The worst state of each place and everything in it. */
+function within(states) {
+  const worst = {...states}, rank = state => ORDER.indexOf(state ?? 'unknown')
+  for (const [id, state] of Object.entries(states)) {
+    for (let place = resource(id)[3], depth = 0; place && depth < 12; place = resource(place)[3], depth++) {
+      if (rank(state) < rank(worst[place])) worst[place] = state
+    }
+  }
+  return worst
+}
+
+function plans(states) {
+  const all = S.names.plans, shown = all.find(item => item.id == S.plan) || all[0], above = {}
+  if (S.names.plans_refused.length) return card(t('plan'), notice(t('not_shown'), S.names.plans_refused))
+  if (!shown) return ''
+  for (const item of all) for (const shape of item.shapes) if (shape.plan && shape.plan != item.id) above[shape.plan] ??= item.id
+  const trail = []
+  for (let id = shown.id; id && !trail.includes(id); id = above[id]) trail.unshift(id)
+  const title = id => all.find(item => item.id == id).title, worst = within(states)
+  const crumbs = trail.map(id => id != shown.id ? `<button class="plain link" data-plan="${esc(id)}">${esc(title(id))}</button>`
+    : shown.location ? `<button class="plain link" data-r="${esc(shown.location)}">${esc(shown.title)}</button>` : `<b>${esc(shown.title)}</b>`).join(' › ')
+  const pick = `<select data-plan-pick aria-label="${T('plan')}">${all.map(item => `<option value="${esc(item.id)}" ${item == shown ? 'selected' : ''}>${esc(item.title)}</option>`).join('')}</select>`
+  const dim = id => S.filter && S.filter != worst[id] ? 'dim' : ''
+  return card(t('plan'), `<div class="crumbs">${crumbs}</div>${plan(shown, worst, dim)}`, {aside: pick, kind: 'plan'})
 }
 
 function overview(data) {
   if (!data.run) return simulated(data)
   data.reach = new Set(data.behind)
   const states = Object.fromEntries(Object.keys(S.names.resources).map(id => [id, stateOf(id, data)]))
-  const view = S.view || (S.people.find(item => item.name == S.person)?.view == 'airport' ? 'airport' : 'technical')
+  const view = S.view || (S.people.find(item => item.name == S.person)?.view == 'business' ? 'business' : 'technical')
   const [first] = data.waiting, [services, all] = board(data, states, view)
   const decide = first ? `<div class="decide"><div><div class="small sub">${T('waits', {count: data.waiting.length})}</div><b>${esc(first.name)}</b>${first.cause ? comma() + esc(nm(first.cause)) : ''}</div>
-    <a class="btn main" href="${first.incident ? `#/incident/${first.incident}` : '#/equipment'}">${T('open_decision')}</a></div>` : ''
-  const views = `<span class="seg">${['technical', 'airport'].map(name => `<button data-view="${name}" aria-pressed="${view == name}">${T(`view_${name}`)}</button>`).join('')}</span>`
+    <a class="btn main" href="${first.incident ? `#/incident/${first.incident}` : '#/maintenance'}">${T('open_decision')}</a></div>` : ''
+  const views = `<span class="seg">${['technical', 'business'].map(name => `<button data-view="${name}" aria-pressed="${view == name}">${T(`view_${name}`)}</button>`).join('')}</span>`
   const failing = Object.values(data.services).includes('failing')
   const air = !failing ? data.affected.all ? T('flights_risk', {count: nf(data.affected.all)}) : '' : data.affected.flights ? T('flights_affected', {flights: nf(data.affected.flights), passengers: nf(data.affected.passengers)}) : ''
-  const alarms = data.alarms.length ? `<div class="alarm">${ic('alert-triangle')}<b>${T('fire_alarm')}</b> ${data.alarms.map(nm).map(esc).join(comma())} <a href="#/equipment">${T('details')}</a></div>` : ''
+  const alarms = data.alarms.length ? `<div class="alarm">${ic('alert-triangle')}<b>${T('fire_alarm')}</b> ${data.alarms.map(nm).map(esc).join(comma())} <a href="#/maintenance">${T('details')}</a></div>` : ''
   const flying = card(t('flights'), flights(data), {aside: `<span class="sub">${air}</span>`, kind: 'flights'})
   return `${alarms}<div class="state"><div><h1>${esc(headline(data))}</h1><div class="under">${views}${data.mode == 'advice' ? `<span class="sub">${T('mode_advice_now')}</span>` : ''}</div></div>${decide}</div>
     <div class="grid"><div class="col">${card(t('open_incidents'), data.incidents.length ? data.incidents.map(incidentLine).join('') : none('incidents_none'))}${card(t('limits'), limits(data.limits))}</div>
-    <div class="col">${view == 'airport' ? services + flying + all : all + flying}</div></div>`
+    <div class="col">${view == 'business' ? services + plans(states) + flying + all : all + plans(states) + flying}</div></div>`
 }
 
 // --- incidents
@@ -93,7 +128,7 @@ function incident(data) {
   const extra = data.diagram.left_out ? `<p class="sub small">${T('path_left_out', {count: data.diagram.left_out})}</p>` : ''
   const apart = data.diagram.apart.length ? `<p class="sub small">${T('path_apart')}${colon()}${data.diagram.apart.map(nm).map(esc).join(comma())}</p>` : ''
   const llm = data.assistant && may('work') ? card(t('llm'), `<p class="sub small">${T('llm_suggests')}</p><div class="row">${doing(['explain', `${number}`], t('llm_explain'), 'file-text', {sheet: t('llm_explain')})}${
-    open ? doing(['suggest', `${number}`], t('llm_suggest'), 'bolt', {sheet: t('llm_suggest')}) : doing(['draft-report', `${number}`, '--view', S.view == 'technical' ? 'technical' : 'airport'], t('llm_report'), 'clipboard-check', {sheet: t('llm_report')})}</div>${uses(data.uses)}`)
+    open ? doing(['suggest', `${number}`], t('llm_suggest'), 'bolt', {sheet: t('llm_suggest')}) : doing(['draft-report', `${number}`, '--view', S.view == 'technical' ? 'technical' : 'business'], t('llm_report'), 'clipboard-check', {sheet: t('llm_report')})}</div>${uses(data.uses)}`)
     : data.uses.length ? card(t('llm'), uses(data.uses)) : ''
   const closing = work ? card(t('close_incident'), form(['close', `${number}`, '--note=@note'], [area('note', t('close_note'), {hint: t('close_hint')})], t('close_incident')) + `<p class="small sub">${T('note_stays')}</p>`) : ''
   const other = fold(`request ${number}`, t('request'), form(['request', `${number}`, '@runbook'], [pick('runbook', t('request_which'), data.runbooks.map(item => [item.name, item.title]))], t('request_do'), {icon: 'bolt'}))
@@ -114,20 +149,9 @@ function incident(data) {
 const uses = found => found.slice(0, 12).map(item => `<div class="line"><button class="plain grow" data-sheet="${esc(JSON.stringify(['answers', `${item.number}`]))}" data-title="${esc(item.task)}">${esc(item.task)} ${item.number}</button>
   <span class="sub small">${moment(item.at)}${comma()}${esc(item.state)}</span>${item.answered && !item.judged && may('work') ? judging(item.number) : ''}</div>`).join('')
 
-// --- services and equipment
+// --- maintenance
 
-function services(data) {
-  if (!data.run) return simulated(data)
-  const rows = data.services.map(item => {
-    const state = item.state == 'failing' ? 'abnormal' : item.state == 'at_risk' ? 'reached' : item.state, found = item.measured
-    const share = found && found.allowance ? found.used / found.allowance : 0
-    const used = found ? `<div class="used"><span class="num">${T('minutes_of', {used: nf(found.used), all: nf(found.allowance)})}</span><div class="track"><i class="${share >= 1 ? 'bad' : share >= 0.75 ? 'warn' : ''}" style="width:${Math.min(share, 1) * 100}%"></i></div></div>` : `<span class="sub">${T('not_measured')}</span>`
-    return [`<button class="plain" data-r="${esc(item.service)}">${cell(state)} ${esc(nm(item.service))}</button>`, esc(item.level), T(item.state), found ? `${esc(found.target)}%` : '–', used, found ? T('minutes', {count: nf(found.remaining)}) : '–', incidentLinks(item.incidents) || '–']
-  })
-  return title(t('services')) + card('', `<p class="sub">${T('services_about')}</p>` + table(['service', 'level', 'state', 'target', 'downtime', 'left', 'incidents'].map(key => t(`head_${key}`)), rows))
-}
-
-function equipment(data) {
+function maintenance(data) {
   if (!data.run) return simulated(data)
   const run = ['--run', `${data.run.number}`], latest = S.run == null, work = may('work')
   const condition = data.condition.map(item => {
@@ -145,11 +169,11 @@ function equipment(data) {
     item.ended_by ? `${comma()}${T('ended_by', {person: item.ended_by})}` : ''}</span></span>${!item.ended_by && work ? doing(['maintenance', '--end', `${item.number}`], t('end'), 'x') : ''}</div>`).join('')
   const plan = work ? fold('maintenance', t('maintenance_add'), form(['maintenance', '@resource', '--from=@from', '--until=@until', '--note=@note'],
     [`<label><span>${T('head_resource')}</span><input name="resource" list="resources" required></label>`, field('from', t('from'), {kind: 'datetime-local', required: true, value: now}), field('until', t('to'), {kind: 'datetime-local', required: true, value: later}), field('note', t('note'))], t('maintenance_add'))) : ''
-  return title(t('equipment')) + data.settings.filter(item => item.waits).map(item => action(item)).join('') + `<div class="halves"><div class="col">
+  return title(t('maintenance')) + data.settings.filter(item => item.waits).map(item => action(item)).join('') + `<div class="halves"><div class="col">
     ${card(t('limits'), limits(data.limits, true))}${data.cooling ? card(t('cooling'), embed(['cooling', ...run]), {aside: reading(['cooling', '--results', ...run], t('cooling_results'))}) : ''}
     ${data.settings.filter(item => !item.waits).map(item => action(item)).join('')}</div>
     <div class="col">${card(t('condition'), condition || none('condition_none'), {aside: `<div class="row">${reading(['failures'], t('failures'))}${reading(['learned'], t('learned'))}</div>`})}
-    ${card(t('alarms'), alarms || none('alarms_none'))}${card(t('inspections'), rounds || none('inspections_none'))}${card(t('maintenance'), (planned || none('maintenance_none')) + plan)}</div></div>${resourceList()}`
+    ${card(t('alarms'), alarms || none('alarms_none'))}${card(t('inspections'), rounds || none('inspections_none'))}${card(t('maintenance_windows'), (planned || none('maintenance_none')) + plan)}</div></div>${resourceList()}`
 }
 const resourceList = () => `<datalist id="resources">${Object.entries(S.names.resources).map(([id, item]) => `<option value="${esc(id)}">${esc(item[0])}</option>`).join('')}</datalist>`
 
@@ -183,7 +207,7 @@ function llm(data) {
     item.state == 'proposed' && may(item.report ? 'work' : 'decide') ? doing(['accept-draft', `${item.number}`], t('accept'), 'check') : ''}</div>${item.state == 'proposed' && may('decide') ? fold(`draft ${item.number}`, t('decline'), form(['decline-draft', `${item.number}`, '--reason=@reason'], [area('reason', t('reason'), {required: true})], t('decline'), {icon: 'x'})) : ''}`).join('')
   const ask = data.assistant ? form(['ask', '--', '@question'], [area('question', t('llm_question'), {required: true})], t('llm_ask'), {icon: 'file-text', sheet: t('llm')}) : ''
   const since = data.assistant && may('work') ? `<div class="pair">${fold('lessons', t('llm_lessons'), form(['lessons', '--since=@since'], [field('since', t('closed_since'), {kind: 'date', required: true})], t('llm_lessons'), {sheet: t('llm_lessons')}))}${
-    fold('report', t('llm_report'), form(['draft-report', '--since=@since', '--view=@view'], [field('since', t('closed_since'), {kind: 'date', required: true}), pick('view', t('view'), ['airport', 'technical'].map(name => [name, t(`view_${name}`)]), 'airport')], t('llm_report'), {sheet: t('llm_report')}))}</div>` : ''
+    fold('report', t('llm_report'), form(['draft-report', '--since=@since', '--view=@view'], [field('since', t('closed_since'), {kind: 'date', required: true}), pick('view', t('view'), ['business', 'technical'].map(name => [name, t(`view_${name}`)]), 'business')], t('llm_report'), {sheet: t('llm_report')}))}</div>` : ''
   return data.assistant || drafts || data.uses.length ? card(t('llm'), `<p class="sub small">${T('llm_suggests')}</p>${ask}${since}${drafts ? `<h3>${T('drafts')}</h3>${drafts}` : ''}${data.uses.length ? `<h3>${T('answers')}</h3>${uses(data.uses)}` : ''}`) : ''
 }
 
@@ -206,7 +230,7 @@ function simulation(data) {
 
 function settings(data) {
   const {own} = data, choice = own.choice
-  const views = [['technical', t('view_technical')], ['airport', t('view_airport')]]
+  const views = [['technical', t('view_technical')], ['business', t('view_business')]]
   const look = `<div class="form"><label><span>${T('view')}</span><select data-own>${views.map(([key, text]) => `<option value="${key}" ${own.view == key ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label></div>`
   const every = Object.keys(S.names.resources).filter(id => type(id)[2])
   const choose = form(['choices', '--priority=@priority', '--service=@service', '--system=@system'], [`<fieldset><legend>${T('choice_priorities')}</legend><div class="ticks">${data.priorities.map(name => tick('priority', name, name, choice.priorities.includes(name))).join('')}</div></fieldset>`,
@@ -220,7 +244,7 @@ function settings(data) {
     <div class="col">${card(t('messages'), messages ? `<div class="tall">${messages}</div>` : none('messages_none'))}${card(t('people'), `<p class="sub">${T('no_passwords')}</p>${table([t('name'), t('role'), ''], people)}${add}`, {aside: reading(['refusals'], t('refusals'))})}</div></div>`
 }
 
-export const PAGES = {overview, incidents, incident, services, equipment, reviews, simulation, settings}
+export const PAGES = {overview, incidents, incident, maintenance, reviews, simulation, settings}
 
 // --- the side panel
 

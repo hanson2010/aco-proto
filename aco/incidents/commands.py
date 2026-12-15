@@ -6,7 +6,7 @@ from ..pkg.words import Words, alike, few, shown, version_lines
 from ..signals.service import Signals
 from .service import Incidents
 
-NEXT = 3  # flights that the airport view names
+NEXT = 3  # flights that the business view names
 
 
 def add_commands(commands, common, t):
@@ -20,7 +20,7 @@ def add_commands(commands, common, t):
              command("close", close), command("take", take)]
     for item in added:
         item.add_argument("number", metavar="NUMBER", type=int, help=t("help.incident_number"))
-    added[0].add_argument("--view", choices=("airport", "technical"), help=t("help.incident_view"))
+    added[0].add_argument("--view", choices=("business", "technical"), help=t("help.incident_view"))
     added[2].add_argument("--note", metavar="TEXT", help=t("help.close_note"))
     added[1].add_argument("resource", metavar="RESOURCE", help=t("help.id"))
     for name, run in (("services", services), ("noise", noise), ("supplies", supplies)):
@@ -48,7 +48,7 @@ def add_commands(commands, common, t):
     added.add_argument("--priority", metavar="P0,P1", help=t("help.choices_priority"))
     added.add_argument("--service", metavar="ID,ID", help=t("help.choices_service"))
     added.add_argument("--system", metavar="NAME,NAME", help=t("help.choices_system"))
-    added.add_argument("--view", choices=("airport", "technical"), help=t("help.choices_view"))
+    added.add_argument("--view", choices=("business", "technical"), help=t("help.choices_view"))
     added.add_argument("--reset", action="store_true", help=t("help.choices_reset"))
 
 
@@ -215,9 +215,9 @@ def incident(area, options, screen):
     elif found["state"] == "open":
         screen.text("incident.not_taken", 1)
     view = options.view or area.people.person(options.by)["view"]
-    if view == "airport":
+    if view == "business":
         _why(words, screen, found)
-        _airport_view(words, screen, found)
+        _business_view(words, screen, found)
         return
     screen.text("incident.window", 1, since=words.time(found["since"]), until=words.time(found["until"]))
     screen.line(cause_text(words, found), 1)
@@ -416,7 +416,7 @@ def _why(words, screen, found):
                         service=words.name(item["service"]) if "service" in item else "")
 
 
-def _airport_view(words, screen, found):
+def _business_view(words, screen, found):
     """What the incident means for the airport. The causes are in the technical view."""
     t = words.t
     screen.text("incident.services" if found["services"] else "incident.no_services")

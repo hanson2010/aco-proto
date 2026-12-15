@@ -29,7 +29,7 @@ the service needs one, into the environment variable `ACO_LLM_KEY`:
 | `explain N` | A cause for incident N, with evidence for and against. If it differs from that of the rules, a person has to confirm the cause |
 | `suggest N` | A runbook for incident N, or the draft of a new one. An admin always has to approve the action |
 | `lessons --since DATE` | Drafts of preventive records from several closed incidents |
-| `draft-report N`, `draft-report --since DATE` | Draft of a report; `--view airport` or `--view technical` |
+| `draft-report N`, `draft-report --since DATE` | Draft of a report; `--view business` or `--view technical` |
 | `drafts N`, `accept-draft N`, `decline-draft N --reason TEXT` | Show, accept or decline a draft; `drafts N --export FILE` saves it |
 | `answers N`, `judge N --right` or `--wrong` | Show an earlier answer, and record whether it was right |
 | `measure --start` | Compare the LLM with the rules in all scenarios; without `--start` only the number of requests is shown |

@@ -6,7 +6,7 @@ from ..pkg.errors import Refused, problem
 from .store import Store
 
 ROLES = ("viewer", "user", "admin")  # each may do all that the one before it may
-VIEWS = ("airport", "technical")
+VIEWS = ("business", "technical")
 PRIORITIES = ("P0", "P1", "P2", "P3")
 # What people do, and the least role for it.
 RIGHTS = {"see": "viewer", "data": "user", "run": "user", "work": "user", "decide": "admin", "manage": "admin"}

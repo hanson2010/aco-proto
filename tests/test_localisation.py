@@ -217,7 +217,7 @@ class Artificial:
     def check(self, outputs, *more):
         allowed = {*GRAPH_COMMANDS, *RUN_COMMANDS, "cause", "work", "orders", "order", "follow",
                    "ups", "up", "lang", "aco", "me", "xx", "en", "Test", "admin", "user",
-                   "viewer", "airport", "technical", "alarm", "over", "draft", "documents", *more}
+                   "viewer", "airport", "business", "technical", "alarm", "over", "draft", "documents", *more}
         for output in outputs:
             self.assertIn("§", output)
             self.assertEqual(direct_texts(output, allowed), [], output)
@@ -386,7 +386,7 @@ class TextsOfRuns(Artificial, Airport):
             self.output("messages"), self.output("messages"), self.output("messages", "--all"),
             self.output("services"), self.output("services", "--run", "1"), self.output("noise"),
             self.output("choices"), self.output("choices", "--priority", "P0,P1", "--service", east, "--system", "IT",
-                                                "--view", "airport"),
+                                                "--view", "business"),
             self.output("choices", "--priority", "P9", expected=1), self.output("choices", "--system", "X", expected=1),
             self.output("incident", "1"), self.output("incident", "2"), self.output("choices", "--reset"),
             self.output("choices", "--view", "technical"), self.output("maintenance"),
@@ -398,7 +398,7 @@ class TextsOfRuns(Artificial, Airport):
             self.output("mode", "act", *by)]
         self.output("run", "configuration-fault")  # with maintenance on the database
         number = str(json.loads(self.output("incidents", "--json"))[0]["number"])
-        outputs += [self.output("incident", number, "--view", view) for view in ("airport", "technical")]
+        outputs += [self.output("incident", number, "--view", view) for view in ("business", "technical")]
         outputs += [self.output("maintenance", "--end", "2", *by),
                     self.output("report", east, "--text", "文字", *by),
                     self.output("report", "apt:service:passenger-wifi", "--text", "文字", *by), self.output("work-orders")]
@@ -452,7 +452,7 @@ class TextsOfRuns(Artificial, Airport):
                     self.output("run", "flight-peak-change"), self.output("supplies"), self.output("incidents")]
         incident = json.loads(self.output("incidents", "--json"))[0]["number"]
         outputs += [self.output("incident", str(number), "--view", view) for number in (incident, incident + 1)
-                    for view in ("airport", "technical")]
+                    for view in ("business", "technical")]
         outputs.append(self.output("messages", *by))
         return outputs
 

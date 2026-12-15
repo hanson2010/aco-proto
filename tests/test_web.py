@@ -12,20 +12,21 @@ from aco.__main__ import execute
 from aco.pkg import i18n
 from aco.pkg.errors import Refused
 from aco.web import server
+from aco.web.plans import read_plans
 from aco.web.service import CHANGES, EXPORTS, READS, Web
 
-from .support import Airport, Case, slow
+from .support import CATALOGUE, Airport, Case, slow
 from .test_assistant import CORE, DATABASE, GATEWAY, WithModel
 
-PAGES = ("names", "overview", "incidents", "services", "equipment", "reviews", "simulation", "settings")
+PAGES = ("names", "overview", "incidents", "maintenance", "reviews", "simulation", "settings")
 KEYS = re.compile(r"\b[tT]\('(\w+)'|none\('(\w+)'\)")  # texts that the scripts ask for by name
 FAMILIES = {  # texts whose names are put together from a value
     "flight": ("affected", "at_risk"), "group": ("change", "alert", "log", "incident", "action", "order", "review"),
     "step": ("detected", "cause", "proposal", "approval", "action", "check", "review", "lesson"), "risk": ("low", "medium", "high"),
-    "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "airport"),
+    "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "business"),
     "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "lane": ("services", "IT", "MEC", "places"),
     "was": ("failing", "at_risk", "unknown"), "inspection": ("done", "due", "later"),
-    "head": ("service", "level", "state", "target", "downtime", "left", "incidents", "run", "scenario", "span", "result", "empty")}
+    "head": ("service", "level", "state", "target", "downtime", "incidents", "run", "scenario", "span", "result", "empty")}
 SINGLE = ("abnormal", "reached", "normal", "unknown", "failing", "at_risk", "departure", "arrival", "lost", "restarted",
           "speed_most", "speed_real", "speed_30", "speed_120", *PAGES[1:])
 
@@ -148,9 +149,18 @@ class Requests(Client, Airport):
         self.assertEqual(self.get("settings", person="王芳")["own"]["name"], "王芳")
 
     def test_own_language_and_view(self):
-        self.send("/api/own", {"language": "zh-CN", "view": "airport"})
+        self.send("/api/own", {"language": "zh-CN", "view": "business"})
         own = self.get("settings")["own"]
-        self.assertEqual((own["language"], own["view"]), ("zh-CN", "airport"))
+        self.assertEqual((own["language"], own["view"]), ("zh-CN", "business"))
+
+    def test_wrong_plans_leave_the_names(self):
+        found = self.get("names")
+        self.assertEqual((found["plans"][0]["id"], found["plans_refused"]), ("airport", []))
+        (self.catalogue / "plans.json").write_text('{"plans": [{"id": "x"}]}', encoding="utf-8")
+        found = self.get("names")
+        self.assertEqual(found["plans"], [])
+        self.assertIn("plans.json", found["plans_refused"][0])
+        self.assertIn("offset", found)
 
     def test_change_is_noticed(self):
         before = self.get("state")["change"]
@@ -177,6 +187,43 @@ class Texts(Case):
         self.assertLessEqual(set(EXPORTS), set(READS))
 
 
+class Plans(Case):
+    VIRTUAL = {"service", "vm", "application", "database", "message-service", "gateway", "overview"}
+
+    def setUp(self):
+        super().setUp()
+        self.resources = {item["id"]: item for path in (CATALOGUE / "airport").glob("*.json")
+                          for item in json.loads(path.read_text(encoding="utf-8")).get("resources", [])}
+
+    def test_every_place_and_device_is_drawn_and_every_plan_reached(self):
+        plans = read_plans(CATALOGUE, self.resources, i18n.Translator("zh-CN"))
+        drawn = {shape["r"] for item in plans for shape in item["shapes"] if "r" in shape}
+        self.assertEqual({name for name in self.resources if name.split(":")[1] not in self.VIRTUAL} - drawn, set())
+        self.assertEqual(plans[0]["title"], "机场")
+        reached, todo = set(), [plans[0]["id"]]
+        while todo:
+            reached.add(here := todo.pop())
+            todo += [shape["plan"] for item in plans if item["id"] == here for shape in item["shapes"]
+                     if shape.get("plan") not in (None, *reached)]
+        self.assertEqual(reached, {item["id"] for item in plans})
+
+    def test_without_file_or_resources(self):
+        self.assertEqual(read_plans(self.catalogue, self.resources, i18n.Translator("en")), [])
+        kept = {name: item for name, item in self.resources.items() if not name.startswith(("apt:area:east-pier", "it:"))}
+        plans = {item["id"]: item for item in read_plans(CATALOGUE, kept, i18n.Translator("en"))}
+        self.assertNotIn("east-pier", plans)
+        self.assertEqual([shape.get("r") for shape in plans["server-room-a"]["shapes"]], [None, "mec:ups:it-a", "mec:fire-panel:server-room-a"])
+        self.assertTrue(all(shape.get("plan") != "east-pier" for item in plans.values() for shape in item["shapes"]))
+
+    def test_wrong_file_is_refused(self):
+        for content in ("{", '{"plans": []}', '{"plans": [{"id": "x", "size": [1, 1], "shapes": []}]}',
+                        '{"plans": [{"id": "x", "location": "a", "size": [1, 1], "shapes": [{"r": "a", "box": [0, 0, 1]}]}]}',
+                        '{"plans": [{"id": "x", "location": "a", "size": [1, 1], "shapes": [{"dot": [0, 0], "plan": "y"}]}]}'):
+            (self.catalogue / "plans.json").write_text(content, encoding="utf-8")
+            with self.subTest(content), self.assertRaises(Refused):
+                read_plans(self.catalogue, self.resources, i18n.Translator("en"))
+
+
 class Work(Client, WithModel):
     """An incident from its start to the lesson, only with requests."""
 
@@ -195,7 +242,9 @@ class Work(Client, WithModel):
 
     def test_from_start_to_lesson(self):
         self.assertIsNone(self.get("overview")["run"])
+        self.assertFalse(self.get("state")["ran"])
         self.begin()
+        self.assertTrue(self.get("state")["ran"])
         shown = self.get("overview")
         self.assertEqual(shown["run"]["state"], "waiting")
         self.assertEqual([item["incident"] for item in shown["waiting"]], [1])
@@ -231,8 +280,8 @@ class Work(Client, WithModel):
 
         # What the commands say and what the pages show is the same.
         services = json.loads(self.run_aco("services", "--json", "--by", "Li")[1])
-        shown = {item["service"]: item["measured"] for item in self.get("services")["services"] if item["measured"]}
-        self.assertEqual({item["service"]: item["used"] for item in services}, {name: item["used"] for name, item in shown.items()})
+        shown = self.get("overview")["availability"]
+        self.assertEqual({item["service"]: item["used"] for item in services if item["measured"]}, {name: item["used"] for name, item in shown.items()})
         for command in ("figures", "services", "condition"):
             output = self.run_aco(command, "--by", "Li", "--lang", "en")[1]
             if command in READS:

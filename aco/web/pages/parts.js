@@ -106,5 +106,5 @@ export function order(item, withIncident) {
     ${open && may('work') ? fold(`finish ${number}`, t('order_finish'), form(['finish', number, '--note=@note', '--found=@found', '--replaced=@replaced'], fields, t('order_finish'))) : ''}</section>`
 }
 
-export const service = (id, state, sub) => `<button class="svc ${state}" data-r="${esc(id)}">${cell(state)}<span>${esc(nm(id))}<small>${sub}</small></span></button>`
+export const service = (id, state, sub, about = '') => `<button class="svc ${state}" data-r="${esc(id)}" ${about ? `data-tip="${esc(about)}"` : ''}>${cell(state)}<span>${esc(nm(id))}<small>${sub}</small></span></button>`
 export {moment}
