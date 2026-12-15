@@ -7,7 +7,7 @@ A 3D model stays left out (overview-coverage.md); flat plans answer these questi
 
 ## What Changes
 
-- Add `catalogue/plans.json`, written by `tools/make_sample.py`: a site plan, the airfield and perimeter, and one plan for
+- Add `catalogue/plans.json`, written by `tools/make_sample.py`: a site plan, the airfield with its fence, and one plan for
   each hall, pier, baggage area, server or network room, the operations center and the plant rooms.
 - Add a plan card to the overview. Shapes show the state of their resource; a place shows the worst state of what is in it.
 

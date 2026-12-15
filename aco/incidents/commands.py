@@ -44,6 +44,7 @@ def add_commands(commands, common, t):
     added.add_argument("--until", metavar="TIME", help=t("help.maintenance_until"))
     added.add_argument("--note", metavar="TEXT", help=t("help.maintenance_note"))
     added.add_argument("--end", metavar="NUMBER", type=int, help=t("help.maintenance_end"))
+    added.add_argument("--postpone", metavar="NUMBER", type=int, help=t("help.maintenance_postpone"))
     added = command("choices", choices)
     added.add_argument("--priority", metavar="P0,P1", help=t("help.choices_priority"))
     added.add_argument("--service", metavar="ID,ID", help=t("help.choices_service"))
@@ -169,6 +170,8 @@ def areas(area, options, screen):
         if item["advice"]:
             for measure in item["advice"]["measures"]:
                 screen.text("areas.measure", 2, text=measure)
+            for number in item["advice"]["overlaps"]:
+                screen.text("areas.overlap", 2, number=number)
         flights = item["advice"]["flights"] if item["advice"] else item["flights"]
         if flights:
             screen.text("areas.flights", 1)
@@ -687,6 +690,8 @@ def learned(area, options, screen):
 def maintenance(area, options, screen):
     if options.end is not None:
         area.end_maintenance(options.end, options.by)
+    elif options.postpone is not None:
+        area.postpone_maintenance(options.postpone, options.by)
     elif options.resources:
         since, until = (cli.moment(text, screen.zone) for text in (options.since, options.until))
         if since is None or until is None:
@@ -701,6 +706,11 @@ def maintenance(area, options, screen):
         screen.text("maintenance.ended" if item["ended_by"] else "maintenance.line", number=item["number"],
                     resources=", ".join(map(words.resource, item["resources"])), since=screen.time(item["since"]),
                     until=screen.time(item["until"]), note=item["note"], person=item["ended_by"] or item["person"])
+        if item["waits_for"]:
+            screen.text("maintenance.waits", 1, person=item["postponed_by"], area=words.name(item["waits_for"]))
+        elif item["planned"]:
+            screen.text("maintenance.postponed", 1, person=item["postponed_by"], since=screen.time(item["planned"][0]),
+                        until=screen.time(item["planned"][1]))
     if not found:
         screen.text("maintenance.none")
 

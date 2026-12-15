@@ -72,8 +72,12 @@ class Translator:
         return self._fill(self.template(key, values.get("count")), key, values)
 
     def texts(self, section):
-        """All texts whose keys begin with this section, for programs that fill them in themselves."""
-        return {key: self.template(key) for key in self.fallback.texts if key.startswith(section + ".")}
+        """All texts whose keys begin with this section, for programs that fill them in themselves.
+
+        A plural form that this language does not have is left out, so that its general text is used, not the fallback's form."""
+        own = self.language.texts
+        return {key: self.template(key) for key in self.fallback.texts if key.startswith(section + ".")
+                and not (key not in own and key.endswith(("_one", "_other")) and key.rpartition("_")[0] in own)}
 
     def template(self, key, count=None):
         text = self.language.find(key, count)

@@ -131,7 +131,7 @@ class Readme(Case):
     the same time. Each begins with the first commands of the documents."""
     WEEK = ("action 3", "confirm-cause 3 mec:conveyor:cv-t3-003", "approve 3", "condition mec:conveyor:cv-t3-003",
             'finish 4 --note "Bearing replaced" --found drive-bearing-worn --replaced bearing')
-    WEAR, SAFETY, REST = "run conveyor-wear", "run voltage-dip", "run crowded-pier"  # where the parts begin
+    WEAR, SAFETY, REST = "run conveyor-wear", "run voltage-dip", "run cooling-day"  # where the parts begin
     NUMBERS = {WEAR: (2, 2), SAFETY: (3, 3), REST: (7, 5)}  # last incident and action before: later commands name the next ones
     TABLES = ("incidents_incident", "actions_proposal")
 

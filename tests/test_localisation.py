@@ -70,6 +70,13 @@ class TranslationFiles(Case):
         chinese = {re.sub(r"\d+", "", Translator("zh-CN")("find.count", count=n)) for n in (0, 1, 12)}
         self.assertEqual(len(chinese), 1)
 
+    def test_page_texts_without_plural_forms(self):
+        """The page asks for a form of its own for 1. Chinese has none, so it gets the general Chinese text, not the English form."""
+        texts = Translator("zh-CN").texts("web")
+        self.assertNotIn("web.head_abnormal_one", texts)
+        self.assertEqual(texts["web.head_abnormal"], "{{count}} 项资源异常")
+        self.assertEqual(Translator("en").texts("web")["web.head_abnormal_one"], "1 resource is abnormal")
+
     def test_missing_value(self):
         with self.assertRaisesRegex(ValueError, "tag"):
             Translator("en")("lang.current", name="English")
@@ -426,6 +433,7 @@ class TextsOfRuns(Artificial, Airport):
 
     def outputs_of_scenarios(self, by):
         """Long lists, a standby and the work orders for its repair."""
+        self.own_scenario("crowded-pier", "crowded-pier-delayed")
         outputs = []
         self.output("mode", "act", *by)
         for scenario, cause in (("stalled-feed", "it:message-service:airport"), ("pier-network", "it:switch:dist-east")):

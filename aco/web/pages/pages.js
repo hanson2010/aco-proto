@@ -1,6 +1,7 @@
 // The pages. Each one gets its data and returns HTML; nothing here changes anything.
 import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
-import {limits, flights, diagram, plan, chart} from './draw.js'
+import {limits, flights, diagram, chart} from './draw.js'
+import {plan} from './plan.js'
 import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, none, blank, lines, embed, priority, incidentLine, action, order, service, notice} from './parts.js'
 
 const stateText = (id, data) => data.services?.[id] ? T(data.services[id]) : T(stateOf(id, data))
@@ -13,17 +14,23 @@ const incidentLinks = numbers => numbers.map(number => `<a href="#/incident/${nu
 
 // --- overview
 
-function headline(data) {
+function headline(data, states, view) {
+  if (view == 'technical') {
+    const found = Object.keys(states).filter(id => !type(id)[2]), count = state => found.filter(id => states[id] == state).length
+    return count('abnormal') ? t('head_abnormal', {count: count('abnormal')}) : count('reached') ? t('head_reached', {count: count('reached')}) : t('head_no_abnormal')
+  }
   const services = Object.values(data.services), all = Object.keys(S.names.resources).filter(id => type(id)[2]).length
   const failing = services.filter(state => state == 'failing').length, risk = services.length - failing
   return failing ? t('head_failing', {count: failing, all}) : risk ? t('head_risk', {count: risk, all}) : t('head_normal', {all})
 }
 
-function board(data, states, view) {
+/** Airport services, and apart from them the state of everything else by kind. */
+function board(data, states) {
   const ids = Object.keys(S.names.resources), shown = {}
   const dim = id => S.filter && S.filter != states[id] ? 'dim' : ''
   for (const id of ids) {
-    const [, domain, service] = type(id), lane = service ? 'services' : domain == 'APT' ? 'places' : domain
+    const [, domain, service] = type(id), lane = domain == 'APT' ? 'places' : domain
+    if (service) continue
     ;((shown[lane] ||= {})[resource(id)[1]] ||= []).push(id)
   }
   const rank = id => ORDER.indexOf(states[id]), marked = found => found.filter(id => rank(id) == 0).length * 1000 + found.filter(id => rank(id) == 1).length
@@ -31,13 +38,15 @@ function board(data, states, view) {
     `<div class="group"><span>${esc(S.names.types[kind][0])} ×${found.length}</span><div class="cells">${found.sort((a, b) => rank(a) - rank(b)).map(id =>
       `<button class="cell ${states[id]} ${dim(id)}" data-r="${esc(id)}" data-tip="${esc(`${nm(id)}: `)}${stateText(id, data)}" aria-label="${esc(`${nm(id)}: `)}${stateText(id, data)}"></button>`).join('')}</div></div>`).join('')
   const services = `<div class="svcs">${ids.filter(id => type(id)[2]).sort((a, b) => rank(a) - rank(b) || (resource(a)[2] || '').localeCompare(resource(b)[2] || '')).map(id =>
-    service(id, `${states[id]} ${dim(id)}`, `${esc(resource(id)[2])}${comma()}${stateText(id, data)}${available(data.availability[id])}`, allowed(data.availability[id]))).join('')}</div>`
+    service(id, states[id], `${esc(resource(id)[2])}${comma()}${stateText(id, data)}${available(data.availability[id])}`, allowed(data.availability[id]))).join('')}</div>`
   const legend = `<div class="legend">${ORDER.map(state => `<button data-filter="${state}" aria-pressed="${S.filter == state}">${cell(state)}${T(state)} <b class="num">${
-    ids.filter(id => states[id] == state).length}</b></button>`).join('')}</div>`
+    ids.filter(id => !type(id)[2] && states[id] == state).length}</b></button>`).join('')}</div>`
   const row = (name, content) => `<div class="lane"><h3>${T(name)}</h3>${content}</div>`
   const groups = name => row(`lane_${name}`, `<div class="groups">${lane(name)}</div>`)
-  return [card(t('lane_services'), `<p class="sub small">${T('services_about')}</p>${services}`, {kind: 'services'}),
-    card(t('all_resources'), (view == 'business' ? '' : row('lane_services', services)) + groups('IT') + groups('MEC') + groups('places'), {aside: legend, kind: 'board'})]
+  const counted = Object.values(data.services), failing = counted.filter(state => state == 'failing').length
+  const short = `<div class="line"><span class="grow">${T('services_short', {failing, risk: counted.length - failing})}</span><button data-view="business">${T('view_business')}</button></div>`
+  return [card(t('lane_services'), `<p class="sub small">${T('services_about')}</p>${services}`, {kind: 'services'}), card(t('lane_services'), short),
+    card(t('all_resources'), groups('IT') + groups('MEC') + groups('places'), {aside: legend, kind: 'board'})]
 }
 
 /** Downtime of a service this month against what its target allows. */
@@ -60,19 +69,30 @@ function within(states) {
   return worst
 }
 
-function plans(states) {
+/** For the business view: each resource has the worst state of the airport services that it serves. */
+function byServices(states) {
+  const found = {}, rank = state => ORDER.indexOf(state ?? 'unknown')
+  for (const [service, serving] of Object.entries(S.names.served_by)) {
+    for (const id of serving) if (rank(states[service]) < rank(found[id])) found[id] = states[service]
+  }
+  return found
+}
+
+function plans(states, parked) {
   const all = S.names.plans, shown = all.find(item => item.id == S.plan) || all[0], above = {}
   if (S.names.plans_refused.length) return card(t('plan'), notice(t('not_shown'), S.names.plans_refused))
   if (!shown) return ''
   for (const item of all) for (const shape of item.shapes) if (shape.plan && shape.plan != item.id) above[shape.plan] ??= item.id
   const trail = []
   for (let id = shown.id; id && !trail.includes(id); id = above[id]) trail.unshift(id)
-  const title = id => all.find(item => item.id == id).title, worst = within(states)
-  const crumbs = trail.map(id => id != shown.id ? `<button class="plain link" data-plan="${esc(id)}">${esc(title(id))}</button>`
-    : shown.location ? `<button class="plain link" data-r="${esc(shown.location)}">${esc(shown.title)}</button>` : `<b>${esc(shown.title)}</b>`).join(' › ')
-  const pick = `<select data-plan-pick aria-label="${T('plan')}">${all.map(item => `<option value="${esc(item.id)}" ${item == shown ? 'selected' : ''}>${esc(item.title)}</option>`).join('')}</select>`
+  const title = id => all.find(item => item.id == id).title, worst = within(states), top = all[0], up = above[shown.id]
+  S.plan_up = up || null
+  const go = (id, name, text) => `<button class="btn lite" data-plan="${esc(id)}">${ic(name)}${esc(text)}</button>`
+  const aside = `<div class="row">${shown.location ? `<button class="btn lite" data-r="${esc(shown.location)}">${T('details')}</button>` : ''}${
+    up && up != top.id ? go(up, 'arrow-left', title(up)) : ''}${shown != top ? go(top.id, 'building-airport', top.title) : ''}</div>`
   const dim = id => S.filter && S.filter != worst[id] ? 'dim' : ''
-  return card(t('plan'), `<div class="crumbs">${crumbs}</div>${plan(shown, worst, dim)}`, {aside: pick, kind: 'plan'})
+  const map = `<div class="minimap">${plan(top, worst, dim, {mini: true, here: trail, parked})}</div>`
+  return card(`${t('plan')}${colon()}${shown.title}`, `<div class="plans">${plan(shown, worst, dim, {parked})}${map}</div>`, {aside, kind: 'plan'})
 }
 
 function overview(data) {
@@ -80,7 +100,7 @@ function overview(data) {
   data.reach = new Set(data.behind)
   const states = Object.fromEntries(Object.keys(S.names.resources).map(id => [id, stateOf(id, data)]))
   const view = S.view || (S.people.find(item => item.name == S.person)?.view == 'business' ? 'business' : 'technical')
-  const [first] = data.waiting, [services, all] = board(data, states, view)
+  const [first] = data.waiting, [services, short, all] = board(data, states), business = view == 'business'
   const decide = first ? `<div class="decide"><div><div class="small sub">${T('waits', {count: data.waiting.length})}</div><b>${esc(first.name)}</b>${first.cause ? comma() + esc(nm(first.cause)) : ''}</div>
     <a class="btn main" href="${first.incident ? `#/incident/${first.incident}` : '#/maintenance'}">${T('open_decision')}</a></div>` : ''
   const views = `<span class="seg">${['technical', 'business'].map(name => `<button data-view="${name}" aria-pressed="${view == name}">${T(`view_${name}`)}</button>`).join('')}</span>`
@@ -88,9 +108,10 @@ function overview(data) {
   const air = !failing ? data.affected.all ? T('flights_risk', {count: nf(data.affected.all)}) : '' : data.affected.flights ? T('flights_affected', {flights: nf(data.affected.flights), passengers: nf(data.affected.passengers)}) : ''
   const alarms = data.alarms.length ? `<div class="alarm">${ic('alert-triangle')}<b>${T('fire_alarm')}</b> ${data.alarms.map(nm).map(esc).join(comma())} <a href="#/maintenance">${T('details')}</a></div>` : ''
   const flying = card(t('flights'), flights(data), {aside: `<span class="sub">${air}</span>`, kind: 'flights'})
-  return `${alarms}<div class="state"><div><h1>${esc(headline(data))}</h1><div class="under">${views}${data.mode == 'advice' ? `<span class="sub">${T('mode_advice_now')}</span>` : ''}</div></div>${decide}</div>
-    <div class="grid"><div class="col">${card(t('open_incidents'), data.incidents.length ? data.incidents.map(incidentLine).join('') : none('incidents_none'))}${card(t('limits'), limits(data.limits))}</div>
-    <div class="col">${view == 'business' ? services + plans(states) + flying + all : all + plans(states) + flying}</div></div>`
+  return `${alarms}<div class="state"><div><h1>${esc(headline(data, states, view))}</h1><div class="under">${views}${data.mode == 'advice' ? `<span class="sub">${T('mode_advice_now')}</span>` : ''}</div></div>${decide}</div>
+    <div class="grid"><div class="col">${card(t('open_incidents'), data.incidents.length ? data.incidents.map(item => incidentLine(item, business)).join('') : none('incidents_none'))}${
+    card(t(business ? 'limits_people' : 'limits_power'), limits(data.limits.filter(item => (item.unit == 'people') == business), false, business ? 'limits_people_none' : 'limits_power_none'))}</div>
+    <div class="col">${business ? services + flying + plans(byServices(states), data.parked) : all + plans(states, data.parked) + short}</div></div>`
 }
 
 // --- incidents
@@ -165,8 +186,12 @@ function maintenance(data) {
   const rounds = data.inspections.map(item => `<div class="line">${cell({done: 'normal', due: 'reached'}[item.state] || 'unknown')}<span class="grow">${esc(nm(item.resource))}<br><span class="sub small">${esc(item.name)}${comma()}${T(`inspection_${item.state}`, {time: when(item.state == 'due' ? item.until : item.since)})}${item.missed.length ? comma() + T('inspection_missed', {count: item.missed.length}) : ''}${
     item.last ? `${comma()}${T('last_by', {person: item.last.person, time: when(item.last.at)})}` : ''}</span></span></div>${item.state == 'due' && work && latest ? fold(`inspected ${item.resource}`, t('inspected'), form(['inspected', item.resource, '--note=@note'], [area('note', t('inspected_note'), {required: true})], t('inspected'))) : ''}`).join('')
   const now = new Date((data.run.at + S.names.offset) * 1000).toISOString().slice(0, 16), later = new Date((data.run.at + S.names.offset + 7200) * 1000).toISOString().slice(0, 16)
+  const overlaps = item => !item.ended_by && data.overlaps.includes(item.number)
+  const postponed = item => item.waits_for ? `${comma()}${T('maintenance_waits', {person: item.postponed_by, area: nm(item.waits_for)})}`
+    : item.planned ? `${comma()}${T('maintenance_postponed', {person: item.postponed_by, since: moment(item.planned[0]), until: moment(item.planned[1])})}`
+    : overlaps(item) ? `${comma()}<b class="warn">${T('maintenance_overlap')}</b>` : ''
   const planned = data.maintenance.map(item => `<div class="line"><span class="grow">${item.resources.map(nm).map(esc).join(comma())}<br><span class="sub small">${moment(item.since)} – ${moment(item.until)}${comma()}${esc(item.person)}${item.note ? colon() + esc(item.note) : ''}${
-    item.ended_by ? `${comma()}${T('ended_by', {person: item.ended_by})}` : ''}</span></span>${!item.ended_by && work ? doing(['maintenance', '--end', `${item.number}`], t('end'), 'x') : ''}</div>`).join('')
+    item.ended_by ? `${comma()}${T('ended_by', {person: item.ended_by})}` : ''}${postponed(item)}</span></span>${overlaps(item) && work && latest ? doing(['maintenance', '--postpone', `${item.number}`], t('postpone'), '') : ''}${!item.ended_by && work ? doing(['maintenance', '--end', `${item.number}`], t('end'), 'x') : ''}</div>`).join('')
   const plan = work ? fold('maintenance', t('maintenance_add'), form(['maintenance', '@resource', '--from=@from', '--until=@until', '--note=@note'],
     [`<label><span>${T('head_resource')}</span><input name="resource" list="resources" required></label>`, field('from', t('from'), {kind: 'datetime-local', required: true, value: now}), field('until', t('to'), {kind: 'datetime-local', required: true, value: later}), field('note', t('note'))], t('maintenance_add'))) : ''
   return title(t('maintenance')) + data.settings.filter(item => item.waits).map(item => action(item)).join('') + `<div class="halves"><div class="col">

@@ -55,6 +55,10 @@ class Graph:
         """The resources that this one can replace."""
         return queries.targets(self.store, self.types, "STANDBY_FOR", identifier)
 
+    def serving(self, identifier):
+        """The resources that serve an airport service directly."""
+        return list(queries.sources(self.store, self.types, "SERVES", identifier))
+
     def parts(self, identifier):
         """The resources that this one consists of, for example the conveyors of a line."""
         return list(queries.sources(self.store, self.types, "PART_OF", identifier))

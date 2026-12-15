@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "Water gets into a cable joint",
+    "zh-CN": "电缆接头进水"
+  },
+  "target": {
+    "metrics": {
+      "insulation": {
+        "to": 0.5
+      },
+      "lamps_working": {
+        "to": 85
+      }
+    }
+  }
+}

@@ -9,7 +9,9 @@ Shows where things are: plans of the airport on the overview, coloured by state.
 ### Requirement: Plans on the overview
 The system SHALL show a plan on the overview in which each shape stands for a resource and shows its state. A place SHALL
 show the worst state of everything in it. A person SHALL be able to open the plan of a place from the plan above it,
-go back through the plans above, and pick any plan.
+go up one level and go back to the site plan with a button each. A small site plan SHALL stay beside every plan, framing
+the part that the plan shown enlarges, and SHALL open a place when it is clicked. Unnamed equipment SHALL show its short
+tag where it fits, and scenery MAY carry a caption in each language.
 
 #### Scenario: Failure in a pier
 - **WHEN** a display at gate E03 is abnormal
@@ -22,6 +24,20 @@ from the site plan. Virtual machines, applications, databases and similar resour
 #### Scenario: Sample airport
 - **WHEN** the plans are read with the sample airport loaded
 - **THEN** no place or device is missing, and every plan can be opened from the site plan
+
+### Requirement: Plans that look like the airport
+A shape MAY name how it looks (look), an icon beside its name (icon), a turn in degrees (turn), a size (size, of a dot)
+and a short painted text (mark). Shapes without a resource SHALL be drawn as scenery, such as grass, aprons, parked aircraft,
+trees and seats, and SHALL not respond to the pointer. A resource SHALL look like its type unless its shape names a
+look, and its state SHALL stay visible over the look in both themes.
+
+#### Scenario: Site plan
+- **WHEN** the site plan is shown
+- **THEN** the runway has its markings and numbers, aircraft stand at the piers, and the halls and rooms show their state
+
+#### Scenario: Wrong look
+- **WHEN** a shape has a look that is not text, or a mark longer than 24 characters
+- **THEN** the plans file is refused
 
 ### Requirement: Wrong or partial plans
 The system SHALL refuse a plans file that is not valid, naming the plan. It SHALL leave out shapes of resources that are not

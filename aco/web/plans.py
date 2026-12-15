@@ -1,5 +1,10 @@
 """The plans of the airport, from catalogue/plans.json: drawings in which a shape stands for a resource, or only shows
-the ground. A shape may open another plan. Without the file there are no plans."""
+the ground. A shape may open another plan. Without the file there are no plans.
+
+A shape may name how it looks (look: grass, runway, building, tree, plane and so on; the page draws a plain shape for a
+look it does not know), an icon beside its name (icon), how far it is turned (turn, in degrees), its size (size, of a
+dot), a short painted text or caption (mark), one for each language if needed, and the gate whose aircraft it pictures
+(gate: shown only while a flight is at that gate). Shapes of resources look like their type unless they name a look."""
 from pathlib import Path
 
 from ..pkg.errors import Refused, problem
@@ -31,7 +36,8 @@ def read_plans(catalogue, resources, t):
     kept = {item["id"] for item in found if "location" not in item or item["location"] in resources}
     return [{"id": item["id"], "location": item.get("location"), "size": item["size"],
              "title": t.content(item["name"] if "name" in item else resources[item["location"]]["name"]),
-             "shapes": [{key: value for key, value in shape.items() if key != "plan" or value in kept}
+             "shapes": [{key: t.content(value) if key == "mark" else value for key, value in shape.items()
+                         if key != "plan" or value in kept}
                         for shape in item["shapes"] if "r" not in shape or shape["r"] in resources]}
             for item in found if item["id"] in kept]
 
@@ -47,12 +53,20 @@ def _fits(item, names):
 
 
 def _shape(shape, names):
-    if not isinstance(shape, dict) or set(shape) - {"r", "plan", "label", *GEOMETRY}:
+    if not isinstance(shape, dict) or set(shape) - {"r", "plan", "label", "look", "icon", "turn", "size", "mark", "gate", *GEOMETRY}:
         return False
     kinds = [kind for kind in GEOMETRY if kind in shape]
     if len(kinds) != 1:
         return False
     points = shape[kinds[0]]
     return (isinstance(points, list) and all(map(is_number, points)) and GEOMETRY[kinds[0]](points)
-            and ("r" not in shape or is_text(shape["r"])) and ("plan" not in shape or shape["plan"] in names)
-            and shape.get("label", True) in (True, "top"))
+            and ("r" not in shape or is_text(shape["r"])) and ("gate" not in shape or is_text(shape["gate"])) and ("plan" not in shape or shape["plan"] in names)
+            and shape.get("label", True) in (True, "top", "right") and _word(shape.get("look", "-"), 24)
+            and _word(shape.get("icon", "-"), 24)
+            and is_number(shape.get("turn", 0)) and is_number(shape.get("size", 1)) and shape.get("size", 1) > 0
+            and (_word(shape.get("mark", "-"), 24) if not isinstance(shape.get("mark"), dict)
+                 else bool(shape["mark"]) and all(_word(value, 24) for value in shape["mark"].values())))
+
+
+def _word(value, longest):
+    return isinstance(value, str) and 0 < len(value.strip()) <= longest

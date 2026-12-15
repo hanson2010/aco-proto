@@ -130,7 +130,9 @@ class Views:
                 "types": {name: [t.content(item["name"]), item["domain"], item.get("airport_service", False)] for name, item in types.items()},
                 "metrics": {kind: {name: [t.content(item["name"]), item["unit"]] for name, item in found.items()}
                             for kind, found in areas.signals.metrics.types.items()},
-                "plans": plans, "plans_refused": refused}
+                "plans": plans, "plans_refused": refused,
+                "served_by": {name: areas.graph.serving(name) for name, item in areas.signals.resources.items()  # for the business plan
+                              if types[item["type"]].get("airport_service")}}
 
     # --- overview
 
@@ -181,9 +183,12 @@ class Views:
         number = run["number"]
         found = self._open(areas, number)
         states, services, behind = self._states(areas, number, found)
-        flights, effect = [], {}
+        flights, effect, each = [], {}, {}
         for incident in found:
-            for item in areas.incidents.flights(incident["number"])["flights"]:
+            found_flights = areas.incidents.flights(incident["number"])["flights"]
+            own = [item for item in found_flights if item["effect"] == "affected"]
+            each[incident["number"]] = {"flights": len(own), "passengers": sum(item["passengers"] for item in own)}
+            for item in found_flights:
                 if item["number"] not in effect or item["effect"] == "affected":
                     effect[item["number"]] = item
         if areas.signals.flights.plan(number):
@@ -193,8 +198,10 @@ class Views:
         affected = [item for item in effect.values() if item["effect"] == "affected"]
         availability = {item["service"]: {key: item[key] for key in ("target", "allowance", "used", "remaining")}
                         for item in areas.incidents.services(number) if item["measured"]}  # this month, of the business view
-        return {"run": run, "incidents": self._short(areas, found), "waiting": self._waiting(areas, number), "states": states,
+        incidents = [{**item, **each[item["number"]]} for item in self._short(areas, found)]
+        return {"run": run, "incidents": incidents, "waiting": self._waiting(areas, number), "states": states,
                 "services": services, "availability": availability, "behind": behind, "limits": self._limits(areas, number), "flights": flights,
+                "parked": areas.signals.flights.parked(number, run["at"]) if areas.signals.flights.plan(number) else None,
                 "affected": {"flights": len(affected), "passengers": sum(item["passengers"] for item in affected), "all": len(effect)},
                 "alarms": [item["area"] for item in areas.actions.alarms(number) if item["blocked"] or item["state"] == "alarm"],
                 "mode": areas.actions.mode()["mode"]}
@@ -206,7 +213,9 @@ class Views:
             about = item["confirmed"] or {"cause": item["cause"], "kind": item["cause_kind"]}
             return {**{name: item[name] for name in ("number", "state", "opened", "priority", "taken_by", "merged_into", "result")},
                     "alerts": item["alerts"] if isinstance(item["alerts"], int) else len(item["alerts"]), "cause": about["cause"],
-                    "kind": areas.t(f"cause.{about['kind']}"), "confirmed": bool(item["confirmed"])}
+                    "kind": areas.t(f"cause.{about['kind']}"), "confirmed": bool(item["confirmed"]),
+                    "services": [{"service": one["service"], "state": one["state"]} for one in sorted(
+                        item.get("services", []), key=lambda one: one["state"] != "failing")]}
         return sorted(map(line, found), key=lambda item: (item["state"] != "open", item["priority"] or "P9", -item["number"]))
 
     # --- incidents and work
@@ -371,7 +380,8 @@ class Views:
                 "settings": self._actions(areas, [item for item in areas.actions.list(number) if not item["incident"]], person)[::-1],
                 "alarms": areas.actions.alarms(number),
                 "inspections": [{**item, "name": t.content(item["name"])} for item in areas.actions.inspections(number)],
-                "maintenance": areas.incidents.maintenance()[::-1]}
+                "maintenance": areas.incidents.maintenance()[::-1],
+                "overlaps": sorted({item for advice in areas.incidents.crowding.list(number) for item in advice["overlaps"]})}
 
     # --- learning from incidents
 

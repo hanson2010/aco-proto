@@ -218,7 +218,9 @@ class Plans(Case):
     def test_wrong_file_is_refused(self):
         for content in ("{", '{"plans": []}', '{"plans": [{"id": "x", "size": [1, 1], "shapes": []}]}',
                         '{"plans": [{"id": "x", "location": "a", "size": [1, 1], "shapes": [{"r": "a", "box": [0, 0, 1]}]}]}',
-                        '{"plans": [{"id": "x", "location": "a", "size": [1, 1], "shapes": [{"dot": [0, 0], "plan": "y"}]}]}'):
+                        '{"plans": [{"id": "x", "location": "a", "size": [1, 1], "shapes": [{"dot": [0, 0], "plan": "y"}]}]}',
+                        '{"plans": [{"id": "x", "location": "a", "size": [1, 1], "shapes": [{"dot": [0, 0], "look": 5}]}]}',
+                        '{"plans": [{"id": "x", "location": "a", "size": [1, 1], "shapes": [{"dot": [0, 0], "mark": "a text that is far too long to paint"}]}]}'):
             (self.catalogue / "plans.json").write_text(content, encoding="utf-8")
             with self.subTest(content), self.assertRaises(Refused):
                 read_plans(self.catalogue, self.resources, i18n.Translator("en"))

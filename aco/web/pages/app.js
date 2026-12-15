@@ -331,7 +331,6 @@ document.addEventListener('change', async event => {
   if ('speed' in dataset) await background({do: 'speed', speed: Number(value)})
   if ('role' in dataset) await command(['person', `--role=${value}`, '--', dataset.role])
   if ('figure' in dataset) { S.typed.figure = {name: value}; draw() }
-  if ('planPick' in dataset) { S.plan = value; draw() }
   if ('own' in dataset) {
     S.view = null
     await carryOut(() => api('own', {view: value}, true))
@@ -344,6 +343,7 @@ document.addEventListener('toggle', event => {
 }, true)
 document.addEventListener('keydown', event => {
   if (event.key == 'Escape' && (S.open || S.sheet)) ACTIONS.close()
+  else if (event.key == 'Escape' && S.plan_up && S.route?.page == 'overview' && !event.target.matches?.('input,textarea,select')) ACTIONS.plan(S.plan_up)
   if ((event.key == 'Enter' || event.key == ' ') && event.target.matches?.('g.node,g.spot')) {
     event.preventDefault()
     event.target.dispatchEvent(new MouseEvent('click', {bubbles: true}))

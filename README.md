@@ -57,12 +57,13 @@ python -m aco load-failures
 python -m aco serve
 ```
 
-Open http://127.0.0.1:8080 in a browser on this computer; other computers cannot open it. `--port N` uses another port. Ctrl+C
-stops ACO and ends an active run. Choose your name at the top right: there are no passwords here either.
+Open http://127.0.0.1:8080 in a browser on this computer; other computers cannot open it. `--port N` uses another port. `--watch`
+starts ACO again when its Python code, texts or page files change, for development. Ctrl+C stops ACO and ends an active run;
+so does a new start. Choose your name at the top right: there are no passwords here either.
 
 | Page | Content |
 |---|---|
-| Overview | What needs attention now, open incidents, limits, all resources, plans of the airport and the flights. The business view shows the airport services with their availability this month |
+| Overview | What needs attention now and open incidents. The business view shows airport services with their availability this month, flights, people against limits, and a plan colored by services. The technical view shows IT components, MEC equipment and places, power against limits, and a plan colored by equipment |
 | Simulation | Start, continue or end a run, change its speed, and let ACO act or only advise |
 | Maintenance | Condition and wear, load against limits, cooling, fire alarms, inspections and maintenance windows |
 | Incidents | For each incident: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |

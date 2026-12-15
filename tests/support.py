@@ -25,6 +25,7 @@ from aco.simulation.service import Simulation
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = ROOT / "catalogue"
+OWN_SCENARIOS = Path(__file__).parent / "scenarios"  # scenarios for tests only, not offered to people
 
 # Names are Chinese so that English words in an output can only come from the program.
 TYPES = {
@@ -192,6 +193,11 @@ class Airport(Case):
                 graph.load(self.catalogue / "airport", "airport", "Li")
             Airport.loaded = self.database.read_bytes()
         self.database.write_bytes(Airport.loaded)
+
+    def own_scenario(self, *names):
+        """Copies scenarios that only tests use into the catalogue of the test."""
+        for name in names:
+            shutil.copy(OWN_SCENARIOS / f"{name}.json", self.catalogue / "scenarios" / f"{name}.json")
 
     def open(self, graph=None):
         """The services of all areas. graph: another graph for the analysis only."""

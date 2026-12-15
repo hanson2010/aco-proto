@@ -805,9 +805,18 @@ class Incidents:
     # --- announced maintenance
 
     def maintenance(self):
-        return [{**dict(row), "resources": json.loads(row["resources"]),
-                 **{name: times.text(row[name]) for name in ("since", "until")}}
+        """Every announced maintenance. waits_for: the area of the crowd that it waits for; planned: when it was announced
+        for, if it was postponed."""
+        areas = {row["number"]: row["area"] for row in self.store.rows("SELECT number, area FROM incidents_crowding")}
+        return [{**{name: row[name] for name in ("number", "note", "person", "recorded", "ended_by", "postponed_by")},
+                 "resources": json.loads(row["resources"]), **{name: times.text(row[name]) for name in ("since", "until")},
+                 "waits_for": areas.get(row["held"]),
+                 "planned": row["planned"] and [times.text(value) for value in json.loads(row["planned"])]}
                 for row in self.store.rows("SELECT * FROM incidents_maintenance ORDER BY number")]
+
+    def postpone_maintenance(self, number, person):
+        """Lets announced maintenance wait until the crowd that overlaps it has gone. Returns the area of the crowd."""
+        return self.crowding.postpone(number, person)
 
     def announce(self, resources, since, until, note, person):
         """since and until: seconds. Returns the number of the maintenance."""

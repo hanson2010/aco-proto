@@ -2,7 +2,8 @@
 
 
 def score(expected, incidents, shown, crowded=(), supplies=()):
-    """incidents: the list of a run without merged ones; shown: the one with the expected cause, or the first, or None;
+    """incidents: the list of a run without merged ones; shown: the one with the expected cause, or else with the expected
+    priority, or else the first, or None;
     crowded: the areas with advice; supplies: the circuits with advice."""
     checks = [{"check": "incidents", "expected": expected["incidents"], "found": len(incidents)}]
     if crowded or "crowded" in expected:

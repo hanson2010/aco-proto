@@ -156,6 +156,14 @@ class Flights:
                     found.append((begin, end, flight, flight[place] if place in PLACES else place))
         return found
 
+    def parked(self, run, at):
+        """The gates with an aircraft at this time: those a flight needs."""
+        fitting = [need for need in self.needs if need["needs"] == "gate"]
+        wide = max((max(abs(need["from_minute"]), abs(need["until_minute"])) for need in fitting), default=0) * 60
+        return sorted({flight["gate"] for flight in self.between(run, at - wide, at + wide + 1) for need in fitting
+                       if need["flight"] == flight["kind"]
+                       and flight["expected"] + need["from_minute"] * 60 <= at < flight["expected"] + need["until_minute"] * 60})
+
     def free(self, run, hits, since, until):
         """The periods without a flight that needs these resources, as far as a present plan reaches."""
         plan = self.plan(run)

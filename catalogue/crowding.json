@@ -3,50 +3,66 @@
   "measures": {
     "apt:area:east-pier": [
       {
-        "en": "Move flights to a gate in the west pier",
-        "zh-CN": "将部分航班调整到西指廊登机口"
+        "en": "Postpone maintenance work in the east pier until the crowd has gone",
+        "zh-CN": "将东指廊的维护作业推迟到人流高峰过后"
       },
       {
-        "en": "Start boarding earlier",
-        "zh-CN": "提前开始登机"
+        "en": "Check that the air handlers and the standby network link of the east pier work",
+        "zh-CN": "检查东指廊的空调机组和备用网络链路是否正常"
       },
       {
-        "en": "Send more staff to the gates",
-        "zh-CN": "为登机口增派人员"
+        "en": "Check that the boarding bridges and staff doors of the east pier work",
+        "zh-CN": "检查东指廊的登机桥和员工通道门是否正常"
+      },
+      {
+        "en": "Have a technician stand by in the east pier",
+        "zh-CN": "安排一名技术人员在东指廊待命"
       }
     ],
     "apt:area:west-pier": [
       {
-        "en": "Move flights to a gate in the east pier",
-        "zh-CN": "将部分航班调整到东指廊登机口"
+        "en": "Postpone maintenance work in the west pier until the crowd has gone",
+        "zh-CN": "将西指廊的维护作业推迟到人流高峰过后"
       },
       {
-        "en": "Start boarding earlier",
-        "zh-CN": "提前开始登机"
+        "en": "Check that the air handlers and the standby network link of the west pier work",
+        "zh-CN": "检查西指廊的空调机组和备用网络链路是否正常"
       },
       {
-        "en": "Send more staff to the gates",
-        "zh-CN": "为登机口增派人员"
+        "en": "Check that the boarding bridges and staff doors of the west pier work",
+        "zh-CN": "检查西指廊的登机桥和员工通道门是否正常"
+      },
+      {
+        "en": "Have a technician stand by in the west pier",
+        "zh-CN": "安排一名技术人员在西指廊待命"
       }
     ],
     "apt:area:baggage-reclaim": [
       {
-        "en": "Move arriving flights to belts with fewer people",
-        "zh-CN": "将到达航班调整到人数较少的行李转盘"
+        "en": "Postpone maintenance work on the reclaim belts and escalators until the crowd has gone",
+        "zh-CN": "将行李转盘和自动扶梯的维护作业推迟到人流高峰过后"
       },
       {
-        "en": "Send more staff to unload baggage",
-        "zh-CN": "为行李卸载增派人员"
+        "en": "Check that all reclaim belts and the escalators from the gates run",
+        "zh-CN": "检查所有行李转盘和来自登机口的自动扶梯运行正常"
+      },
+      {
+        "en": "Have a technician stand by in baggage reclaim",
+        "zh-CN": "安排一名技术人员在行李提取厅待命"
       }
     ],
     "other": [
       {
-        "en": "Send more staff",
-        "zh-CN": "增派人员"
+        "en": "Postpone maintenance work in the area until the crowd has gone",
+        "zh-CN": "将该区域的维护作业推迟到人流高峰过后"
       },
       {
-        "en": "Guide people to other areas",
-        "zh-CN": "引导旅客前往其他区域"
+        "en": "Check the cooling, escalators and lifts of the area",
+        "zh-CN": "检查该区域的制冷、自动扶梯和电梯"
+      },
+      {
+        "en": "Have a technician stand by in the area",
+        "zh-CN": "安排一名技术人员在该区域待命"
       }
     ]
   }

@@ -92,7 +92,7 @@ class Peak(Recovery):
         self.assertEqual((shown["cause"], shown["cause_kind"], shown["trigger"]["state"]), (CORE, "overloaded", "none"))
         self.assertEqual({item["runbook"] for item in self.actions.list(run=run)}, {"add-capacity"})  # no undo, no restart
         airport, technical = (self.run_aco("incident", "1", "--view", view)[1] for view in ("business", "technical"))
-        self.assertIn("Send more staff to the gates", airport)
+        self.assertIn("Have a technician stand by in the east pier", airport)
         self.assertNotIn("Start chiller 3", airport)
         self.assertIn("Start chiller 3", technical)
         self.assertIn("No change was recorded", technical)

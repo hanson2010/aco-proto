@@ -25,9 +25,10 @@ security screening.
 | LGT-1 | MEC | Light circuits fail in the departures hall | A local lighting fault is told apart from a fault of the building control system | T3 | Added later |
 | LGT-2 | Both | A wrong schedule darkens the terminal in the evening | One setting explains dark areas in the whole terminal; the change is undone | T2 | Added later |
 | OPS-1 | IT | The operations overview of the APOC no longer takes in data | Old data is detected while all servers look healthy | T2 | Added later |
-| OPS-2 | Both | Lighting, a door and the fence have a problem within ten minutes | Unrelated problems stay separate incidents, ordered by priority | T3 | Added later |
+| OPS-2 | Both | Terminal lighting, a door and the runway edge lights have a problem within ten minutes | Unrelated problems stay separate incidents, ordered by priority | T3 | Added later |
 
-`catalogue/scenarios/` contains SEC-1 to SEC-4 as `fence-intrusion`, `fence-silent`, `door-open` and `access-slow`, LGT-1
+`catalogue/scenarios/` contains SEC-2 to SEC-4 as `fence-silent`, `door-open` and `access-slow`; SEC-1, the intrusion, has
+a scenario only in the tests. It also contains LGT-1
 and LGT-2 as `terminal-lights-circuits` and `terminal-lights-schedule`, and OPS-1 and OPS-2 as `apoc-old-data` and
 `apoc-three-problems`.
 

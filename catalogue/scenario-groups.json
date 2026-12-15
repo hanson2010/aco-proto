@@ -9,9 +9,7 @@
       "apoc-old-data",
       "flight-peak",
       "flight-peak-change",
-      "flight-peak-unrelated",
-      "crowded-pier",
-      "crowded-pier-delayed"
+      "flight-peak-unrelated"
     ]
   },
   {
@@ -20,7 +18,6 @@
       "zh-CN": "围界与门禁"
     },
     "scenarios": [
-      "fence-intrusion",
       "fence-silent",
       "door-open",
       "access-slow"

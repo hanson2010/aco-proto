@@ -261,7 +261,9 @@ class Simulation:
 
     def _score(self, expected, run):
         found = [item for item in self.incidents.list(run) if item["state"] != "merged"]
-        named = next((item for item in found if item["cause"] == expected.get("cause")), found[0] if found else None)
+        # the one with the expected cause, or else with the expected priority, or else the first
+        named = next((item for item in found if item["cause"] == expected.get("cause")),
+                     next((item for item in found if item["priority"] == expected.get("priority")), found[0] if found else None))
         return score(expected, found, self.incidents.show(named["number"]) if named else None,
                      sorted({item["area"] for item in self.incidents.crowding.list(run)}),
                      sorted({item["resource"] for item in self.incidents.supplies.list(run)}))

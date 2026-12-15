@@ -71,7 +71,7 @@ class Watcher:
     def _maintenance(self, now):
         """Alerts that are still active when the announced work ends now belong to an incident."""
         self.planned = {}
-        for row in self.store.rows("SELECT * FROM incidents_maintenance WHERE ended_by IS NULL AND since <= ?1"
+        for row in self.store.rows("SELECT * FROM incidents_maintenance WHERE ended_by IS NULL AND held IS NULL AND since <= ?1"
                                    " AND until > ?1 ORDER BY number", now):
             self.planned |= dict.fromkeys(json.loads(row["resources"]), row["number"])
         found = []

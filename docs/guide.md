@@ -239,29 +239,15 @@ admins are told, and work orders say what to check and decide. If a fence contro
 
 | Scenario | What happens |
 |---|---|
-| `fence-intrusion` | A section of the fence reports an intrusion at night |
 | `fence-silent` | A fence controller fails, so three sections are not watched |
 | `door-open` | A staff door stays open for more than 60 seconds |
 | `access-slow` | A wrong setting of the access control system makes all staff doors slow; ACO proposes to undo it |
 | `terminal-lights-circuits` | Light circuits fail in the departures hall |
 | `terminal-lights-schedule` | A wrong schedule darkens the terminal in the evening; ACO proposes to undo it |
 | `apoc-old-data` | The screens of the Airport Operations Center (APOC) show old data; ACO proposes a restart |
-| `apoc-three-problems` | Lighting, a door and the fence have a problem within ten minutes: three incidents, P2, P1 and P0 |
+| `apoc-three-problems` | Terminal lighting, a door and the runway edge lights have a problem within ten minutes: three incidents, P2, P1 and P0 |
 
 ## Crowding, cooling and power
-
-See the number of people in each terminal area and the forecast for the next 30 minutes, which follows from the flight plan.
-Before an area exceeds its limit, admins and users receive one message. `areas AREA` then shows the flights with the most
-passengers there and possible measures; no incident is opened:
-
-```
-python -m aco run crowded-pier
-python -m aco areas
-python -m aco areas apt:area:east-pier
-```
-
-Without up-to-date flight data there is no forecast. The times that passengers spend in an area are assumptions. A count that
-contains anything besides counter, metric, value, unit, time and quality is refused, and its content is not stored.
 
 In `mode act`, ACO proposes every 60 simulated minutes a chilled water temperature that is expected to save at least 3% of
 the energy of chillers and fans, or to bring an occupied area back into its comfort range. It is a T2
@@ -290,6 +276,23 @@ python -m aco run flight-peak
 python -m aco supplies
 python -m aco incidents
 ```
+
+`areas` shows the number of people in each terminal area and the forecast for the next 30 minutes, which follows from the
+flight plan. Before an area exceeds its limit, admins and users receive one message; a crowded area alone opens no incident.
+`areas AREA` shows the flights with the most passengers there and possible measures:
+
+```
+python -m aco areas
+python -m aco areas apt:area:east-pier
+```
+
+Announced maintenance of something in a crowded area that would begin before the crowd has gone is named there too, and
+admins and users receive one message about it. `maintenance --postpone N`, or Postpone on the Maintenance page, lets it
+wait: until then its alerts are treated as usual. When the area is no longer crowded, it begins and lasts as long as
+announced, never earlier than announced.
+
+Without up-to-date flight data there is no forecast. The times that passengers spend in an area are assumptions. A count that
+contains anything besides counter, metric, value, unit, time and quality is refused, and its content is not stored.
 
 `flight-peak-change` hides a faulty change in the same peak: it gets its own incident and a proposal to undo it.
 

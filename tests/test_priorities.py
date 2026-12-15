@@ -343,6 +343,13 @@ class Maintenance(Feed):
         self.assertEqual(len(self.incidents.list(self.run_number)), 1)
         self.assertEqual(self.problems(self.incidents.end_maintenance, number, "Zhao")[0][0], "refused.no_maintenance")
 
+    def test_postponed_hides_nothing(self):
+        """Maintenance that waits for a crowd has not begun."""
+        number = self.announce()
+        self.incidents.store.update("maintenance", number, held=1, planned="[0, 1]", postponed_by="Zhao")
+        self.abnormal(6)
+        self.assertEqual(len(self.incidents.list(self.run_number)), 1)
+
     def test_other_resources_are_treated_as_usual(self):
         self.announce("it:host:a-02")
         self.abnormal(6)

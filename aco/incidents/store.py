@@ -162,6 +162,14 @@ CREATE TABLE incidents_supply (
 ) STRICT;
 CREATE INDEX incidents_supply_run ON incidents_supply (run, resource);
 """
+# Maintenance postponed because of a crowd. held: the crowding advice that it waits for; planned: [since, until] as announced.
+# ends: the last time at which the forecast of a crowding advice was above the limit.
+POSTPONED = """
+ALTER TABLE incidents_maintenance ADD COLUMN held INTEGER;
+ALTER TABLE incidents_maintenance ADD COLUMN planned TEXT;
+ALTER TABLE incidents_maintenance ADD COLUMN postponed_by TEXT;
+ALTER TABLE incidents_crowding ADD COLUMN ends INTEGER;
+"""
 FIXED = "CREATE TABLE incidents_fixed (run INTEGER PRIMARY KEY) STRICT;"  # runs with fixed limits only
 DOUBT = "ALTER TABLE incidents_incident ADD COLUMN doubt TEXT;"  # another cause that the LLM suggested
 LEARNED = """
@@ -237,7 +245,7 @@ CREATE TABLE incidents_evidence (
 ) STRICT;
 CREATE INDEX incidents_alert_incident ON incidents_alert (incident);
 CREATE INDEX incidents_incident_run ON incidents_incident (run, state);
-""" + ADDED + PRIORITIES + WEAR + KNOWLEDGE + USE + CROWDING + SUPPLIES + LEARNED + DOUBT + FIXED
+""" + ADDED + PRIORITIES + WEAR + KNOWLEDGE + USE + CROWDING + SUPPLIES + LEARNED + DOUBT + FIXED + POSTPONED
 UPGRADES = {2: """
 ALTER TABLE incidents_incident ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE incidents_incident ADD COLUMN recovery TEXT;
@@ -252,7 +260,8 @@ ALTER TABLE incidents_alert ADD COLUMN back INTEGER;
             8: SUPPLIES,
             9: LEARNED,
             10: DOUBT,
-            11: FIXED}
+            11: FIXED,
+            12: POSTPONED}
 
 
 def dump(value):
@@ -261,7 +270,7 @@ def dump(value):
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="incidents", version=11, schema=SCHEMA, create=create, wait=wait,
+        super().__init__(path, area="incidents", version=12, schema=SCHEMA, create=create, wait=wait,
                          upgrades=UPGRADES)
 
     def incident(self, number):

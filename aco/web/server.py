@@ -2,6 +2,7 @@
 import hmac
 import json
 import os
+import socket
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,6 +11,7 @@ PAGES = Path(__file__).parent / "pages"
 KINDS = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".svg": "image/svg+xml"}
 LARGEST = 100_000  # bytes of a request
+LINGER_S = 2  # seconds in which the rest of a refused request is read away
 SAFE = {"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self';"
                                    " img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"}
@@ -56,7 +58,8 @@ class Handler(BaseHTTPRequestHandler):
     def _respond(self, change):
         body = self._body()
         if body is None:
-            return self._send(413, "")
+            self._send(413, "")
+            return self._linger()
         # Another name for this computer or a page of another website must not get through.
         origin = self.headers.get("Origin")
         if self.headers.get("Host") not in self.server.hosts or \
@@ -94,6 +97,20 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return None
         return self.rfile.read(length)
+
+    def _linger(self):
+        """Reads away the body that was not read, for a short time, so that the answer is not lost when the connection closes.
+
+        Windows resets a connection that is closed with unread data, and the reset can arrive before the answer is read."""
+        try:
+            self.wfile.flush()
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(LINGER_S)
+            read = 0
+            while read < LARGEST * 4 and (part := self.connection.recv(65536)):
+                read += len(part)
+        except OSError:
+            pass
 
     def _file(self, path):
         if path in ("/", "/index.html"):

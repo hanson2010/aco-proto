@@ -1,5 +1,5 @@
 // Parts that several pages share: buttons and forms that run a command, texts of commands, actions and work orders.
-import {S, t, T, esc, ic, nm, cell, may, when, moment, comma} from './core.js'
+import {S, t, T, esc, ic, nm, nf, cell, may, when, moment, comma, colon} from './core.js'
 
 const json = value => esc(JSON.stringify(value))
 
@@ -69,7 +69,13 @@ export function embed(args, options) {
 
 export const priority = (name, big) => name ? `<span class="p ${esc(name)} ${big ? 'big' : ''}">${esc(name)}</span>` : ''
 
-export function incidentLine(item) {
+/** business: what the incident means for the airport instead of its cause. */
+export function incidentLine(item, business = false) {
+  if (business && item.services) {
+    const named = item.services.length ? item.services.slice(0, 2).map(one => `${nm(one.service)}${colon()}${t(one.state)}`).join(comma()) + (item.services.length > 2 ? ` +${item.services.length - 2}` : '') : t('no_service_affected')
+    const facts = [`${t('incident')} ${item.number}`, item.flights ? t('flights_affected', {flights: nf(item.flights), passengers: nf(item.passengers)}) : '', item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody')].filter(Boolean)
+    return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${esc(named)}</b><br><span class="sub">${facts.map(esc).join(t('stop'))}</span></span></a>`
+  }
   const facts = [t('opened', {time: when(item.opened)}), t('alerts', {count: item.alerts}), item.state == 'open' ? item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody') : t(`incident_${item.state}`, {number: item.merged_into})]
   return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${item.cause ? `${esc(nm(item.cause))}: ${esc(item.kind)}` : T('cause_unknown')}</b><br>
     <span class="sub">${[`${t('incident')} ${item.number}`, ...facts].map(esc).join(t('stop'))}</span></span></a>`

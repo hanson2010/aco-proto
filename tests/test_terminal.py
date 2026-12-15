@@ -4,6 +4,7 @@ from .test_actions import Recovery
 
 ACCESS, BUILDING, OVERVIEW = "it:application:access-control", "it:application:building-control", "it:overview:apoc"
 SECTION, FENCE, DOOR = "mec:fence-section:north-2", "mec:fence-controller:north", "mec:door:east-2"
+RUNWAY = "mec:light-circuit:runway-edge"
 HALLS = "mec:lighting-controller:halls"
 
 
@@ -38,6 +39,7 @@ class Terminal(Recovery):
     @slow
     def test_seeds(self):
         self.actions.set_mode("advice", "Li")
+        self.own_scenario("fence-intrusion")
         for name in ("fence-intrusion", "fence-silent", "door-open", "access-slow", "terminal-lights-circuits",
                      "terminal-lights-schedule", "apoc-old-data", "apoc-three-problems"):
             for seed in (1, 2, 3):
@@ -46,6 +48,7 @@ class Terminal(Recovery):
                     self.found()
 
     def test_intrusion(self):
+        self.own_scenario("fence-intrusion")
         self.run_scenario("fence-intrusion")
         shown, = self.found()
         self.assertEqual((shown["cause"], shown["cause_kind"], shown["priority"]), (SECTION, "reported", "P0"))
@@ -86,5 +89,5 @@ class Terminal(Recovery):
     def test_three_problems(self):
         """Each has its own incident, and the priorities say with which to begin."""
         self.run_scenario("apoc-three-problems")
-        self.assertEqual([(item["cause"], item["priority"]) for item in sorted(self.found(), key=lambda item: item["priority"])],
-                         [(SECTION, "P0"), (DOOR, "P1"), (HALLS, "P2")])
+        self.assertEqual({(item["cause"], item["priority"]) for item in self.found()},
+                         {(RUNWAY, "P0"), (DOOR, "P1"), (HALLS, "P2")})

@@ -14,22 +14,12 @@
     }
   ],
   "senders": [
-    "mec:fence-controller:north",
-    "mec:fence-controller:east",
-    "mec:fence-controller:south",
-    "mec:fence-controller:west",
-    "mec:fence-section:north-1",
-    "mec:fence-section:north-2",
-    "mec:fence-section:north-3",
-    "mec:fence-section:east-1",
-    "mec:fence-section:east-2",
-    "mec:fence-section:east-3",
-    "mec:fence-section:south-1",
-    "mec:fence-section:south-2",
-    "mec:fence-section:south-3",
-    "mec:fence-section:west-1",
-    "mec:fence-section:west-2",
-    "mec:fence-section:west-3",
+    "mec:controller:airfield-lighting",
+    "mec:light-circuit:approach-09",
+    "mec:light-circuit:approach-27",
+    "mec:light-circuit:runway-edge",
+    "mec:light-circuit:runway-center",
+    "mec:light-circuit:taxiway-a",
     "it:application:access-control",
     "mec:door-controller:east",
     "mec:door-controller:west",
@@ -65,16 +55,16 @@
       "minutes": null
     },
     {
-      "fault": "fence-intrusion",
-      "target": "mec:fence-section:north-2",
+      "fault": "joint-wet",
+      "target": "mec:light-circuit:runway-edge",
       "at_minute": 18,
       "minutes": null
     }
   ],
   "expected": {
     "incidents": 3,
-    "cause": "mec:fence-section:north-2",
-    "kind": "reported",
+    "cause": "unknown",
+    "kind": "unknown",
     "trigger": null,
     "priority": "P0"
   }

@@ -84,6 +84,7 @@ class Counts(Counted):
         self.assertEqual(self.signals.quarantine(self.number)[0]["content"]["metric"], "x")
 
     def test_simulated_people(self):
+        self.own_scenario("crowded-pier")
         files = self.simulation.files
         content, usual = files.scenario("crowded-pier"), files.scenario("configuration-fault")
 
@@ -178,7 +179,7 @@ class Advice(Counted):
         at = {name: (int(times.parse(advice[name]).timestamp()) - MORNING) // 60 for name in ("since", "until", "expected")}
         # 75 minutes: 2000 * 75 / 80 = 1875 people. The last forecast above 1800 is for 95 minutes.
         self.assertEqual(at, {"since": 45, "expected": 75, "until": 110})
-        self.assertEqual((advice["highest"], advice["limit"], len(advice["flights"]), len(advice["measures"])), (2000, 1800, 3, 3))
+        self.assertEqual((advice["highest"], advice["limit"], len(advice["flights"]), len(advice["measures"])), (2000, 1800, 3, 4))
         self.assertEqual({item["gate"] for item in advice["flights"]}, {E01})
         for person, number in (("Li", 1), ("Wang", 1), ("Zhao", 1), ("Chen", 0)):
             found = [item for item in self.graph_area.people.messages(person) if item["text"][0] == "message.crowding"]
@@ -188,7 +189,7 @@ class Advice(Counted):
     def test_it_is_shown(self):
         self.crowd()
         self.at(MORNING + 45 * 60)
-        for language, words in (("en", ("crowding expected", "Possible measure: Move flights")), ("zh-CN", ("出现拥挤", "可采取的措施：将部分航班"))):
+        for language, words in (("en", ("crowding expected", "Possible measure: Postpone maintenance work")), ("zh-CN", ("出现拥挤", "可采取的措施：将东指廊的维护作业"))):
             for command, number in ((("incidents",), 1), (("areas",), 1), (("areas", PIER), 2)):
                 code, output, _ = self.run_aco(*command, "--lang", language)
                 self.assertEqual(code, 0)
@@ -201,8 +202,36 @@ class Advice(Counted):
         self.at(MORNING + 50 * 60)
         self.assertEqual(len(self.incidents.crowding.list(self.number)), 1)
 
+    def test_maintenance_waits_for_the_crowd(self):
+        """Maintenance that would begin during the crowd is told about, waits when people say so, and keeps its length."""
+        self.crowd()
+        unit, minute = "mec:air-handler:east-1", lambda value: MORNING + value * 60
+        during = self.incidents.announce([unit], minute(80), minute(140), "Filter change", "Li")
+        after = self.incidents.announce([unit], minute(150), minute(160), "Belt check", "Li")
+        elsewhere = self.incidents.announce(["mec:air-handler:halls-1"], minute(80), minute(140), "Filter change", "Li")
+        for value in range(0, 50, 5):
+            self.at(minute(value))
+        advice, = self.incidents.crowding.list(self.number)
+        self.assertEqual(advice["overlaps"], [during])
+        told = [item for item in self.graph_area.people.messages("Li") if item["text"][0] == "message.postpone"]
+        self.assertEqual([item["text"][1]["number"] for item in told], [during])
+        self.assertIn(f"maintenance --postpone {during}", self.run_aco("areas", PIER)[1])
+        for number in (after, elsewhere):
+            self.assertEqual(self.problems(self.incidents.postpone_maintenance, number, "Li")[0][0], "refused.no_crowd_overlap")
+        code, output, _ = self.run_aco("maintenance", "--postpone", str(during))
+        self.assertEqual(code, 0)
+        self.assertIn("Postponed by Li: begins when East pier is no longer crowded", output)
+        self.assertEqual(self.incidents.crowding.list(self.number)[0]["overlaps"], [])
+        for value in range(50, 180, 5):
+            self.at(minute(value))
+        shown = self.incidents.maintenance()[0]
+        self.assertEqual((shown["since"], shown["until"], shown["planned"], shown["waits_for"]),
+                         (times.text(minute(110)), times.text(minute(170)), [times.text(minute(80)), times.text(minute(140))], None))
+        self.assertIn("because of a crowd; announced for", self.run_aco("maintenance")[1])
+
     def test_scenarios(self):
         self.open()
+        self.own_scenario("crowded-pier", "crowded-pier-delayed")
         since = {}
         for name in ("crowded-pier", "crowded-pier-delayed"):
             result = self.simulation.run(name)
@@ -240,6 +269,7 @@ class WrongFiles(Airport):
                          "people-counter.people.from_flights")
         self.open()
         self.assertIsInstance(self.incidents, Incidents)
+        self.own_scenario("crowded-pier")
         group = self.simulation.files.scenario("crowded-pier")["more_flights"][0]
         for item, changes in (("flights", {"flights": [], "more_flights": []}), ("more_flights", {"more_flights": [{**group, "count": 0}]}),
                               ("more_flights", {"more_flights": [{**group, "area": HALL}]}),

@@ -58,6 +58,11 @@ class OwnPlan(Airport):
         self.assertIn("No flights", self.run_aco("flights", "--gate", E02)[1])
         self.assertEqual(self.run_aco("flights", "none")[0], 1)
 
+    def test_parked_while_a_flight_needs_the_gate(self):
+        self.plan(flight("D1", "departure", MORNING + 1800), flight("A1", "arrival", MORNING - 1200, gate=E02),
+                  flight("A2", "arrival", MORNING - 2400, gate="apt:gate:e03"), flight("D2", "departure", MORNING + 3600, gate="apt:gate:e04"))
+        self.assertEqual(self.flights.parked(self.number, MORNING), [E01, E02])
+
     def test_load_follows_the_limits(self):
         def many(count, hour):
             return [flight(f"F{hour}-{place}", "arrival", NOW + hour * HOUR + place * 60) for place in range(count)]
