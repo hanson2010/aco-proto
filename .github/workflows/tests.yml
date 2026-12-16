@@ -1,0 +1,36 @@
+# The quick tests on Linux and Windows for every push and pull request; started by hand, also the slow ones.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Also the slow tests
+        type: boolean
+        default: false
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: SQLite of this Python
+        run: python -c "import sqlite3; print(sqlite3.sqlite_version)"
+      - name: Tests
+        run: python -m tests ${{ inputs.all && '--all' || '' }}

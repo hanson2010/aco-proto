@@ -34,11 +34,11 @@ class Assistant:
 
     def state(self):
         """on, off or not_set."""
-        return "not_set" if not self.settings["address"] else "on" if self.store.on() else "off"
+        return "not_set" if not self.settings["base_url"] else "on" if self.store.on() else "off"
 
     def shown(self):
         uses = self.store.uses()
-        return {"state": self.state(), **{name: self.settings[name] for name in ("format", "address", "model", "outside")},
+        return {"state": self.state(), **{name: self.settings[name] for name in ("format", "base_url", "model", "outside")},
                 "key": bool(self.model.key), "uses": len(uses),
                 **{name: sum(item["judged"] == name for item in uses) for name in ("right", "wrong")},
                 "sent": sorted({kind for item in uses if item["outside"] for kind in item["sent"]}),
@@ -371,16 +371,16 @@ class Assistant:
     # --- comparison with the rules
 
     def compare(self, run, person, language):
-        """What the rules and the model say about the first incident of a run whose cause is known."""
+        """What the rules and the model say about the incident that the run's score judges, in a run whose cause is known."""
         scenario = next(item["scenario"] for item in self.simulation.runs() if item["run"] == run)
-        numbers = [item["number"] for item in self.incidents.list(run) if item["state"] != "merged"]
-        if not numbers:
+        named = self.simulation.judged(self.simulation.files.scenario(scenario)["expected"], run)[1]
+        if not named:
             return {"scenario": scenario, "state": "no_incident", "rules": None, "model": None}
-        shown = self.incidents.show(numbers[0])
+        shown = self.incidents.show(named["number"])
         stated = [(item["resource"], item["kind"]) for item in shown["candidates"]] + \
             [(item["resource"], item["state"]) for item in shown["affected"]]
         rules = self.simulation.judge(scenario, None if shown["result"] == "unknown" else shown["candidates"][0]["resource"], stated)
-        use = self.explain(numbers[0], person, language, mark=False)
+        use = self.explain(named["number"], person, language, mark=False)
         result, found = use["result"], None
         if result:
             cause = None if result["cause"] == "unknown" or result["dropped"] else result["cause"]

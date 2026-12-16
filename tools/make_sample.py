@@ -133,7 +133,7 @@ def power():
     for name, en, zh, circuit, place, minutes in (
             ("it-a", "server room A", "A 机房", "it-a", "apt:room:server-room-a", 30),
             ("it-b", "server room B", "B 机房", "it-b", "apt:room:server-room-b", 30),
-            ("airfield", "airfield lighting", "助航灯光", "airfield", "apt:room:lighting-station", 15)):
+            ("airfield", "airfield lighting", "助航灯光", "airfield", "apt:room:lighting-station", 30)):
         ups = add(f, f"mec:ups:{name}", text(f"UPS {en}", f"{zh}不间断电源"), "P0", place, POWER_TEAM,
                   rated_kw=200, reserve_min=minutes)
         link(f, f"mec:circuit:{circuit}", "POWERS", ups)

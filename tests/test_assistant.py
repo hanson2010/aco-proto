@@ -81,9 +81,9 @@ class WithModel(Recovery):
     def set(self, **changes):
         """Opens the assistant with these settings."""
         write_json(self.catalogue / "assistant.json", {
-            "format": self.FORMAT, "address": f"http://127.0.0.1:{self.server.server_address[1]}", "model": "stand-in",
+            "format": self.FORMAT, "base_url": f"http://127.0.0.1:{self.server.server_address[1]}", "model": "stand-in",
             "form": "schema", "outside": self.OUTSIDE, "seconds": 5, "queries": 5, **changes})
-        with mock.patch.dict(os.environ, {"ACO_LLM_KEY": KEY}):
+        with mock.patch.dict(os.environ, {"ACO_LLM_API_KEY": KEY}):
             self.assistant = Assistant(self.database, self.catalogue, self.graph_area, self.signals, self.incidents,
                                        self.actions, self.simulation, self.reviews, create=True)
         self.addCleanup(self.assistant.store.close)
@@ -252,7 +252,7 @@ class Connection(WithModel):
         self.assertEqual(self.explain()["state"], "answered")
         self.answers(lambda records: "```json\n" + json.dumps(self.cause()(records)) + "\n```")
         self.assertEqual(self.explain()["state"], "answered")
-        self.set(address="http://127.0.0.1:9")
+        self.set(base_url="http://127.0.0.1:9")
         self.assertEqual(self.explain()["state"], "failed")
         self.assertEqual(self.incidents.show(1), before)
         self.assertEqual(self.actions.show(1)["state"], "rehearsed")
@@ -263,12 +263,36 @@ class Connection(WithModel):
         self.assertEqual(self.problems(self.explain)[0][0], "refused.assistant_off")
         self.assertEqual(self.server.requests, [])
         self.assistant.switch(True, "Li")
-        self.set(address=None)
+        self.set(base_url=None)
         self.assertEqual(self.problems(self.explain)[0][0], "refused.assistant_not_set")
 
     def test_wrong_settings(self):
-        for name, value in (("format", "x"), ("address", "ftp://a"), ("form", "x"), ("outside", "no"), ("seconds", 0), ("queries", 1.5)):
+        for name, value in (("format", "x"), ("base_url", "ftp://a"), ("form", "x"), ("outside", "no"), ("seconds", 0), ("queries", 1.5)):
             self.assertEqual(self.problems(self.set, **{name: value})[0][1]["item"], name)
+
+    def test_settings_of_this_computer(self):
+        """assistant.local.json, which git does not keep, replaces single settings. No settings file may hold a key."""
+        write_json(self.catalogue / "assistant.local.json", {"model": "local", "seconds": 7})
+        self.set()
+        self.assertEqual((self.assistant.settings["model"], self.assistant.settings["seconds"], self.assistant.settings["form"]),
+                         ("local", 7, "schema"))
+        for name in ("key", "api_key", "Access_Token", "secret"):
+            write_json(self.catalogue / "assistant.local.json", {name: "sk-1"})
+            self.assertEqual(self.problems(self.set)[0], ("refused.secret_in_file", {"item": name, "variable": "ACO_LLM_API_KEY"}))
+        (self.catalogue / "assistant.local.json").unlink()
+        self.assertEqual(self.problems(self.set, api_key="sk-1")[0][0], "refused.secret_in_file")
+
+    def test_settings_from_the_environment(self):
+        """ACO_LLM_BASE_URL, ACO_LLM_MODEL and ACO_LLM_FORMAT replace the files; empty ones are left out."""
+        write_json(self.catalogue / "assistant.local.json", {"model": "local"})
+        address = f"http://127.0.0.1:{self.server.server_address[1]}"
+        with mock.patch.dict(os.environ, {"ACO_LLM_BASE_URL": f" {address} ", "ACO_LLM_MODEL": "from-env", "ACO_LLM_FORMAT": ""}):
+            self.set(base_url=None)
+        self.assertEqual((self.assistant.settings["base_url"], self.assistant.settings["model"], self.assistant.settings["format"]),
+                         (address, "from-env", self.FORMAT))
+        with mock.patch.dict(os.environ, {"ACO_LLM_FORMAT": "x", "ACO_LLM_BASE_URL": "ftp://a"}):
+            self.assertEqual(sorted(found[1]["variable"] for found in self.problems(self.set)),
+                             ["ACO_LLM_BASE_URL", "ACO_LLM_FORMAT"])
 
     def test_queries(self):
         """Each query adds records with the rights of the person, and a failed one is shown as failed."""
@@ -618,12 +642,12 @@ class TextsOfAnswers(Artificial, WithModel):
     def use(self, *arguments, say=None, **options):
         if say is not None:
             self.answers(*say)
-        with mock.patch.dict(os.environ, {"ACO_LLM_KEY": KEY}):
+        with mock.patch.dict(os.environ, {"ACO_LLM_API_KEY": KEY}):
             return self.output(*arguments, "--by", "LI", **options)
 
     @slow
     def test_every_command(self):
-        self.set(address=None)
+        self.set(base_url=None)
         self.graph_area.people.set_role("LI", "admin", "Li")
         self.prepare()
         folder = self.folder / "own"

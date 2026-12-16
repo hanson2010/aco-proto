@@ -60,8 +60,12 @@ def timeline(words, found, actions, orders, records, review):
     change = found["trigger"]["change"]
     if change:
         add(change["at"], "change", _pair(t, words.name(change['resource']), t.content(change['text'])))
+    together = {}  # the alerts of one resource that began at the same time share a line
     for alert in found["alerts"]:
-        add(alert["started"], "alert", _alert(words, alert), ended=alert["ended"])
+        together.setdefault((alert["resource"], alert["started"]), []).append(alert)
+    for (resource, started), same in together.items():
+        ended = None if any(item["ended"] is None for item in same) else max(item["ended"] for item in same)
+        add(started, "alert", _pair(t, words.name(resource), t("web.also").join(_alert(words, item) for item in same)), ended=ended)
     for candidate in found["candidates"]:
         logs = {}
         for item in candidate["evidence"]:
@@ -97,18 +101,19 @@ def _pair(t, name, text):
 
 
 def _alert(words, alert):
-    t, name = words.t, words.name(alert["resource"])
+    """What an alert says, without the name of its resource."""
+    t = words.t
     if alert["metric"] is None:
-        return _pair(t, name, t("cause." + {"missing": "silent", "declining": "declining"}.get(alert["kind"], "alarm")))
+        return t("cause." + {"missing": "silent", "declining": "declining"}.get(alert["kind"], "alarm"))
     metric = words.metric(alert["resource"], alert["metric"])
     if alert["value"] is None:
-        return _pair(t, name, t("web.with_range", text=metric, range=t("web.unusable")))
+        return t("web.with_range", text=metric, range=t("web.unusable"))
     value, side = words.amount(alert["resource"], alert["metric"], alert["value"]), "high" if alert["high"] is not None else "low"
     if alert[side] is None:
-        return _pair(t, name, f"{metric} {value}")
+        return f"{metric} {value}"
     key = "usual" if alert["kind"] == "out_of_range" else "limit"
     usual = t(f"web.{key}_{side}", value=words.amount(alert["resource"], alert["metric"], alert[side]))
-    return _pair(t, name, t("web.with_range", text=f"{metric} {value}", range=usual))
+    return t("web.with_range", text=f"{metric} {value}", range=usual)
 
 
 def _event(words, add, item):

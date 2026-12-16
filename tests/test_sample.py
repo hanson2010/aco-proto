@@ -14,7 +14,7 @@ from aco.collection.network import Inbox
 from aco.graph.service import Graph
 from aco.pkg import cli
 
-from .support import CATALOGUE, ROOT, Case, enter, ids, slow
+from .support import CATALOGUE, ROOT, THIS_COMPUTER, Case, enter, ids, slow
 from .test_equipment_scenarios import BELTS
 
 EXPECTED = ROOT / "tests" / "expected"
@@ -185,7 +185,7 @@ class Readme(Case):
     def test_week(self):
         """With fewer readings, as in the other tests of wear."""
         shutil.rmtree(self.catalogue)
-        shutil.copytree(CATALOGUE, self.catalogue)
+        shutil.copytree(CATALOGUE, self.catalogue, ignore=THIS_COMPUTER)
         self.fewer_readings(BELTS)
         commands = self.part(until=self.SAFETY)
         end = commands.index("approve 3") + 2

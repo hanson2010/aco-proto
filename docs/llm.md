@@ -11,14 +11,24 @@ Documents are `.md` or `.txt` files. Each starts with title, version, owner, dat
 whether it may be sent to an outside LLM; use the files in `catalogue/documents/`, which are invented, as a pattern.
 A changed document needs a new version.
 
-Without an LLM, `ask` lists the passages it found. To connect one, fill in `catalogue/assistant.json`, and put the key, if
-the service needs one, into the environment variable `ACO_LLM_KEY`:
+Without an LLM, `ask` lists the passages it found. To connect one, set environment variables; they take the place of the
+settings below. The key is read only from `ACO_LLM_API_KEY`, and a settings file with a key in it is refused:
+
+```
+export ACO_LLM_FORMAT=claude
+export ACO_LLM_BASE_URL=https://api.anthropic.com
+export ACO_LLM_MODEL=claude-opus-5-5
+export ACO_LLM_API_KEY=...
+```
+
+Other settings that differ from `catalogue/assistant.json` go into `catalogue/assistant.local.json`, which git does not keep.
+Environment variables come first, then that file, then `assistant.json`. The tests never use them.
 
 | Setting | Value |
 |---|---|
-| `format` | `chat-completions` for OpenAI and compatible services or local programs such as Ollama; `claude` for the Claude API |
-| `address` | Address without `/chat/completions` or `/v1/messages`, such as `http://localhost:11434/v1`; `null` switches the LLM off |
-| `model` | Name of the model |
+| `format`, `ACO_LLM_FORMAT` | `chat-completions` for OpenAI and compatible services or local programs such as Ollama; `claude` for the Claude API |
+| `base_url`, `ACO_LLM_BASE_URL` | Address without `/chat/completions` or `/v1/messages`, such as `http://localhost:11434/v1`; `null` switches the LLM off |
+| `model`, `ACO_LLM_MODEL` | Name of the model |
 | `form` | `schema` if the service can keep to a JSON schema, otherwise `json` |
 | `outside` | `true` if the LLM runs outside the airport's systems |
 | `seconds`, `queries` | Longest wait for an answer, and most additional queries for one task |

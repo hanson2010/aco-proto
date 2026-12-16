@@ -37,8 +37,11 @@ function board(data, states) {
   const lane = name => Object.entries(shown[name] || {}).sort((a, b) => marked(b[1]) - marked(a[1]) || b[1].length - a[1].length).map(([kind, found]) =>
     `<div class="group"><span>${esc(S.names.types[kind][0])} ×${found.length}</span><div class="cells">${found.sort((a, b) => rank(a) - rank(b)).map(id =>
       `<button class="cell ${states[id]} ${dim(id)}" data-r="${esc(id)}" data-tip="${esc(`${nm(id)}: `)}${stateText(id, data)}" aria-label="${esc(`${nm(id)}: `)}${stateText(id, data)}"></button>`).join('')}</div></div>`).join('')
-  const services = `<div class="svcs">${ids.filter(id => type(id)[2]).sort((a, b) => rank(a) - rank(b) || (resource(a)[2] || '').localeCompare(resource(b)[2] || '')).map(id =>
-    service(id, states[id], `${esc(resource(id)[2])}${comma()}${stateText(id, data)}${available(data.availability[id])}`, allowed(data.availability[id]))).join('')}</div>`
+  const tile = id => service(id, states[id], `${esc(resource(id)[2])}${comma()}${stateText(id, data)}${available(data.availability[id])}`, allowed(data.availability[id]))
+  const sorted = ids.filter(id => type(id)[2]).sort((a, b) => rank(a) - rank(b) || (resource(a)[2] || '').localeCompare(resource(b)[2] || ''))
+  const silent = sorted.filter(id => states[id] == 'unknown')  // without readings in this run: folded, so that the others stand out
+  const services = `<div class="svcs">${sorted.filter(id => states[id] != 'unknown').map(tile).join('')}</div>${
+    silent.length ? fold('silent services', t('services_silent', {count: silent.length}), `<div class="svcs">${silent.map(tile).join('')}</div>`) : ''}`
   const legend = `<div class="legend">${ORDER.map(state => `<button data-filter="${state}" aria-pressed="${S.filter == state}">${cell(state)}${T(state)} <b class="num">${
     ids.filter(id => !type(id)[2] && states[id] == state).length}</b></button>`).join('')}</div>`
   const row = (name, content) => `<div class="lane"><h3>${T(name)}</h3>${content}</div>`
@@ -240,12 +243,19 @@ function llm(data) {
 
 export const SPEEDS = [[0, 'speed_most'], [1, 'speed_real'], [30, 'speed_30'], [120, 'speed_120']]
 
+/** What the scoring of a run compared: each check with what was found, and what was expected where it differs. */
+function checks(found) {
+  const value = item => Array.isArray(item) ? item.map(value).join(comma()) || '–' : item == null ? '–' : S.names.resources[item] ? nm(item) : String(item)
+  return `<ul class="checks">${found.map(check => `<li>${cell(check.right ? 'normal' : 'abnormal')} ${T(`check_${check.check}`)}${colon()}${esc(value(check.found))}${
+    check.right ? '' : ` <span class="sub">(${T('check_expected', {value: value(check.expected)})})</span>`}</li>`).join('')}</ul>`
+}
+
 function simulation(data) {
   const run = may('run'), busy = S.live.active
   const begin = form(['start'], [pick('scenario', t('scenario'), data.scenarios, 'flight-peak-change', {groups: true}),
     pick('speed', t('speed'), SPEEDS.map(([value, key]) => [value, t(key)]), 30), field('seed', t('seed'), {kind: 'number', value: 1, required: true}), tick('fixed', t('run_fixed'), '1'), tick('without_actions', t('run_without'), '1')], t('run_start'), {icon: 'player-play', main: true, run: true})
   const rows = data.runs.map(item => [`<span class="num">${item.run}</span>`, `${esc(item.title)}${item.limits == 'fixed' ? `<br><span class="small sub">${T('run_fixed')}</span>` : ''}${item.actions ? '' : `<br><span class="small sub">${T('run_without')}</span>`}`,
-    T(`run_${item.state}`), `${moment(item.started)} –<br>${moment(item.now)}`, item.right == null ? '–' : T(item.right ? 'run_right' : 'run_wrong'),
+    T(`run_${item.state}`), `${moment(item.started)} –<br>${moment(item.now)}`, item.right == null ? '–' : fold(`checks ${item.run}`, t(item.right ? 'run_right' : 'run_wrong'), checks(item.checks)),
     `<div class="row">${(S.run ?? data.runs[0].run) == item.run ? `<span class="sub">${T('run_shown')}</span>` : `<button class="btn lite" data-look="${item.run == data.runs[0].run ? '' : item.run}">${T('run_look')}</button>`}${
       item.state == 'waiting' && run && !busy ? `<button class="btn lite" data-continue="${item.run}">${ic('player-play')}${T('continue')}</button>` : ''}</div>`])
   const mode = `<p class="sub">${T(`mode_${data.mode}_about`)}</p>${may('decide') ? `<span class="seg">${['act', 'advice'].map(name => `<button data-do="${esc(JSON.stringify(['mode', name]))}" aria-pressed="${data.mode == name}">${T(`mode_${name}`)}</button>`).join('')}</span>` : ''}`
@@ -260,13 +270,13 @@ function settings(data) {
   const every = Object.keys(S.names.resources).filter(id => type(id)[2])
   const choose = form(['choices', '--priority=@priority', '--service=@service', '--system=@system'], [`<fieldset><legend>${T('choice_priorities')}</legend><div class="ticks">${data.priorities.map(name => tick('priority', name, name, choice.priorities.includes(name))).join('')}</div></fieldset>`,
     `<fieldset><legend>${T('choice_services')}</legend><div class="ticks">${every.map(id => tick('service', nm(id), id, choice.services.includes(id))).join('')}</div></fieldset>`, field('system', t('choice_systems'), {value: choice.systems.join(', '), hint: 'IT, MEC'})], t('save'))
-  const messages = data.messages.map(item => `<div class="item"><div class="sub small">${moment(item.at)}${item.incident ? `${comma()}<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>` : ''}</div><p>${esc(item.text)}</p></div>`).join('')
+  const messages = data.messages.map(item => `<div class="item ${item.unread ? 'unread' : ''}"><div class="sub small">${moment(item.at)}${item.incident ? `${comma()}<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>` : ''}</div><p>${esc(item.text)}</p></div>`).join('')
   const people = data.people.map(item => [esc(item.name), may('manage') ? `<select data-role="${esc(item.name)}" aria-label="${esc(item.name)}">${data.roles.map(([key, text]) => `<option value="${key}" ${item.role == key ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select>` : esc(item.role_name),
     may('manage') && item.name != own.name ? doing(['person', '--remove', '--', item.name], t('remove'), 'x') : ''])
   const add = may('manage') ? fold('person', t('person_add'), form(['person', '--role=@role', '--', '@name'], [field('name', t('name'), {required: true}), pick('role', t('role'), data.roles, 'viewer')], t('person_add'))) : ''
   const model = `<p>${T(`llm_${data.assistant}`)}</p>${data.assistant != 'not_set' && may('decide') ? `<div class="row">${data.assistant == 'on' ? doing(['assistant', '--off'], t('turn_off'), 'x') : doing(['assistant', '--on'], t('turn_on'), 'check')}</div>` : ''}`
   return title(t('settings')) + `<div class="halves"><div class="col">${card(t('own'), look)}${card(t('choice'), `<p class="sub">${T('choice_about')}</p>${choose}<div class="row">${doing(['choices', '--reset'], t('choice_reset'), 'refresh')}</div>`)}${card(t('llm'), model)}</div>
-    <div class="col">${card(t('messages'), messages ? `<div class="tall">${messages}</div>` : none('messages_none'))}${card(t('people'), `<p class="sub">${T('no_passwords')}</p>${table([t('name'), t('role'), ''], people)}${add}`, {aside: reading(['refusals'], t('refusals'))})}</div></div>`
+    <div class="col">${card(t('messages'), messages ? `<div class="tall">${messages}</div>` : none('messages_none'), {aside: data.messages.some(item => item.unread) ? doing(['messages'], t('mark_read'), 'check') : ''})}${card(t('people'), `<p class="sub">${T('no_passwords')}</p>${table([t('name'), t('role'), ''], people)}${add}`, {aside: reading(['refusals'], t('refusals'))})}</div></div>`
 }
 
 export const PAGES = {overview, incidents, incident, maintenance, reviews, simulation, settings}

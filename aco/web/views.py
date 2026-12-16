@@ -66,9 +66,9 @@ class Views:
                     "rights": {role: [right for right, least in RIGHTS.items() if ROLES.index(role) >= ROLES.index(least)]
                                for role in ROLES}, "texts": t.texts("web")}
 
-    def need(self, person):
+    def need(self, person, right="see", request="web"):
         with People(self.place[0]) as people:
-            people.need(person, "see", "web")
+            people.need(person, right, request)
 
     def set_own(self, values, person):
         view = values.get("view") if values.get("view") in VIEWS else None
@@ -80,9 +80,17 @@ class Views:
         with contextlib.ExitStack() as stack:
             return self.pages[name](Areas(*self.place, t, stack), values, person)
 
-    def state(self):
-        """A number that changes with every change in the database, and the background run."""
-        return {"change": self._change(), "run": self.runs.state(), "ran": self._ran()}
+    def state(self, person):
+        """A number that changes with every change in the database, the background run, and the unread messages of the person."""
+        return {"change": self._change(), "run": self.runs.state(), "ran": self._ran(), "unread": self._unread(person)}
+
+    def _unread(self, person):
+        with self.lock:
+            try:
+                return self.watch.execute("SELECT count(*) FROM people_message WHERE person = ? AND read IS NULL",
+                                          ((person or "").strip(),)).fetchone()[0]
+            except sqlite3.OperationalError:  # no tables yet
+                return 0
 
     def _change(self):
         with self.lock:
@@ -412,15 +420,17 @@ class Views:
             [item["name"], t.content(item["title"]) if item["minutes"] is None else
              t("scenario.line", title=t.content(item["title"]), time=simulated_time(t, item["minutes"]))]
             for item in group["scenarios"]]] for group in areas.simulation.scenario_groups()]
-        return {"scenarios": groups, "runs": runs[::-1],
-                "mode": areas.actions.mode()["mode"], "waiting": self._waiting(areas, runs[-1]["run"]) if runs else []}
+        shown = self._run(areas, values)  # for the clock, as on the other pages
+        return {"run": shown, "scenarios": groups, "runs": runs[::-1],
+                "mode": areas.actions.mode()["mode"], "waiting": self._waiting(areas, shown["number"]) if shown else []}
 
     def _settings(self, areas, values, person):
         t, messages = areas.t, []
         for item in areas.people.messages(person, unread=False)[::-1][:50]:
             key, found = item["text"]
             words = {name: ", ".join(map(t.content, value)) or "–" if isinstance(value, list) else value for name, value in found.items()}
-            messages.append({"at": item["at"], "run": item["run"], "incident": item["incident"], "text": t(key, **words)})
+            messages.append({"at": item["at"], "run": item["run"], "incident": item["incident"], "text": t(key, **words),
+                             "unread": item["read"] is None})
         return {"own": areas.people.person(person), "priorities": PRIORITIES, "messages": messages,
                 "roles": [[role, t(f"people.role_{role}")] for role in ROLES],
                 "people": [{**item, "role_name": t(f"people.role_{item['role']}")} for item in areas.people.list()],

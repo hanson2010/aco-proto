@@ -73,7 +73,8 @@ export const priority = (name, big) => name ? `<span class="p ${esc(name)} ${big
 export function incidentLine(item, business = false) {
   if (business && item.services) {
     const named = item.services.length ? item.services.slice(0, 2).map(one => `${nm(one.service)}${colon()}${t(one.state)}`).join(comma()) + (item.services.length > 2 ? ` +${item.services.length - 2}` : '') : t('no_service_affected')
-    const facts = [`${t('incident')} ${item.number}`, item.flights ? t('flights_affected', {flights: nf(item.flights), passengers: nf(item.passengers)}) : '', item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody')].filter(Boolean)
+    const now = item.state == 'open' && item.services.some(one => one.state == 'failing')  // as on the page of the incident
+    const facts = [`${t('incident')} ${item.number}`, item.flights ? t(now ? 'flights_affected' : 'flights_depended', {flights: nf(item.flights), passengers: nf(item.passengers)}) : '', item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody')].filter(Boolean)
     return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${esc(named)}</b><br><span class="sub">${facts.map(esc).join(t('stop'))}</span></span></a>`
   }
   const facts = [t('opened', {time: when(item.opened)}), t('alerts', {count: item.alerts}), item.state == 'open' ? item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody') : t(`incident_${item.state}`, {number: item.merged_into})]

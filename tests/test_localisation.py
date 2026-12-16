@@ -46,7 +46,7 @@ def marked(tree):
 
 def direct_texts(output, allowed=()):
     """English words in an output that are no identifiers, options, file names or allowed words."""
-    output = re.sub(r"\S*[:\\]\S+|--?[a-z-]+", " ", output)
+    output = re.sub(r"\S*[:\\]\S+|\S*/\S*/\S+|--?[a-z-]+", " ", output)  # Windows and POSIX paths, options
     return [word for word in re.findall(r"[A-Za-z_]+", output) if re.search("[a-z]{2}", word) and word not in allowed]
 
 

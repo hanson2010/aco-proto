@@ -75,7 +75,8 @@ Before the first run, only Simulation, Reviews and Settings are shown.
 Choose the speed "As fast as possible" for scenarios that simulate a week. One run at a time can be active on the pages. Export
 saves a review, figures, a comparison or a draft as one HTML file, which a browser can print or save as PDF.
 
-Loading and confirming data, `learn` and `measure` are possible only with commands.
+Loading and confirming data, `learn` and `measure` are possible only with commands, except that an admin can load the sample
+airport on the Simulation page while no airport is loaded.
 
 ## Documentation
 

@@ -53,7 +53,7 @@ answer itself. A request for more records is part of the answer, so ACO does not
 | `seconds` | Longest waiting time for one answer, 60 |
 | `queries` | Most additional queries for one task, 5 |
 
-- The key is read from the environment variable `ACO_LLM_KEY`. It is never stored, shown or sent in a text.
+- The key is read from the environment variable `ACO_LLM_API_KEY`. It is never stored, shown or sent in a text.
 - Without an address the assistant is off. This is how the sample is delivered.
 - No model runs automatically. A person starts every use, so it costs nothing unnoticed and never delays an incident.
 

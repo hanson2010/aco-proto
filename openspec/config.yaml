@@ -11,9 +11,12 @@ context: |
   add-it-scenarios, add-equipment-monitoring, add-failure-knowledge, add-equipment-scenarios,
   add-flight-context, add-safety-critical-scenarios, add-passenger-flow, add-cooling-advice,
   add-flight-peak-scenario, add-learned-trends, add-assisted-analysis,
-  add-improvement-figures, add-operator-views and add-airport-plans are built. The LLM support
-  was tested only with a stand-in; no real model is connected.
-  Tests: python -m tests [MODULE ...] runs them in several processes.
+  add-improvement-figures, add-operator-views, add-collection-protocols, add-reset,
+  add-security-lighting-operations, add-airport-plans and add-maintenance-postponement are built.
+  The LLM support was tested only with a stand-in; no real model is connected.
+  Tests: python -m tests [MODULE ...] runs them in several processes; --changed only those that the
+  uncommitted changes can affect, --all also the slow ones. The pages are checked in a headless Chrome or Edge
+  when one is found (ACO_CHROME names another). .github/workflows/tests.yml runs the quick tests on Linux and Windows.
   The web interface (aco/web) uses uPlot and Tabler Icons, copied into the repository, and no build step.
   The other changes have no valid design yet; design.md and tasks.md files marked "on hold" are not valid.
 

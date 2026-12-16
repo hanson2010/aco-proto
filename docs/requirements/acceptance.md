@@ -15,7 +15,8 @@ The prototype is accepted when every check below passes in one walk-through on s
 
 ## Checks
 
-- [ ] Every scenario in [scenarios.md](scenarios.md) can be repeated and gives its expected result.
+- [x] Every scenario in [scenarios.md](scenarios.md) can be repeated and gives its expected result. `python tools/acceptance.py`
+  runs all of them: 43 of 43 on 2026-12-16.
 - [ ] 300 resources and 1,500 measuring points are shown in one overview, and impact queries give the correct paths.
 - [ ] The configuration fault gives one incident from 12 alerts, with evidence from metrics, logs, relations and changes.
 - [ ] A cause below the confidence limit waits for a person, and an unsupported one is shown as unknown.

@@ -35,7 +35,7 @@ async function fetched() {
     data = await api(route.page, {run: S.run, number: route.page == 'incident' ? route.id : null})
   } catch (problem) {
     if (S.lost) return strip()
-    data = {failed: problem.refused}
+    data = {failed: problem.refused, empty: problem.empty}
     route ??= routeOf()
   }
   if (mine != turn) return
@@ -58,9 +58,16 @@ async function detail() {
   }
 }
 
+const NO_AIRPORT = {offset: 0, resources: {}, types: {}, metrics: {}, plans: [], plans_refused: [], served_by: {}}
+
 async function texts() {
   Object.assign(S, await api('people'))
-  S.names = known() ? await api('names') : null
+  try {
+    S.names = known() ? await api('names') : null
+  } catch (problem) {
+    if (!problem.empty) throw problem
+    S.names = NO_AIRPORT  // nothing is loaded yet; the pages say so and offer the sample
+  }
 }
 
 /** Texts of commands that stand on the page. */
@@ -76,7 +83,9 @@ async function embedded() {
 
 /** Asks for the state of the database and the runs. Returns whether it moved. */
 async function sense() {
-  const {change, run, ran} = await api('state'), moved = change != S.change || ran != S.ran || JSON.stringify(run) != JSON.stringify(S.live)
+  const {change, run, ran, unread} = await api('state')
+  const moved = change != S.change || ran != S.ran || JSON.stringify(run) != JSON.stringify(S.live)
+  if (unread != S.unread) { S.unread = unread; header() }
   Object.assign(S, {change, ran, live: run})
   return moved
 }
@@ -110,7 +119,7 @@ function draw() {
   strip()
   if (!known()) put('#page', welcome())
   else if (S.data) {
-    put('#page', S.data.failed ? notice(t('not_shown'), S.data.failed) : PAGES[S.route.page](S.data, S.route.id))
+    put('#page', S.data.failed ? notice(t('not_shown'), S.data.failed) + (S.data.empty ? sample() : '') : PAGES[S.route.page](S.data, S.route.id))
   }
   const beside = $('#drawer'), open = known() && Boolean(S.open || S.sheet)
   beside.hidden = !open
@@ -141,7 +150,7 @@ function restore() {
 function header() {
   const page = routeOf().page, here = page == 'incident' ? 'incidents' : page, run = S.data?.run
   put('#top', `<a class="mark" href="#/${home()}">ACO</a><nav>${known() ? NAV.filter(([name]) => !early() || !LATER.has(name)).map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
-    <div class="tools">${known() ? `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
+    <div class="tools">${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
     <span class="seg"><button data-lang="en" aria-pressed="${S.lang == 'en'}">EN</button><button data-lang="zh-CN" aria-pressed="${S.lang == 'zh-CN'}">中文</button></span>
     <button class="btn lite solo" data-theme-to aria-label="${T('theme')}">${ic(S.theme == 'light' ? 'moon' : 'sun')}</button></div>
     <div class="clock">${run && S.names ? `<b class="num">${clock(run.now, true)}</b>` : ''}<div class="small sub">${T('simulated')}</div></div>`)
@@ -161,6 +170,10 @@ function strip() {
   }
   put('#strip', parts.map(part => `<div>${part}</div>`).join(''))
 }
+
+/** With no airport loaded: an admin can load the sample here, the same data as the commands of the README. */
+const sample = () => `<div class="blank"><h1>${T('sample')}</h1><p class="sub">${T('sample_about')}</p>${may('manage')
+  ? `<div class="row"><button class="btn main" data-sample>${ic('download')}${T('sample_load')}</button></div>` : `<p class="sub">${T('sample_needs_admin')}</p>`}</div>`
 
 const welcome = () => S.people.length
   ? blank({title: t('who'), text: t('no_passwords'), actions: S.people.map(item =>
@@ -292,11 +305,12 @@ const ACTIONS = {
   continue: value => background({do: 'continue', run: Number(value), speed: S.live.speed}),
   stop: () => background({do: 'stop'}),
   quiet: () => { $('#said').hidden = true },
+  sample: async () => { if (await carryOut(() => api('sample', {}, true))) await reader() },  // the names of the airport are new
   reload: () => location.reload(),
 }
 
 document.addEventListener('click', event => {
-  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-continue],[data-stop],[data-quiet],[data-reload]'); element;) {
+  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload]'); element;) {
     const name = Object.keys(ACTIONS).find(name => name in element.dataset)
     return void ACTIONS[name](element.dataset[name], element.dataset)
   }

@@ -259,11 +259,16 @@ class Simulation:
                 return now, not ended
             now += plant.step
 
-    def _score(self, expected, run):
+    def judged(self, expected, run):
+        """The incidents of a run without merged ones, and the one that scores judge: the one with the expected cause,
+        or else with the expected priority, or else the first, or None."""
         found = [item for item in self.incidents.list(run) if item["state"] != "merged"]
-        # the one with the expected cause, or else with the expected priority, or else the first
         named = next((item for item in found if item["cause"] == expected.get("cause")),
                      next((item for item in found if item["priority"] == expected.get("priority")), found[0] if found else None))
+        return found, named
+
+    def _score(self, expected, run):
+        found, named = self.judged(expected, run)
         return score(expected, found, self.incidents.show(named["number"]) if named else None,
                      sorted({item["area"] for item in self.incidents.crowding.list(run)}),
                      sorted({item["resource"] for item in self.incidents.supplies.list(run)}))
@@ -305,6 +310,7 @@ class Simulation:
         return [{"run": row["run"], "scenario": row["scenario"], "seed": row["seed"], "state": row["state"],
                  "started": times.text(self.signals.run(row["run"])["started"]),
                  "right": json.loads(row["score"])["right"] if row["score"] else None,
+                 "checks": json.loads(row["score"])["checks"] if row["score"] else None,
                  **{name: json.loads(row["settings"])[name] if row["settings"] else default
                     for name, default in (("limits", "usual"), ("actions", True))}}
                 for row in self.store.rows("SELECT * FROM simulation_run ORDER BY run")]

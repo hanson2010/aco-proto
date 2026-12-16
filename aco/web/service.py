@@ -1,6 +1,7 @@
 """The web interface: pages for a browser on this computer."""
 import secrets
 import threading
+from pathlib import Path
 
 from ..pkg.errors import Refused, problem
 from . import export
@@ -62,6 +63,8 @@ class Web:
                 return {"lines": self._command(values, READS, person, t)}
             if name == "run" and change:
                 return self.runs.change(values, person)
+            if name == "sample" and change:
+                return {"lines": self._sample(person, t)}
             if name == "own" and change:
                 return self.views.set_own(values, person)
             if name == "export" and not change:
@@ -69,12 +72,21 @@ class Web:
                 lines = self._command(values, EXPORTS, person, t)
                 return export.file_name(arguments), export.document(t, lines, arguments, person)
             if name == "state" and not change:
-                return self.views.state()
+                return self.views.state(person)
             if not change and name in self.views.pages:
                 return self.views.page(name, values, person, t)
         except Refused as refusal:
-            return {"refused": [t(key, **found) for key, found in refusal.problems]}
+            empty = any(key == "refused.no_resources" for key, _ in refusal.problems)  # the pages offer the sample then
+            return {"refused": [t(key, **found) for key, found in refusal.problems], **({"empty": True} if empty else {})}
         return None
+
+    def _sample(self, person, t):
+        """Loads the sample airport, its measuring points and failures, as the README does. Only an admin, and only these
+        folders: loading other data stays with the commands."""
+        self.views.need(person, "manage", "sample")
+        catalogue = Path(self.place[1])
+        return [line for arguments in (["load", str(catalogue / "airport"), "--source", "airport"], ["load-points"], ["load-failures"])
+                for line in self.execute(arguments, person, t.tag, *self.place)]
 
     def _command(self, values, allowed, person, t):
         arguments = values.get("arguments", [])

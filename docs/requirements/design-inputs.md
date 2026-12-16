@@ -17,6 +17,10 @@ Ideas from the overview that are not requirements. Nothing here is decided.
 - **Notification channels:** WeCom, DingTalk, email, webhook. The prototype can simulate them.
 - **Domestic platforms:** airports use Kylin operating systems and Dameng or Kingbase databases.
 - **Larger scale:** more than 3,000 resources, 10,000 measuring points and 1 million events a day.
+  Measured on 2026-12-16 with `python tools/full_load.py --copies 7 --minutes 25` on one computer with 12 cores: 2,784
+  resources, 15,424 points and 4.1 million events a day in SQLite. 25 simulated minutes took 290 s, 5 times faster than
+  real time, and the configuration fault was found as at the usual size; but the slowest step took 4.9 to 6.8 s of its 5 s
+  in two runs, so ACO is at the edge of falling behind real time at such moments. The sample size takes 0.6 s at most.
 - **Baggage data model:** an early-bag storage system in the public sources uses tables for bags,
   storage positions, equipment state, transport tasks and equipment condition.
 - **Real equipment:** needs written approval, a separate switch and clear responsibility.

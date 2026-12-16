@@ -87,8 +87,8 @@ def assistant(area, options, screen):
         screen.data(found)
         return
     screen.text(f"assistant.state_{found['state']}")
-    if found["address"]:
-        screen.text("assistant.model", model=found["model"], address=found["address"], format=found["format"])
+    if found["base_url"]:
+        screen.text("assistant.model", model=found["model"], address=found["base_url"], format=found["format"])
         screen.text("assistant.outside" if found["outside"] else "assistant.inside")
         screen.text("assistant.key" if found["key"] else "assistant.no_key")
     screen.text("assistant.uses", count=found["uses"], right=found["right"], wrong=found["wrong"])

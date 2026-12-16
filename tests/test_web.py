@@ -1,11 +1,18 @@
-"""The web interface: requests, rights, data of the pages, runs in the background and documents."""
+"""The web interface: requests, rights, data of the pages, runs in the background, documents, and the pages in a browser."""
+import concurrent.futures
 import functools
 import http.client
 import json
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import threading
 import time
+import unittest
 import urllib.parse
+from pathlib import Path
 from unittest import mock
 
 from aco.__main__ import execute
@@ -13,6 +20,7 @@ from aco.pkg import i18n
 from aco.pkg.errors import Refused
 from aco.web import server
 from aco.web.plans import read_plans
+from aco.people.service import People
 from aco.web.service import CHANGES, EXPORTS, READS, Web
 
 from .support import CATALOGUE, Airport, Case, slow
@@ -25,8 +33,14 @@ FAMILIES = {  # texts whose names are put together from a value
     "step": ("detected", "cause", "proposal", "approval", "action", "check", "review", "lesson"), "risk": ("low", "medium", "high"),
     "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "business"),
     "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "lane": ("services", "IT", "MEC", "places"),
-    "was": ("failing", "at_risk", "unknown"), "inspection": ("done", "due", "later"),
+    "was": ("failing", "at_risk", "unknown"),
+    "check": ("incidents", "crowded", "supplies", "cause", "kind", "trigger", "priority", "failure", "not_allowed"), "inspection": ("done", "due", "later"),
     "head": ("service", "level", "state", "target", "downtime", "incidents", "run", "scenario", "span", "result", "empty")}
+# A browser for the pages: ACO_CHROME, or Chrome, Chromium or Edge where they usually are. Without one the browser test is skipped.
+CHROME = os.environ.get("ACO_CHROME") or next(filter(None, map(shutil.which, (
+    "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge"))), None) or next(
+    (path for path in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                       r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe") if Path(path).exists()), None)
 SINGLE = ("abnormal", "reached", "normal", "unknown", "failing", "at_risk", "departure", "arrival", "lost", "restarted",
           "speed_most", "speed_real", "speed_30", "speed_120", *PAGES[1:])
 
@@ -34,8 +48,9 @@ SINGLE = ("abnormal", "reached", "normal", "unknown", "failing", "at_risk", "dep
 class Client:
     """Sends requests to the web interface like its pages."""
 
-    def open(self):
-        self.web = Web(self.database, self.catalogue, execute, "Li", i18n.Translator("en"))
+    def open(self, language="en"):
+        """language: the one in which the pages start."""
+        self.web = Web(self.database, self.catalogue, execute, "Li", i18n.Translator(language))
         self.addCleanup(self.web.__exit__)
         self.addCleanup(self.web.server.shutdown)
         threading.Thread(target=functools.partial(self.web.server.serve_forever, poll_interval=0.02), daemon=True).start()
@@ -274,6 +289,8 @@ class Work(Client, WithModel):
         times = [item["at"] for item in incident["timeline"]]
         self.assertEqual(times, sorted(times))
         self.assertEqual({item["group"] for item in incident["timeline"]}, {"change", "alert", "log", "incident", "action", "review"})
+        # 12 alerts of 5 resources: those of one resource that began together share a line
+        self.assertEqual(len([item for item in incident["timeline"] if item["group"] == "alert"]), 5)
         records = self.get("reviews")["records"]
         self.assertTrue(records)
         self.assertNotIn("refused", self.do("accept", str(records[0]["number"]), "--owner=Zhao"))
@@ -296,6 +313,17 @@ class Work(Client, WithModel):
         for part in ("All data in this document is simulated.", "by Chen", "aco review 1", "waits for a decision"):
             self.assertIn(part, text)
         self.assertNotRegex(text, r"<script|src=|https?://")
+
+    def test_unread_messages(self):
+        """The state tells each person how many messages wait; reading them with the command clears the count."""
+        self.assertEqual(self.get("state")["unread"], 0)
+        self.begin()
+        count = self.get("state")["unread"]
+        self.assertGreater(count, 0)
+        self.assertEqual(sum(item["unread"] for item in self.get("settings")["messages"]), count)
+        self.assertEqual(self.get("state", person="Chen")["unread"], 0)  # a viewer is not told
+        self.assertNotIn("refused", self.do("messages"))
+        self.assertEqual((self.get("state")["unread"], any(item["unread"] for item in self.get("settings")["messages"])), (0, False))
 
     def test_two_admins_and_every_refusal(self):
         self.begin()
@@ -377,7 +405,7 @@ class Work(Client, WithModel):
 
     def test_model_only_suggests(self):
         self.begin()
-        with mock.patch.dict("os.environ", {"ACO_LLM_KEY": "sk-test-5f2c"}):
+        with mock.patch.dict("os.environ", {"ACO_LLM_API_KEY": "sk-test-5f2c"}):
             self.do("assistant", "--on")
             self.assertTrue(self.get("incident", number=1)["assistant"])
             self.answers(self.cause())
@@ -395,6 +423,78 @@ class Work(Client, WithModel):
         self.assertIn(text, found)
         self.assertIn("One &lt;b&gt; line", found)
         self.assertIn("<h2>Part</h2>", found)
+
+
+class SampleAirport(Client, Case):
+    """An admin can load the sample airport on the pages; nobody can load anything else there."""
+
+    def setUp(self):
+        super().setUp()
+        self.catalogue = CATALOGUE
+        with People(self.database, create=True) as people:
+            for name, role in (("Li", "admin"), ("Zhao", "user"), ("Chen", "viewer")):
+                people.set_role(name, role, "Li")
+        self.open()
+
+    def test_only_an_admin_loads_only_the_sample(self):
+        self.assertTrue(self.get("names")["empty"])  # the pages then offer the sample
+        self.assertNotIn("empty", self.get("names", person="Nobody"))
+        for person in ("Zhao", "Chen"):
+            self.assertIn("refused", self.post("sample", person=person))
+        self.assertIn("refused", self.do("load", str(CATALOGUE / "airport"), "--source", "airport"))
+        self.assertNotIn("refused", self.post("sample"))
+        self.assertGreater(len(self.get("names")["resources"]), 300)
+        self.assertEqual(self.post("run", do="start", scenario="configuration-fault", speed=0).get("refused"), None)
+
+
+@unittest.skipUnless(CHROME, "no browser")
+class Browser(Client, WithModel):
+    """Every page in a headless browser, in both languages: drawn, without refusals and without errors of its scripts."""
+    PAGES = ("overview", "simulation", "maintenance", "incidents", "incident/1", "reviews", "settings")
+    begin = Work.begin
+
+    def setUp(self):
+        super().setUp()
+        self.close_all()
+        Client.open(self)
+
+    def open(self, *arguments):
+        WithModel.open(self, *arguments)
+
+    def test_english(self):
+        self.look("en", "overview", "simulation")  # before the first run the overview gives way to the simulation
+        self.every_page("en")
+
+    def test_chinese(self):
+        Client.open(self, "zh-CN")
+        self.every_page("zh-CN")
+
+    def every_page(self, language):
+        self.begin()
+        for view in ("technical", "business"):
+            self.send("/api/own", {"view": view})
+            with concurrent.futures.ThreadPoolExecutor(4) as pool:
+                list(pool.map(lambda page: self.look(language, page), self.PAGES if view == "technical" else ("overview",)))
+
+    def look(self, language, page, shown=None):
+        with tempfile.TemporaryDirectory() as profile:
+            done = subprocess.run([CHROME, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-proxy-server", f"--user-data-dir={profile}",
+                                   "--enable-logging=stderr", "--v=0", "--virtual-time-budget=8000", "--dump-dom",
+                                   f"{self.web.server.address}/#/{page}"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+            logged = done.stderr + next((path.read_text(encoding="utf-8", errors="replace") for path in [Path(profile) / "chrome_debug.log"]
+                                         if path.exists()), "")  # where Windows writes it
+        where, dom = f"{language} #/{page}", done.stdout
+        # only what the pages wrote, not messages of the browser about itself
+        source = f"source: {self.web.server.address}/"
+        self.assertEqual([line for line in logged.splitlines() if ":CONSOLE" in line and source in line], [], where)
+        said = re.search(r'<div id="said"([^>]*)>(.*?)<button', dom, re.S)  # where the pages show what went wrong, errors too
+        self.assertFalse(said and "refused" in said.group(1), f"{where}: {re.sub('<[^>]+>', ' ', said and said.group(2) or '')}")
+        main = re.search(r'<main id="page"[^>]*>(.*?)</main>', dom, re.S)
+        self.assertTrue(main and main.group(1).strip(), where)
+        self.assertNotIn('class="notice"', main.group(1), where)
+        self.assertIn(f'<html lang="{language}"', dom, where)
+        if shown:
+            self.assertIn(f'href="#/{shown}" aria-current="page"', dom, where)
 
 
 class FailurePath(Client, WithModel):

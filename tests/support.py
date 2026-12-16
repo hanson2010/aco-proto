@@ -25,6 +25,7 @@ from aco.simulation.service import Simulation
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = ROOT / "catalogue"
+THIS_COMPUTER = shutil.ignore_patterns("*.local.json")  # settings of the computer, such as a longer wait for the model
 OWN_SCENARIOS = Path(__file__).parent / "scenarios"  # scenarios for tests only, not offered to people
 
 # Names are Chinese so that English words in an output can only come from the program.
@@ -104,7 +105,9 @@ class Case(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.folder)
-        kept = {name: value for name, value in os.environ.items() if name not in ("LC_ALL", "LC_MESSAGES", "LANG")}
+        # nor the model of this computer: the tests use a stand-in
+        kept = {name: value for name, value in os.environ.items()
+                if name not in ("LC_ALL", "LC_MESSAGES", "LANG") and not name.startswith("ACO_LLM_")}
         for patch in (mock.patch.dict(os.environ, {**kept, "ACO_HOME": str(self.folder / "home")}, clear=True),
                       mock.patch.object(i18n, "system_language", lambda: None),
                       mock.patch.object(cli, "DATABASE", self.folder / "default.db")):  # never the real one
@@ -186,7 +189,7 @@ class Airport(Case):
     def setUp(self):
         super().setUp()
         shutil.rmtree(self.catalogue)
-        shutil.copytree(CATALOGUE, self.catalogue)
+        shutil.copytree(CATALOGUE, self.catalogue, ignore=THIS_COMPUTER)
         if Airport.loaded is None:  # loading once is enough for all tests
             enter(self.database)
             with Graph(self.database, self.catalogue, create=True) as graph:

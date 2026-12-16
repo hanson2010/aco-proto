@@ -1,6 +1,6 @@
 {
   "format": "chat-completions",
-  "address": null,
+  "base_url": null,
   "model": "",
   "form": "schema",
   "outside": true,
