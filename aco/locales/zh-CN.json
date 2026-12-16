@@ -605,6 +605,7 @@
   "alert": {
     "fixed_limit": "{{time}}  {{resource}}：{{metric}} {{value}}，限值 {{range}}",
     "out_of_use": "结束于 {{time}}：已停用",
+    "run_ended": "结束于 {{time}}：关闭事件时运行已结束",
     "unsafe": "{{time}}  {{resource}}：{{metric}} {{value}}，超出安全限值，{{range}}",
     "declining": "{{time}}  {{resource}}：性能持续劣化",
     "worse": "{{metric}}：{{value}}，该负载下正常值 {{normal}}，限值 {{limit}}",

@@ -1,5 +1,5 @@
 // Keeps the page up to date: asks the server, draws, and carries out what a person clicks.
-import {S, api, keep, t, T, esc, ic, nm, clock, colon, may, stateOf} from './core.js'
+import {S, api, keep, t, T, esc, ic, nm, clock, colon, comma, may, stateOf} from './core.js'
 import {mount, nameOf, tip} from './draw.js'
 import {PAGES, SPEEDS, panel} from './pages.js'
 import {blank, notice} from './parts.js'
@@ -53,7 +53,7 @@ async function detail() {
     const found = await api('resource', {id, run: S.data?.run?.number})
     if (S.open == id) S.detail = found
   } catch (problem) {
-    say('refused', problem.refused)
+    say('refused', problem.refused, problem.resources)
     S.open = null
   }
 }
@@ -123,7 +123,11 @@ function draw() {
   }
   const beside = $('#drawer'), open = known() && Boolean(S.open || S.sheet)
   beside.hidden = !open
-  beside.classList.toggle('wide', Boolean(S.sheet && !S.sheet.members))
+  // the body knows too: on a wide screen it makes room for the drawer (app.css)
+  const wide = open && Boolean(S.sheet && !S.sheet.members)
+  beside.classList.toggle('wide', wide)
+  document.body.classList.toggle('broad', wide)
+  document.body.classList.toggle('docked', open)
   put('#drawer', open ? panel() : '')
   restore()
   const again = mark && !active.isConnected && [...document.querySelectorAll('a,button,input,select,textarea,summary,g.node,g.spot')].find(element => sign(element) == mark)
@@ -181,12 +185,14 @@ const welcome = () => S.people.length
   : blank({title: t('who'), text: t('nobody_yet'), code: 'python -m aco person NAME --role admin'})
 
 let quiet
-function say(kind, found) {
+/** resources: those that the texts are about, shown as links to them. */
+function say(kind, found, resources = []) {
   clearTimeout(quiet)
   const box = $('#said')
   box.hidden = !found?.length
   box.className = kind
-  box.innerHTML = `<div>${(found || []).slice(0, 6).map(text => `<p>${esc(text)}</p>`).join('')}</div><button class="btn lite solo" data-quiet aria-label="${T('close')}">${ic('x')}</button>`
+  const links = resources.length ? `<p>${resources.map(name => `<button class="plain" data-r="${esc(name)}">${esc(nm(name))}</button>`).join(comma())}</p>` : ''
+  box.innerHTML = `<div>${(found || []).slice(0, 6).map(text => `<p>${esc(text)}</p>`).join('')}${links}</div><button class="btn lite solo" data-quiet aria-label="${T('close')}">${ic('x')}</button>`
   if (kind == 'done') quiet = setTimeout(() => { box.hidden = true }, 8000)
 }
 
@@ -210,7 +216,7 @@ async function carryOut(request, sheet) {
   } catch (problem) {
     clearTimeout(wait)
     if (!problem.refused) throw problem
-    say('refused', problem.refused)
+    say('refused', problem.refused, problem.resources)
     return false
   } finally {
     busy = false
@@ -244,7 +250,7 @@ async function showSheet(args, title) {
     if (S.sheet?.args == args) S.sheet.found = lines
   } catch (problem) {
     S.sheet = null
-    say('refused', problem.refused)
+    say('refused', problem.refused, problem.resources)
   }
   draw()
 }
@@ -257,7 +263,7 @@ async function save(args) {
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 60000)
     say('done', [t('exported', {file: found.name})])
-  } catch (problem) { say('refused', problem.refused) }
+  } catch (problem) { say('refused', problem.refused, problem.resources) }
 }
 
 /** Fills the fields of a form into its arguments; an empty field leaves its argument out. */
@@ -337,6 +343,8 @@ document.addEventListener('submit', async event => {
 document.addEventListener('input', event => {
   const form = event.target.closest('form[data-key]')
   if (form) (S.typed[form.dataset.key] ||= {})[event.target.name] = new FormData(form).getAll(event.target.name)
+  const whole = form?.querySelector(`[data-whole="${CSS.escape(event.target.name)}"]`)  // the whole text of a choice that the field cuts off
+  if (whole) whole.textContent = event.target.selectedOptions?.[0]?.text || ''
 })
 document.addEventListener('change', async event => {
   const {dataset, value} = event.target

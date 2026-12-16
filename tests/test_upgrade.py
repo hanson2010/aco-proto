@@ -30,6 +30,7 @@ DROP TABLE incidents_supply; ALTER TABLE incidents_incident DROP COLUMN beside;
 DROP TABLE signals_forecast; DROP TABLE incidents_crowding;
 DROP TABLE actions_alarm; DROP TABLE actions_inspection;
 DROP TABLE signals_flight_plan; DROP TABLE signals_flight; DROP TABLE signals_flight_change;
+ALTER TABLE signals_run DROP COLUMN ended;
 UPDATE area_version SET version = 2 WHERE area = 'signals';
 DROP TABLE incidents_use; ALTER TABLE incidents_alert DROP COLUMN ended_by; ALTER TABLE actions_work_order DROP COLUMN quiet;
 UPDATE area_version SET version = 5 WHERE area = 'incidents';
@@ -76,6 +77,7 @@ class BeforeEquipment(Recovery):
         db.close()
         self.open()
         self.assertEqual(content(), before)
+        self.assertEqual(self.signals.run(1)["ended"], self.signals.run(1)["now"])  # the run had finished
         self.close_all()
         db = sqlite3.connect(self.database, isolation_level=None)
         db.executescript(BEFORE_EQUIPMENT)

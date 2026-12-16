@@ -51,6 +51,7 @@ CREATE TABLE signals_forecast (
     PRIMARY KEY (run, area, at)
 ) STRICT;
 """
+RUN_END = "ALTER TABLE signals_run ADD COLUMN ended INTEGER;"  # a run that ended gets no more readings
 SCHEMA = """
 CREATE TABLE signals_run (
     number INTEGER PRIMARY KEY,
@@ -119,12 +120,12 @@ CREATE TABLE signals_kept (
 ) STRICT;
 CREATE INDEX signals_event_resource ON signals_event (run, kind, resource, at);
 CREATE INDEX signals_event_time ON signals_event (run, kind, at);
-""" + FLIGHT_LOAD + PLAN + FORECAST
+""" + FLIGHT_LOAD + PLAN + FORECAST + RUN_END
 UPGRADES = {2: "ALTER TABLE signals_source ADD COLUMN point TEXT;" + FLIGHT_LOAD, 3: PLAN,
-            4: FORECAST}
+            4: FORECAST, 5: RUN_END}
 
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="signals", version=4, schema=SCHEMA, create=create, wait=wait,
+        super().__init__(path, area="signals", version=5, schema=SCHEMA, create=create, wait=wait,
                          upgrades=UPGRADES)

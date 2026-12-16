@@ -56,6 +56,10 @@ class Signals:
     def move_clock(self, run, now):
         self.store.db.execute("UPDATE signals_run SET now = ? WHERE number = ?", (now, run))
 
+    def end(self, run):
+        """The run gets no more readings."""
+        self.store.db.execute("UPDATE signals_run SET ended = now WHERE number = ? AND ended IS NULL", (run,))
+
     def run(self, number=None):
         """The run with this number, or the latest."""
         found = self.store.rows("SELECT * FROM signals_run WHERE ?1 IS NULL OR number = ?1 ORDER BY number DESC LIMIT 1",

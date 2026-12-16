@@ -222,9 +222,11 @@ class Simulation:
             self.signals.expire(run)
         except BaseException:
             self._set(run, state="stopped")
+            self.signals.end(run)
             self.actions.finish(run, self.signals.run(run)["now"])
             raise
         self._set(run, state="finished", score=json.dumps(result))
+        self.signals.end(run)
         return {"run": run, "state": "finished", "score": result}
 
     def _set(self, run, **values):

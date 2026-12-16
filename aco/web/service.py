@@ -77,7 +77,10 @@ class Web:
                 return self.views.page(name, values, person, t)
         except Refused as refusal:
             empty = any(key == "refused.no_resources" for key, _ in refusal.problems)  # the pages offer the sample then
-            return {"refused": [t(key, **found) for key, found in refusal.problems], **({"empty": True} if empty else {})}
+            # resources that a refusal is about, such as those with active alerts: the pages link to them
+            resources = sorted({name for _, found in refusal.problems for name in found.get("resources", ())})
+            return {"refused": [t(key, **found) for key, found in refusal.problems], **({"empty": True} if empty else {}),
+                    **({"resources": resources} if resources else {})}
         return None
 
     def _sample(self, person, t):

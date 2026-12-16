@@ -226,7 +226,7 @@ function reviews(data, chosen) {
   const runs = data.runs.map(number => [number, `${t('run')} ${number}`]), pair = S.typed.pair
   const compare = data.runs.length > 1 ? card(t('compare'), `<form class="form inline" data-pair>${pick('first', t('run_first'), runs, pair?.[0] || data.runs[0])}${pick('second', t('run_second'), runs, pair?.[1] || data.runs[1])}<button class="btn">${T('compare_do')}</button></form>${
     pair ? embed(['compare', ...pair], {title: false}) : ''}`, {aside: pair ? exporting(['compare', ...pair]) : ''}) : ''
-  return title(t('reviews')) + `<div class="grid wide"><div class="col">${card(t('reviews'), list || none('reviews_none'))}${card(t('records'), data.records.map(record).join('') || none('records_none'))}
+  return title(t('reviews')) + `<div class="grid"><div class="col">${card(t('reviews'), list || none('reviews_none'))}${card(t('records'), data.records.map(record).join('') || none('records_none'))}
     ${follow ? card(t('follow_ups'), follow) : ''}</div><div class="col">${shown}${llm(data)}${figures}${compare}</div></div>`
 }
 
@@ -252,14 +252,16 @@ function checks(found) {
 
 function simulation(data) {
   const run = may('run'), busy = S.live.active
-  const begin = form(['start'], [pick('scenario', t('scenario'), data.scenarios, 'flight-peak-change', {groups: true}),
+  const chosen = S.typed.start?.scenario?.[0] || 'flight-peak-change'
+  const whole = data.scenarios.flatMap(([, items]) => items).find(([name]) => name == chosen)?.[1] || ''
+  const begin = form(['start'], [pick('scenario', t('scenario'), data.scenarios, 'flight-peak-change', {groups: true}), `<p class="small sub" data-whole="scenario">${esc(whole)}</p>`,
     pick('speed', t('speed'), SPEEDS.map(([value, key]) => [value, t(key)]), 30), field('seed', t('seed'), {kind: 'number', value: 1, required: true}), tick('fixed', t('run_fixed'), '1'), tick('without_actions', t('run_without'), '1')], t('run_start'), {icon: 'player-play', main: true, run: true})
   const rows = data.runs.map(item => [`<span class="num">${item.run}</span>`, `${esc(item.title)}${item.limits == 'fixed' ? `<br><span class="small sub">${T('run_fixed')}</span>` : ''}${item.actions ? '' : `<br><span class="small sub">${T('run_without')}</span>`}`,
-    T(`run_${item.state}`), `${moment(item.started)} –<br>${moment(item.now)}`, item.right == null ? '–' : fold(`checks ${item.run}`, t(item.right ? 'run_right' : 'run_wrong'), checks(item.checks)),
+    T(`run_${item.state}`), `<span class="whole">${moment(item.started)} –</span><br><span class="whole">${moment(item.now)}</span>`, item.right == null ? '–' : fold(`checks ${item.run}`, t(item.right ? 'run_right' : 'run_wrong'), checks(item.checks)),
     `<div class="row">${(S.run ?? data.runs[0].run) == item.run ? `<span class="sub">${T('run_shown')}</span>` : `<button class="btn lite" data-look="${item.run == data.runs[0].run ? '' : item.run}">${T('run_look')}</button>`}${
       item.state == 'waiting' && run && !busy ? `<button class="btn lite" data-continue="${item.run}">${ic('player-play')}${T('continue')}</button>` : ''}</div>`])
   const mode = `<p class="sub">${T(`mode_${data.mode}_about`)}</p>${may('decide') ? `<span class="seg">${['act', 'advice'].map(name => `<button data-do="${esc(JSON.stringify(['mode', name]))}" aria-pressed="${data.mode == name}">${T(`mode_${name}`)}</button>`).join('')}</span>` : ''}`
-  return title(t('simulation')) + `<div class="grid wide"><div class="col">${card(t('run_new'), !run ? none('run_needs_role') : busy ? none('run_busy') : begin)}${card(t('mode'), mode)}</div>
+  return title(t('simulation')) + `<div class="grid"><div class="col">${card(t('run_new'), !run ? none('run_needs_role') : busy ? none('run_busy') : begin)}${card(t('mode'), mode)}</div>
     <div class="col">${card(t('runs'), rows.length ? table(['run', 'scenario', 'state', 'span', 'result', 'empty'].map(key => t(`head_${key}`)), rows) : none('runs_none'))}</div></div>`
 }
 

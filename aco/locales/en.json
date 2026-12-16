@@ -615,6 +615,7 @@
   "alert": {
     "fixed_limit": "{{time}}  {{resource}}: {{metric}} {{value}}, limit {{range}}",
     "out_of_use": "ended {{time}}: taken out of use",
+    "run_ended": "ended {{time}}: the run had ended when the incident was closed",
     "unsafe": "{{time}}  {{resource}}: {{metric}} {{value}}, beyond its safety limit, {{range}}",
     "declining": "{{time}}  {{resource}}: slowly getting worse",
     "worse": "{{metric}}: {{value}}, normal for this load {{normal}}, limit {{limit}}",

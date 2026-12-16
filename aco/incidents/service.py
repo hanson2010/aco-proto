@@ -759,8 +759,12 @@ class Incidents:
         incident, person, now = self._decided_by(number, person, "close")
         with self.store.change():
             active = [alert for alert in self.store.alerts(number) if alert["ended"] is None]
-            if active:
-                raise Refused(problem("refused.alerts_active", number=str(number), count=len(active)))
+            # once a run has ended, no readings can end its alerts: closing ends them
+            if active and self.signals.run(incident["run"])["ended"] is None:
+                raise Refused(problem("refused.alerts_active", number=str(number), count=len(active),
+                                      resources=sorted({alert["resource"] for alert in active})))
+            for alert in active:
+                self.store.update("alert", alert["number"], ended=now, ended_by="run_ended")
             self.store.update("incident", number, state="closed", closed_by=person, closed_at=now)
             self.store.event(number, now, "closed", person, **({"note": note.strip()} if (note or "").strip() else {}))
 

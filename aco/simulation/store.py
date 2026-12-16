@@ -31,10 +31,13 @@ ALTER TABLE simulation_run RENAME TO simulation_before;
 INSERT INTO simulation_run SELECT run, scenario, seed, state, score, NULL FROM simulation_before;
 DROP TABLE simulation_before;
 {OPERATION}""",
-            3: SETTINGS}
+            3: SETTINGS,
+            # runs that are over: the signals area keeps when they ended since its version 5
+            4: "UPDATE signals_run SET ended = now WHERE ended IS NULL"
+               " AND number IN (SELECT run FROM simulation_run WHERE state IN ('finished', 'stopped'));"}
 
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="simulation", version=3, schema=RUN + SETTINGS + OPERATION, create=create, wait=wait,
+        super().__init__(path, area="simulation", version=4, schema=RUN + SETTINGS + OPERATION, create=create, wait=wait,
                          upgrades=UPGRADES)

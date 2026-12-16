@@ -358,12 +358,22 @@ class Decisions(Airport):
     def test_refusals(self):
         self.change_file("scenarios/configuration-fault", lambda content: content["faults"][0].update(minutes=None))
         self.run_scenario()
-        self.assertEqual(self.problems(self.incidents.close, 1, "Li"),
-                         [("refused.alerts_active", {"number": "1", "count": 12})])
+        ended = self.signals.run(1)["ended"]
+        self.assertEqual(ended, self.signals.run(1)["now"])
+        self.signals.store.db.execute("UPDATE signals_run SET ended = NULL")  # as if the run could still go on
+        [(key, found)] = self.problems(self.incidents.close, 1, "Li")
+        self.assertEqual((key, found["number"], found["count"]), ("refused.alerts_active", "1", 12))
+        self.assertIn(DATABASE, found["resources"])  # the pages link to them
         self.assertEqual(self.problems(self.incidents.close, 1, " ")[0][0], "refused.no_name")
         self.assertEqual(self.problems(self.incidents.close, 7, "Li")[0][0], "refused.unknown_incident")
         self.assertEqual(self.problems(self.incidents.confirm_cause, 1, "it:host:none", "Li")[0][0],
                          "refused.unknown_resource")
+        # no readings can end the alerts of a run that has ended: closing the incident ends them
+        self.signals.end(1)
+        self.incidents.close(1, "Li")
+        self.assertEqual({(alert["ended"], alert["ended_by"]) for alert in self.incidents.show(1)["alerts"]
+                          if alert["ended_by"]}, {(times.text(ended), "run_ended")})
+        self.assertIn("the run had ended", self.run_aco("incident", "1")[1])
 
     def test_settings_are_checked(self):
         write_json(self.catalogue / "analysis.json", {})

@@ -6,14 +6,9 @@ context: |
   analysis, alerting, action, improvement. It covers two domains with one model:
   IT systems (IT) and airport electromechanical systems (MEC).
 
-  Stage: the requirements are agreed. add-localisation, add-resource-graph,
-  add-incident-detection, add-governed-recovery, add-operations-priorities,
-  add-it-scenarios, add-equipment-monitoring, add-failure-knowledge, add-equipment-scenarios,
-  add-flight-context, add-safety-critical-scenarios, add-passenger-flow, add-cooling-advice,
-  add-flight-peak-scenario, add-learned-trends, add-assisted-analysis,
-  add-improvement-figures, add-operator-views, add-collection-protocols, add-reset,
-  add-security-lighting-operations, add-airport-plans and add-maintenance-postponement are built.
-  The LLM support was tested only with a stand-in; no real model is connected.
+  Stage: the requirements are agreed. Every change that is built is archived: its requirements are in
+  openspec/specs and its proposal, design and tasks in openspec/changes/archive. Only evaluate-reuse-candidates is open.
+  The LLM support is tested with a stand-in, and was measured with a real model on 2026-12-16 (aco measure).
   Tests: python -m tests [MODULE ...] runs them in several processes; --changed only those that the
   uncommitted changes can affect, --all also the slow ones. The pages are checked in a headless Chrome or Edge
   when one is found (ACO_CHROME names another). .github/workflows/tests.yml runs the quick tests on Linux and Windows.

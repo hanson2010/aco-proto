@@ -563,7 +563,7 @@ def _alert(words, screen, alert):
     known = words.signals.known[resource].get(metric)
     if alert["kind"] == "over_limit" and known and known.fixed:
         key = "alert.fixed_limit"  # usual values play no part
-    end = t("alert.out_of_use" if alert["ended_by"] else "alert.ended", time=words.time(alert["ended"])) \
+    end = t(f"alert.{alert['ended_by']}" if alert["ended_by"] else "alert.ended", time=words.time(alert["ended"])) \
         if alert["ended"] else t("alert.active")
     screen.text("alert.line", 1, text=t(key, **values), end=end)
     for item in alert.get("declining", ()):

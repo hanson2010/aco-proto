@@ -1,3 +1,4 @@
+import contextlib
 import datetime
 import json
 import os
@@ -216,6 +217,16 @@ class Artificial:
                 people.set_role(name, role, "LI")
         settings.save(person="LI")
 
+    def going_on(self, call):
+        """call, while the runs seem to go on: then active alerts are not ended by closing."""
+        with contextlib.closing(sqlite3.connect(self.database, isolation_level=None)) as db:
+            ended = db.execute("SELECT number, ended FROM signals_run").fetchall()
+            db.execute("UPDATE signals_run SET ended = NULL")
+            try:
+                return call()
+            finally:
+                db.executemany("UPDATE signals_run SET ended = ? WHERE number = ?", [(at, number) for number, at in ended])
+
     def output(self, *arguments, expected=0):
         code, out, error = self.run_aco(*arguments, "--lang", "xx", locales=self.locales)
         self.assertEqual(code, expected, (arguments, error))
@@ -332,7 +343,8 @@ class TextsOfRuns(Artificial, Airport):
             self.output("evidence", database, "--run", "1"), self.output("evidence", gateway, "--run", "3"),
             self.output("evidence", "it:rack:a01"), self.output("quarantine"), self.output("receive", str(late)),
             self.output("quarantine"), self.output("expire"),
-            self.output("close", "1", *by, expected=1), self.output("close", "3", *by, expected=1),
+            self.output("close", "1", *by, expected=1), self.going_on(lambda: self.output("close", "3", *by, expected=1)),
+            self.output("close", "3", *by), self.output("incident", "3"),
             self.output("close", "99", *by, expected=1), self.output("incidents", "--run", "99", expected=1),
             self.output("run", "none", expected=1), self.output("evidence", database, "--since", "X", expected=1)]
         outputs += self.outputs_of_actions(by)
