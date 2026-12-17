@@ -2,9 +2,15 @@
 import {S, t, T, esc, nf, nm, type, resource, metric, unit, clock, moment, seconds, colon} from './core.js'
 
 /** value and high: shares of the limit. */
+/** The share of a limit from which a value, now or expected, is near the limit. */
+export const NEAR = 0.9
+
+/** Whether a value against a limit is near it, now or as expected. */
+export const near = item => Math.max(item.value || 0, item.highest || 0) / item.limit >= NEAR
+
 export function meter(id, text, value, high, more = '') {
   const widest = 1.25, at = share => `${Math.min(share / widest, 1) * 100}%`
-  const state = value >= 1 ? 'bad' : Math.max(value || 0, high || 0) >= 0.9 ? 'warn' : ''
+  const state = value >= 1 ? 'bad' : Math.max(value || 0, high || 0) >= NEAR ? 'warn' : ''
   return `<div class="meter"><button class="plain" data-r="${esc(id)}">${esc(nm(id))}</button><span class="num">${text}</span>
     <div class="track"><i class="${state}" style="width:${at(value || 0)}"></i><u class="lim" style="left:${at(1)}"></u>${
     high == null ? '' : `<u style="left:${at(high)}"></u>`}</div>${more}</div>`

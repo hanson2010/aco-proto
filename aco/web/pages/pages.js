@@ -1,6 +1,6 @@
 // The pages. Each one gets its data and returns HTML; nothing here changes anything.
 import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
-import {limits, flights, diagram, chart} from './draw.js'
+import {limits, near, flights, diagram, chart} from './draw.js'
 import {plan} from './plan.js'
 import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, cardOf, hint, HELP, HELP_GROUPS, TOPICS, none, blank, lines, embed, priority, incidentLine, action, order, service, notice} from './parts.js'
 
@@ -60,9 +60,7 @@ function board(data, states) {
     ids.filter(id => !type(id)[2] && states[id] == state).length}</b></button>`).join('')}</div>`
   const row = (name, content) => `<div class="lane"><h3>${T(name)}</h3>${content}</div>`
   const groups = name => row(`lane_${name}`, `<div class="groups">${lane(name)}</div>`)
-  const counted = Object.values(data.services), failing = counted.filter(state => state == 'failing').length
-  const short = `<div class="line"><span class="grow">${T('services_short', {failing, risk: counted.length - failing})}</span><button data-view="business">${T('view_business')}</button></div>`
-  return [cardOf('lane_services', `<p class="sub small">${T('services_about')}</p>${services}`, {kind: 'services'}), cardOf('lane_services', short),
+  return [cardOf('lane_services', `<p class="sub small">${T('services_about')}</p>${services}`, {kind: 'services'}),
     cardOf('all_resources', groups('IT') + groups('MEC') + groups('places'), {aside: legend, kind: 'board'})]
 }
 
@@ -117,7 +115,7 @@ function overview(data) {
   data.reach = new Set(data.behind)
   const states = Object.fromEntries(Object.keys(S.names.resources).map(id => [id, stateOf(id, data)]))
   const view = S.view || (S.people.find(item => item.name == S.person)?.view == 'business' ? 'business' : 'technical')
-  const [first] = data.waiting, [services, short, all] = board(data, states), business = view == 'business'
+  const [first] = data.waiting, [services, all] = board(data, states), business = view == 'business'
   const decide = first ? `<div class="decide"><div><div class="small sub">${T('waits', {count: data.waiting.length})}</div><b>${esc(first.name)}</b>${first.cause ? comma() + esc(nm(first.cause)) : ''}</div>
     <a class="btn main" href="${first.incident ? `#/incident/${first.incident}` : '#/maintenance'}">${T('open_decision')}</a></div>` : ''
   const views = `<span class="seg">${['technical', 'business'].map(name => `<button data-view="${name}" aria-pressed="${view == name}">${T(`view_${name}`)}</button>`).join('')}</span>`
@@ -125,10 +123,12 @@ function overview(data) {
   const air = !failing ? data.affected.all ? T('flights_risk', {count: nf(data.affected.all)}) : '' : data.affected.flights ? T('flights_affected', {flights: nf(data.affected.flights), passengers: nf(data.affected.passengers)}) : ''
   const alarms = data.alarms.length ? `<div class="alarm">${ic('alert-triangle')}<b>${T('fire_alarm')}</b> ${data.alarms.map(nm).map(esc).join(comma())} <a href="#/maintenance">${T('details')}</a></div>` : ''
   const flying = cardOf('flights', flights(data), {aside: `<span class="sub">${air}</span>`, kind: 'flights'})
+  // only areas and circuits near their limit, in both views: the maintenance page shows all of them with the measures
+  const close = data.limits.filter(near)
+  const limited = close.length ? cardOf('near_limits', limits(close, false), {aside: `<a class="btn lite" href="#/maintenance">${T('details')}</a>`}) : ''
   return `${alarms}<div class="state"><div><h1>${esc(headline(data, states, view))}${hint('page_overview')}</h1><div class="under">${views}${data.mode == 'advice' ? `<span class="sub">${T('mode_advice_now')}</span>` : ''}</div></div>${decide}</div>
-    <div class="grid"><div class="col">${cardOf('open_incidents', data.incidents.length ? data.incidents.map(item => incidentLine(item, business)).join('') : none('incidents_none'))}${
-    cardOf(business ? 'limits_people' : 'limits_power', limits(data.limits.filter(item => (item.unit == 'people') == business), false, business ? 'limits_people_none' : 'limits_power_none'))}</div>
-    <div class="col">${business ? services + flying + plans(byServices(states), data.parked) : all + plans(states, data.parked) + short}</div></div>`
+    <div class="grid"><div class="col">${cardOf('open_incidents', data.incidents.length ? data.incidents.map(item => incidentLine(item, business)).join('') : none('incidents_none'))}${limited}</div>
+    <div class="col">${business ? services + flying + plans(byServices(states), data.parked) : all + plans(states, data.parked)}</div></div>`
 }
 
 // --- incidents
@@ -224,11 +224,13 @@ function maintenance(data) {
     item.ended_by ? `${comma()}${T('ended_by', {person: item.ended_by})}` : ''}${postponed(item)}</span></span>${overlaps(item) && work && latest ? doing(['maintenance', '--postpone', `${item.number}`], t('postpone'), '') : ''}${!item.ended_by && work ? doing(['maintenance', '--end', `${item.number}`], t('end'), 'x') : ''}</div>`).join('')
   const plan = work ? fold('maintenance', t('maintenance_add'), form(['maintenance', '@resource', '--from=@from', '--until=@until', '--note=@note'],
     [`<label><span>${T('head_resource')}</span><input name="resource" list="resources" required></label>`, field('from', t('from'), {kind: 'datetime-local', required: true, value: now}), field('until', t('to'), {kind: 'datetime-local', required: true, value: later}), field('note', t('note'))], t('maintenance_add'))) : ''
+  // Left: what the equipment does, to read. Right: safety and work, to act on; a fire alarm first, because it blocks actions.
   return title(t('maintenance'), '', 'page_maintenance') + data.settings.filter(item => item.waits).map(item => action(item)).join('') + `<div class="halves"><div class="col">
+    ${cardOf('condition', condition || none('condition_none'), {aside: `<div class="row">${reading(['failures'], t('failures'))}${reading(['learned'], t('learned'))}</div>`})}
     ${cardOf('limits', limits(data.limits, true))}${data.cooling ? cardOf('cooling', embed(['cooling', ...run]), {aside: reading(['cooling', '--results', ...run], t('cooling_results'))}) : ''}
     ${data.settings.filter(item => !item.waits).map(item => action(item)).join('')}</div>
-    <div class="col">${cardOf('condition', condition || none('condition_none'), {aside: `<div class="row">${reading(['failures'], t('failures'))}${reading(['learned'], t('learned'))}</div>`})}
-    ${cardOf('alarms', alarms || none('alarms_none'))}${cardOf('inspections', rounds || none('inspections_none'))}${cardOf('maintenance_windows', (planned || none('maintenance_none')) + plan)}</div></div>${resourceList()}`
+    <div class="col">${cardOf('alarms', alarms || none('alarms_none'))}${cardOf('maintenance_windows', (planned || none('maintenance_none')) + plan)}${
+    cardOf('inspections', rounds || none('inspections_none'))}</div></div>${resourceList()}`
 }
 const resourceList = () => `<datalist id="resources">${Object.entries(S.names.resources).map(([id, item]) => `<option value="${esc(id)}">${esc(item[0])}</option>`).join('')}</datalist>`
 
@@ -253,8 +255,9 @@ function reviews(data, chosen) {
   const runs = data.runs.map(number => [number, `${t('run')} ${number}`]), pair = S.typed.pair
   const compare = data.runs.length > 1 ? cardOf('compare', `<form class="form inline" data-pair>${pick('first', t('run_first'), runs, pair?.[0] || data.runs[0])}${pick('second', t('run_second'), runs, pair?.[1] || data.runs[1])}<button class="btn">${T('compare_do')}</button></form>${
     pair ? embed(['compare', ...pair], {title: false}) : ''}`, {aside: pair ? exporting(['compare', ...pair]) : ''}) : ''
+  // Left: from a review to its preventive records to the work they ask for. Right: to read, then what the LLM drafts from it.
   return title(t('reviews'), '', 'page_reviews') + `<div class="grid"><div class="col">${cardOf('reviews', list || none('reviews_none'))}${cardOf('records', data.records.map(record).join('') || none('records_none'))}
-    ${follow ? cardOf('follow_ups', follow) : ''}</div><div class="col">${shown}${llm(data)}${figures}${compare}</div></div>`
+    ${follow ? cardOf('follow_ups', follow) : ''}</div><div class="col">${shown}${figures}${compare}${llm(data)}</div></div>`
 }
 
 function llm(data) {
@@ -304,15 +307,17 @@ function settings(data) {
     may('manage') && item.name != own.name ? doing(['person', '--remove', '--', item.name], t('remove'), 'x') : ''])
   const add = may('manage') ? fold('person', t('person_add'), form(['person', '--role=@role', '--', '@name'], [field('name', t('name'), {required: true}), pick('role', t('role'), data.roles, 'viewer')], t('person_add'))) : ''
   const model = `<p>${T(`llm_${data.assistant}`)}</p>${data.assistant != 'not_set' && may('decide') ? `<div class="row">${data.assistant == 'on' ? doing(['assistant', '--off'], t('turn_off'), 'x') : doing(['assistant', '--on'], t('turn_on'), 'check')}</div>` : ''}`
-  return title(t('settings'), '', 'page_settings') + `<div class="halves"><div class="col">${cardOf('own', look)}${cardOf('choice', `<p class="sub">${T('choice_about')}</p>${choose}<div class="row">${doing(['choices', '--reset'], t('choice_reset'), 'refresh')}</div>`)}${cardOf('llm', model)}</div>
-    <div class="col">${cardOf('messages', messages ? `<div class="tall">${messages}</div>` : none('messages_none'), {aside: data.messages.some(item => item.unread) ? doing(['messages'], t('mark_read'), 'check') : ''})}${cardOf('people', `<p class="sub">${T('no_passwords')}</p>${table([t('name'), t('role'), ''], people)}${add}`, {aside: reading(['refusals'], t('refusals'))})}</div></div>`
+  // Left: you, your messages and which ones you want. Right: what holds for everyone.
+  return title(t('settings'), '', 'page_settings') + `<div class="halves"><div class="col">${cardOf('own', look)}${cardOf('messages', messages ? `<div class="tall">${messages}</div>` : none('messages_none'), {aside: data.messages.some(item => item.unread) ? doing(['messages'], t('mark_read'), 'check') : ''})}
+    ${cardOf('choice', `<p class="sub">${T('choice_about')}</p>${choose}<div class="row">${doing(['choices', '--reset'], t('choice_reset'), 'refresh')}</div>`)}</div>
+    <div class="col">${cardOf('people', `<p class="sub">${T('no_passwords')}</p>${table([t('name'), t('role'), ''], people)}${add}`, {aside: reading(['refusals'], t('refusals'))})}${cardOf('llm', model)}</div></div>`
 }
 
 // --- help
 
 /** Labels of the places that are not cards, for the list of places under a topic. */
 const PLACES = {steps: 'step_detected', action: 'action', order: 'order', simulated: 'simulated', scenario: 'scenario', speed: 'speed',
-  seed: 'seed', fixed: 'run_fixed', without: 'run_without', limits_people: 'limits_people', limits_power: 'limits_power',
+  seed: 'seed', fixed: 'run_fixed', without: 'run_without',
   page_overview: 'overview', page_simulation: 'simulation', page_maintenance: 'maintenance', page_incidents: 'incidents',
   page_incident: 'incident', page_reviews: 'reviews', page_settings: 'settings', resource: 'resource_panel'}
 const explain = key => S.texts[`explain.${key}`] || ''

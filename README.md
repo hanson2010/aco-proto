@@ -63,7 +63,7 @@ so does a new start. Choose your name at the top right: there are no passwords h
 
 | Page | Content |
 |---|---|
-| Overview | What needs attention now and open incidents. The business view shows airport services with their availability this month, flights, people against limits, and a plan colored by services. The technical view shows IT components, MEC equipment and places, power against limits, and a plan colored by equipment |
+| Overview | What needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, flights and a plan colored by services. The technical view shows IT components, MEC equipment and places, and a plan colored by equipment |
 | Simulation | Start, continue or end a run, change its speed, and let ACO act or only advise |
 | Maintenance | Condition and wear, load against limits, cooling, fire alarms, inspections and maintenance windows |
 | Incidents | For each incident: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
