@@ -236,7 +236,7 @@ def _value(screen, name, item):
         return t("figures.not_available")
     if name in ("detect", "recover"):
         return Words(None, screen).duration(value)
-    if name in ("cause", "actions", "undone"):
+    if name in ("cause", "agreement", "actions", "undone"):
         return t("figures.percent", value=round(value * 100))
     return t("figures.days", value=round(value, 1)) if name == "wear" else _number(t, value)
 
@@ -272,7 +272,11 @@ def _figures(screen, found):
                           else _value(screen, name, figure))
             if figure["left_out"]:
                 values[-1] = t("figures.without", text=values[-1], count=figure["left_out"])
+            if figure.get("warn"):
+                values[-1] = t("figures.warn", text=values[-1])
         yield 2, t("figures.line", name=t(f"figures.name_{name}"), value=" | ".join(values))
+        if any(item["figures"][name].get("warn") for item in found):
+            yield 3, t(f"figures.warn_{name}")
     yield 1, t("figures.goals")
     for name in ("detect", "cause", "recover"):
         goals = [item["goals"][name] for item in found]
@@ -307,7 +311,8 @@ def _entries(area, screen, found, name):
                 value = t("figures.prevention", text=value, records=", ".join(map(str, item["records"]))) if item["records"] \
                     else t("figures.no_prevention", text=value)
             else:
-                value = t("yes" if item["value"] else "no") if name == "cause" else t.format(item["value"])
+                value = t("yes" if item["value"] else "no") if name == "cause" else \
+                    t(f"figures.agreement_{item['agreement']}") if name == "agreement" else t.format(item["value"])
             yield 2, t("figures.entry", incident=item["incident"], run=item["run"], value=value)
         if figure["left_out"]:
             yield 2, t("figures.others", count=figure["left_out"])

@@ -42,6 +42,7 @@ class Analysis:
         for candidate in top:
             candidate["kind"] = self._kind(candidate["resource"])
             self._support(candidate)
+            candidate["against"] = self._against(candidate)
         first = top[0]
         trigger = self._trigger(first["resource"])
         unknown = confidence < self.settings["confidence.unknown_below"]
@@ -52,6 +53,7 @@ class Analysis:
             "candidates": top,
             "trigger": trigger,
             "next_check": self._next_check(first, ranked) if unknown else None,
+            "ruled_out": [item for item in map(self._ruled_out, self.excluded) if item],
             "ranges": [{"resource": resource, "metric": metric, "from": start, "low": found.low, "high": found.high,
                         "usual": found.usual} for (resource, metric, start), found in sorted(self.ranges.items())
                        if found],
@@ -66,8 +68,9 @@ class Analysis:
             for cause in self.paths.causes(resource):
                 reached[cause] = reached.get(cause, 0) + 1
         measured = self.signals.expected(self.run)
-        common = {cause for cause, count in reached.items() if count > 1 and cause not in measured}
-        return sorted(set(self.started) | common)
+        common = {cause for cause, count in reached.items() if count > 1 and cause not in self.started}
+        self.excluded = sorted(common & measured.keys())
+        return sorted(set(self.started) | (common - measured.keys()))
 
     def _candidate(self, resource):
         affected = self.paths.affected(resource)
@@ -119,12 +122,12 @@ class Analysis:
 
     # --- kind of cause
 
-    def _range(self, resource, name, metric, at):
-        key = resource, name, slot(at)
-        if key not in self.ranges:
-            self.ranges[key] = normal_range(self.signals, self.run, resource, name, metric, at, self.settings,
-                                            self.until)
-        return self.ranges[key]
+    def _range(self, resource, name, metric, at, kept=None):
+        """kept: where the range is kept; the ranges of the result by default, which the pages draw."""
+        kept, key = self.ranges if kept is None else kept, (resource, name, slot(at))
+        if key not in kept:
+            kept[key] = normal_range(self.signals, self.run, resource, name, metric, at, self.settings, self.until)
+        return kept[key]
 
     def _high_demand(self, resource):
         """The first reading of a demand that stays above its normal range, or None."""
@@ -205,6 +208,42 @@ class Analysis:
                 continue
             self._record(resource, "path", [resource, *(step[1] for step in path)],
                          {"start": resource, "steps": [{"relation": kind, "id": there} for kind, there in path]})
+
+    def _against(self, candidate):
+        """Records that argue against a candidate. They give no points: the ranking stays as it is."""
+        resource, found = candidate["resource"], []
+        affected, own = self.paths.affected(resource), self.started.get(resource)
+        if own is not None:
+            earlier = sorted((self.started[other], other) for other in candidate["explained"]
+                             if other in affected and self.started[other] < own - self.settings["incident.first_s"])
+            found += [{"kind": "later", "resource": other, "at": at, "own": own,
+                       "alerts": self._alerts_of(other)} for at, other in earlier[:SHOWN]]
+        alone = [other for other in sorted(self.started) if other != resource and other not in candidate["explained"]]
+        if alone:
+            found.append({"kind": "unexplained", "resources": alone[:SHOWN], "count": len(alone),
+                          "alerts": [number for other in alone[:SHOWN] for number in self._alerts_of(other)]})
+        return found
+
+    def _alerts_of(self, resource):
+        return [alert["number"] for alert in self.alerts if alert["resource"] == resource]
+
+    def _ruled_out(self, resource):
+        """A common cause that is measured and stayed normal, with its newest readings, or None.
+        Missing, uncertain or bad readings never rule a resource out, nor does a metric without a normal range."""
+        readings, kept = [], {}
+        for name, metric in self.signals.expected(self.run)[resource].items():
+            found = self.signals.readings(self.run, resource, name, self.since, self.until, self.until)
+            if not found or any(item.quality for item in found):
+                return None
+            judged = [(item, self._range(resource, name, metric, item.at, kept)) for item in found]
+            judged = [(item, limits) for item, limits in judged if limits]
+            if any(limits.outside(item.value) for item, limits in judged):
+                return None
+            if judged:
+                item, limits = judged[-1]
+                readings.append({"metric": name, "at": item.at, "value": item.value, "low": limits.low,
+                                 "high": limits.high})
+        return {"resource": resource, "readings": readings} if readings else None
 
     def _trigger(self, resource):
         """A change shortly before. It gives no points and never makes a cause more certain."""

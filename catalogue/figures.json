@@ -1,5 +1,7 @@
 {
   "detect_minutes": 2,
   "cause_share": 0.8,
-  "approval_minutes": 3
+  "approval_minutes": 3,
+  "agreement_warn_share": 0.9,
+  "agreement_least": 10
 }

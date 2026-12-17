@@ -22,6 +22,7 @@ PRAGMA foreign_keys = OFF;
 DROP TABLE incidents_fixed; DROP TABLE actions_without;
 ALTER TABLE incidents_maintenance DROP COLUMN held; ALTER TABLE incidents_maintenance DROP COLUMN planned;
 ALTER TABLE incidents_maintenance DROP COLUMN postponed_by;
+ALTER TABLE incidents_incident DROP COLUMN cause_agreement;
 ALTER TABLE simulation_run DROP COLUMN settings; ALTER TABLE simulation_run DROP COLUMN recorded;
 UPDATE area_version SET version = 2 WHERE area = 'simulation';
 ALTER TABLE incidents_incident DROP COLUMN doubt; ALTER TABLE actions_request DROP COLUMN suggested;

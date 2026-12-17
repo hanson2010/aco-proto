@@ -101,6 +101,9 @@ People do not fill in forms to teach a tool. Industrial-AIOps takes its labels f
 done after a diagnosis, recorded anyway in its audit, and asks a person at most for one click among the
 ranked hypotheses or "none of these", never for free text. Dismissing a false alarm is a label too.
 
+ACO already asks for the finding when a work order based on a failure mode is closed, and records
+whether the match was correct. The finding does not confirm the cause of the incident.
+
 **Take:** when a work order is closed with a finding, treat that finding as the confirmed cause of its
 incident, unless a person already confirmed another one.
 

@@ -341,14 +341,82 @@ class Decisions(Airport):
         self.assertEqual((similar["number"], similar["cause_type"], similar["cause_kind"], similar["share"]),
                          (1, "database", "degraded", 1))
         self.assertIn(["database", "connections_used"], similar["alerts"])
+        self.assertEqual(similar["origin"], "unconfirmed")
         self.assertEqual(self.run_scenario("load-peak")["similar"], [])
+
+    def test_evidence_against(self):
+        first, second, _ = self.run_scenario()["candidates"]
+        self.assertEqual(first["against"], [])
+        unexplained, = second["against"]
+        self.assertEqual((unexplained["kind"], unexplained["count"], len(unexplained["resources"])), ("unexplained", 3, 3))
+        self.assertIn(DATABASE, unexplained["resources"])
+        stored = {alert["number"]: alert["resource"] for alert in self.incidents.show(1)["alerts"]}
+        self.assertEqual({stored[number] for number in unexplained["alerts"]}, set(unexplained["resources"]))
+        # the database fails two minutes after the core service that depends on it
+        core = self.fault(CORE, minutes=20, **SLOW)
+        later = {"fault": "connection-leak", "target": DATABASE, "at_minute": 12, "minutes": 10}
+        incident = self.run_scenario(self.scenario(changes=[], faults=[core, later]))
+        database = next(item for item in incident["candidates"] if item["resource"] == DATABASE)
+        found = [item for item in database["against"] if item["kind"] == "later"]
+        self.assertEqual(found[0]["resource"], CORE)
+        self.assertLess(found[0]["at"], found[0]["own"])
+        self.assertEqual(incident["confidence"], self.incidents.repeat(incident["number"])["confidence"])
+
+    def test_ruled_out_only_on_normal_readings(self):
+        incident = self.run_scenario()
+        out = {item["resource"]: item for item in incident["ruled_out"]}
+        self.assertIn(HOST, out)
+        self.assertEqual({item["metric"] for item in out[HOST]["readings"]}, {"cpu_share", "memory_share"})
+        self.assertNotIn(HOST, [item["resource"] for item in incident["candidates"]])
+        self.assertIn("Ruled out: host-a-01 (it:host:a-01), readings normal at", self.run_aco("incident", "1")[1])
+        points = self.signals.intake.points
+        window = [int(times.parse(incident[name]).timestamp()) for name in ("since", "until")]
+        self.signals.store.db.execute("UPDATE signals_reading SET quality = 2 WHERE point = ? AND at = "
+                                      "(SELECT max(at) FROM signals_reading WHERE point = ?1 AND at BETWEEN ? AND ?)",
+                                      (points[HOST, "cpu_share"], *window))
+        self.signals.store.db.execute("DELETE FROM signals_reading WHERE point = ? AND at BETWEEN ? AND ?",
+                                      (points["it:host:b-01", "memory_share"], *window))
+        again = [item["resource"] for item in self.incidents.repeat(1)["ruled_out"]]
+        self.assertNotIn(HOST, again)  # one bad reading
+        self.assertNotIn("it:host:b-01", again)  # readings missing
+        self.assertIn("it:switch:core-a", again)
+
+    def test_agreement_with_the_ranking(self):
+        self.run_scenario()
+        for resource, agreement in ((DATABASE, "first"), (CORE, "other"), (HOST, "outside")):
+            self.incidents.confirm_cause(1, resource, "Li")
+            self.assertEqual(self.incidents.show(1)["confirmed"]["agreement"], agreement)
+        self.incidents.confirm_cause(1, CORE, "Li")
+        # a later analysis that ranks the core service first leaves the recorded agreement as it was
+        store = self.incidents.store
+        row, = store.rows("SELECT a.number, a.content FROM incidents_analysis a JOIN incidents_incident i"
+                          " ON i.analysis = a.number WHERE i.number = 1")
+        content = json.loads(row["content"])
+        content["candidates"].sort(key=lambda item: item["resource"] != CORE)
+        store.db.execute("UPDATE incidents_analysis SET content = ? WHERE number = ?", (json.dumps(content), row["number"]))
+        self.assertEqual(self.incidents.show(1)["candidates"][0]["resource"], CORE)
+        self.assertEqual(self.incidents.show(1)["confirmed"]["agreement"], "other")
+        self.assertIn("another possible cause than the first-ranked", self.run_aco("incident", "1")[1])
+        self.incidents.confirm_cause(1, DATABASE, "Li")  # now second in that analysis
+        self.incidents.close(1, "Li")
+        similar, = self.run_scenario()["similar"]
+        self.assertEqual(similar["origin"], "against")
+        self.assertIn("Its cause was confirmed against the ranking", self.run_aco("incident", "2")[1])
+
+    def test_earlier_cause_only_agreed(self):
+        self.run_scenario()
+        self.incidents.confirm_cause(1, DATABASE, "Li")
+        self.incidents.close(1, "Li")
+        similar, = self.run_scenario()["similar"]
+        self.assertEqual(similar["origin"], "agreed")
+        self.assertIn("Its cause was confirmed by choosing the first-ranked cause", self.run_aco("incident", "2")[1])
 
     def test_confirm_and_close(self):
         self.run_scenario()
         self.incidents.confirm_cause(1, "it:host:a-01", "Li")
         shown = self.incidents.show(1)
         self.assertEqual(shown["confirmed"], {"cause": "it:host:a-01", "kind": "degraded", "by": "Li",
-                                              "at": "2026-12-12T00:25:00Z"})
+                                              "at": "2026-12-12T00:25:00Z", "agreement": "outside"})
         self.assertEqual(shown["candidates"][0]["resource"], DATABASE)
         self.incidents.close(1, "Wang")
         self.assertEqual((self.incidents.show(1)["state"], self.incidents.show(1)["closed_by"]), ("closed", "Wang"))

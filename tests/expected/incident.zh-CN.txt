@@ -23,6 +23,7 @@
     路径：it:database:fids-01 → it:application:fids-search（依赖于）
     路径：it:database:fids-01 → it:application:fids-core（依赖于） → it:gateway:flight-info（依赖于）
     变更 08:08:00：idle_timeout 由 60 秒改为 0（永不超时）
+    未发现反证
   2. 航班信息核心服务 (it:application:fids-core)，性能下降，评分 0.44
     读数：响应时间 909.75 ms，08:10:30
     读数：错误率 18.25 %，08:10:30
@@ -30,6 +31,7 @@
     日志 08:10:35：timeout while waiting for a database connection
     日志 08:10:50：timeout while waiting for a database connection
     路径：it:application:fids-core → it:gateway:flight-info（依赖于）
+    反证：无法解释 显示版式服务 (it:application:fids-layout), 航班查询服务 (it:application:fids-search), 航班信息数据库 (it:database:fids-01)
   3. 显示版式服务 (it:application:fids-layout)，性能下降，评分 0.44
     读数：响应时间 882.08 ms，08:10:30
     读数：错误率 18.18 %，08:10:30
@@ -37,6 +39,11 @@
     日志 08:10:35：timeout while waiting for a database connection
     日志 08:10:50：timeout while waiting for a database connection
     路径：it:application:fids-layout → it:gateway:flight-info（依赖于）
+    反证：无法解释 航班信息核心服务 (it:application:fids-core), 航班查询服务 (it:application:fids-search), 航班信息数据库 (it:database:fids-01)
+  已排除：机场运行数据库 (it:database:airport)，08:15:45 读数正常：已用连接数 117.2, 被拒绝的连接 0 1/min, 查询时间 12.06 ms, 查询量 458.3 1/s
+  已排除：host-a-01 (it:host:a-01)，08:15:45 读数正常：处理器使用率 42.03 %, 内存使用率 61.85 %
+  已排除：host-b-01 (it:host:b-01)，08:15:45 读数正常：处理器使用率 44.38 %, 内存使用率 63.25 %
+  另有 2 个已排除
 告警（12 个）：
   08:10:00  航班信息数据库 (it:database:fids-01)：已用连接数 200，正常范围 不超过 92.78，结束于 08:20:45
   08:10:00  航班信息数据库 (it:database:fids-01)：被拒绝的连接 60 1/min，正常范围 不超过 3 1/min，结束于 08:20:45

@@ -160,7 +160,7 @@ class StalledFeed(Recovery):
         self.start("stalled-feed")
         for language, more in (("en", "and 37 more"), ("zh-CN", "另有 37 个")):
             output = self.run_aco("incident", "1", "--lang", language)[1]
-            self.assertEqual(output.count(more), 2, output)
+            self.assertEqual(output.count(more), 4, output)  # paths, alerts and what two candidates do not explain
             self.assertLess(len(output.splitlines()), 60)
         found = json.loads(self.run_aco("incident", "1", "--json")[1])
         self.assertEqual((len(found["alerts"]), len(found["affected"])), (42, 41))

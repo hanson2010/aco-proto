@@ -288,7 +288,7 @@ class TextsInCode(Artificial, Case):
         for arguments in (("--help",), ("lang", "--help"), ("lang",), ("me", "--help"), ("me",), ("me", "WANG")):
             outputs.append(self.run_aco(*arguments, "--lang", "xx", own=False, locales=self.locales)[1])
         self.check(outputs, "current", "other", "maybe", "extra", "unknown", "act", "advice", "usual", "fixed", "detect", "recover", "alerts", "actions",
-                   "undone", "repeats", "wear")
+                   "undone", "repeats", "wear", "agreement")
 
     def test_direct_text_is_found(self):
         self.assertEqual(direct_texts("§§§ 3\nLoaded it:host:h1 --all"), ["Loaded"])

@@ -13,10 +13,12 @@ T0 = "2026-12-12T00:10:00Z"
 
 def made(**changes):
     return {"incident": 1, "run": 1, "cause": DATABASE, "confidence": 1, "result": "likely", "wear": False, "known": True, "detect_s": 60,
-            "recover_s": 600, "lasted_s": 600, "approvals_s": 0, "alerts": 4, "right": True, "actions": [], **changes}
+            "recover_s": 600, "lasted_s": 600, "approvals_s": 0, "alerts": 4, "right": True, "actions": [], "agreement": None,
+            **changes}
 
 
-SETTINGS = {"detect_minutes": 2, "cause_share": 0.8, "approval_minutes": 3}
+SETTINGS = {"detect_minutes": 2, "cause_share": 0.8, "approval_minutes": 3, "agreement_warn_share": 0.9,
+            "agreement_least": 10}
 
 
 class Calculation(Case):
@@ -25,9 +27,9 @@ class Calculation(Case):
                  made(incident=2, run=2, detect_s=300, recover_s=None, alerts=1, right=False),
                  made(incident=3, run=3, detect_s=None, recover_s=1200, alerts=1, right=None, known=False),
                  made(incident=4, run=4, wear=True, detect_s=2 * 86400, recover_s=3 * 86400, alerts=2, right=None)]
-        found = figures.calculate(facts, [], 0)
+        found = figures.calculate(facts, [], 0, SETTINGS)
         self.assertEqual({name: (item["value"], item["from"], item["left_out"]) for name, item in found.items()}, {
-            "detect": (180, 2, 1), "recover": (900, 2, 1), "alerts": (2, 4, 0), "cause": (0.5, 2, 2), "actions": (0.5, 2, 0),
+            "detect": (180, 2, 1), "recover": (900, 2, 1), "alerts": (2, 4, 0), "cause": (0.5, 2, 2), "agreement": (None, 0, 4), "actions": (0.5, 2, 0),
             "undone": (0.5, 2, 0), "repeats": (None, 0, 4), "wear": (2, 1, 0)})
         goals = figures.goals(found, facts, lambda fact: None, SETTINGS)
         self.assertEqual([goals[name]["state"] for name in ("detect", "cause", "recover")], ["missed", "missed", "not_available"])
@@ -37,9 +39,21 @@ class Calculation(Case):
             self.assertEqual((goal["state"], goal["with_s"], goal["without_s"]), (state, 600, lasted))
 
     def test_nothing_to_calculate_from(self):
-        found = figures.calculate([], [], 0)
+        found = figures.calculate([], [], 0, SETTINGS)
         self.assertEqual({item["value"] for item in found.values()}, {None})
         self.assertEqual({goal["state"] for goal in figures.goals(found, [], None, SETTINGS).values()}, {"not_available"})
+
+    def test_agreement(self):
+        def facts(agreed, others):
+            return [made(incident=number, agreement="first" if number <= agreed else "other")
+                    for number in range(1, agreed + others + 1)] + [made(incident=99)]
+
+        found = figures.agreement(facts(19, 1), SETTINGS)
+        self.assertEqual((found["value"], found["from"], found["left_out"], found["warn"]), (0.95, 20, 1, True))
+        self.assertEqual(found["entries"][-1], {"incident": 20, "run": 1, "agreement": "other", "value": 0})
+        self.assertFalse(figures.agreement(facts(9, 1), SETTINGS)["warn"])
+        few = figures.agreement(facts(9, 0), SETTINGS)
+        self.assertEqual((few["value"], few["from"], few["warn"]), (None, 9, False))
 
     def test_time_for_approvals(self):
         def action(*steps):

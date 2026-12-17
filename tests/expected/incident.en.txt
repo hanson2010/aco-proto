@@ -23,6 +23,7 @@ Possible causes:
     Path: it:database:fids-01 → it:application:fids-search (depends on)
     Path: it:database:fids-01 → it:application:fids-core (depends on) → it:gateway:flight-info (depends on)
     Change at 08:08:00: idle_timeout changed from 60 s to 0 (never)
+    Nothing found against it
   2. Flight information core (it:application:fids-core), degraded, score 0.44
     Reading: response time 909.75 ms at 08:10:30
     Reading: share of errors 18.25 % at 08:10:30
@@ -30,6 +31,7 @@ Possible causes:
     Log at 08:10:35: timeout while waiting for a database connection
     Log at 08:10:50: timeout while waiting for a database connection
     Path: it:application:fids-core → it:gateway:flight-info (depends on)
+    Against: does not explain Display layout service (it:application:fids-layout), Flight search (it:application:fids-search), Flight information database (it:database:fids-01)
   3. Display layout service (it:application:fids-layout), degraded, score 0.44
     Reading: response time 882.08 ms at 08:10:30
     Reading: share of errors 18.18 % at 08:10:30
@@ -37,6 +39,11 @@ Possible causes:
     Log at 08:10:35: timeout while waiting for a database connection
     Log at 08:10:50: timeout while waiting for a database connection
     Path: it:application:fids-layout → it:gateway:flight-info (depends on)
+    Against: does not explain Flight information core (it:application:fids-core), Flight search (it:application:fids-search), Flight information database (it:database:fids-01)
+  Ruled out: Airport operations database (it:database:airport), readings normal at 08:15:45: connections in use 117.2, refused connections 0 1/min, query time 12.06 ms, queries 458.3 1/s
+  Ruled out: host-a-01 (it:host:a-01), readings normal at 08:15:45: processor in use 42.03 %, memory in use 61.85 %
+  Ruled out: host-b-01 (it:host:b-01), readings normal at 08:15:45: processor in use 44.38 %, memory in use 63.25 %
+  and 2 more ruled out
 Alerts (12):
   08:10:00  Flight information database (it:database:fids-01): connections in use 200, usual up to 92.78, ended 08:20:45
   08:10:00  Flight information database (it:database:fids-01): refused connections 60 1/min, usual up to 3 1/min, ended 08:20:45

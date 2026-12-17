@@ -36,7 +36,8 @@ FAMILIES = {  # texts whose names are put together from a value
     "step": ("detected", "cause", "proposal", "approval", "action", "check", "review", "lesson"), "risk": ("low", "medium", "high"),
     "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "business"),
     "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "lane": ("services", "IT", "MEC", "places"),
-    "was": ("failing", "at_risk", "unknown"),
+    "was": ("failing", "at_risk", "unknown"), "agreement": ("first", "other", "outside"),
+    "origin": ("agreed", "against", "confirmed", "unconfirmed"),
     "check": ("incidents", "crowded", "supplies", "cause", "kind", "trigger", "priority", "failure", "not_allowed"), "inspection": ("done", "due", "later"),
     "head": ("service", "level", "state", "target", "downtime", "incidents", "run", "scenario", "span", "result", "empty")}
 # A browser for the pages: ACO_CHROME, or Chrome, Chromium or Edge where they usually are. Without one the browser test is skipped.

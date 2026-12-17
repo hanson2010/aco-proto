@@ -235,6 +235,7 @@
   "taken_by": null,
   "candidates": [
     {
+      "against": [],
       "checks": [
         {
           "kind": "log",
@@ -399,6 +400,25 @@
       ]
     },
     {
+      "against": [
+        {
+          "alerts": [
+            5,
+            6,
+            7,
+            8,
+            1,
+            2
+          ],
+          "count": 3,
+          "kind": "unexplained",
+          "resources": [
+            "it:application:fids-layout",
+            "it:application:fids-search",
+            "it:database:fids-01"
+          ]
+        }
+      ],
       "checks": [
         {
           "kind": "log",
@@ -499,6 +519,25 @@
       ]
     },
     {
+      "against": [
+        {
+          "alerts": [
+            3,
+            4,
+            7,
+            8,
+            1,
+            2
+          ],
+          "count": 3,
+          "kind": "unexplained",
+          "resources": [
+            "it:application:fids-core",
+            "it:application:fids-search",
+            "it:database:fids-01"
+          ]
+        }
+      ],
       "checks": [
         {
           "kind": "log",
@@ -712,6 +751,124 @@
       "metric": "requests",
       "resource": "it:gateway:flight-info",
       "usual": true
+    }
+  ],
+  "ruled_out": [
+    {
+      "readings": [
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 140.12577599999995,
+          "low": null,
+          "metric": "connections_used",
+          "value": 117.2
+        },
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 3.0,
+          "low": null,
+          "metric": "refused_connections",
+          "value": 0.0
+        },
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 21.945,
+          "low": null,
+          "metric": "query_time",
+          "value": 12.06
+        },
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 567.4902800000001,
+          "low": null,
+          "metric": "queries",
+          "value": 458.3
+        }
+      ],
+      "resource": "it:database:airport"
+    },
+    {
+      "readings": [
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 54.709999999999994,
+          "low": null,
+          "metric": "cpu_share",
+          "value": 42.03
+        },
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 71.92,
+          "low": null,
+          "metric": "memory_share",
+          "value": 61.85
+        }
+      ],
+      "resource": "it:host:a-01"
+    },
+    {
+      "readings": [
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 55.25,
+          "low": null,
+          "metric": "cpu_share",
+          "value": 44.38
+        },
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 72.15,
+          "low": null,
+          "metric": "memory_share",
+          "value": 63.25
+        }
+      ],
+      "resource": "it:host:b-01"
+    },
+    {
+      "readings": [
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 9.32,
+          "low": null,
+          "metric": "data_age",
+          "value": 4.03
+        },
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 836.804,
+          "low": null,
+          "metric": "messages",
+          "value": 647.55
+        },
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 29.025,
+          "low": null,
+          "metric": "waiting_updates",
+          "value": 6.53
+        }
+      ],
+      "resource": "it:message-service:airport"
+    },
+    {
+      "readings": [
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 5.48,
+          "low": null,
+          "metric": "port_errors",
+          "value": 0.78
+        },
+        {
+          "at": "2026-12-12T00:15:45Z",
+          "high": 1177.003628,
+          "low": null,
+          "metric": "traffic",
+          "value": 917.52
+        }
+      ],
+      "resource": "it:switch:core-a"
     }
   ],
   "trigger": {

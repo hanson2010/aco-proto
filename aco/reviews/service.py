@@ -191,7 +191,8 @@ class Reviews:
 
         repeats, confirmed = self._repeats()
         numbers = {item["incident"] for item in mine}
-        found = figures.calculate(mine, [item for number, item in repeats.items() if number in numbers], len(confirmed & numbers))
+        found = figures.calculate(mine, [item for number, item in repeats.items() if number in numbers], len(confirmed & numbers),
+                                  self.settings)
         goals = figures.goals(found, mine, without, self.settings)
         goals["recover"]["missing"] = [{name: runs[run][name] for name in ("run", "scenario", "seed")}
                                        for run in goals["recover"]["missing"]]

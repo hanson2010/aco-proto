@@ -172,6 +172,9 @@ ALTER TABLE incidents_crowding ADD COLUMN ends INTEGER;
 """
 FIXED = "CREATE TABLE incidents_fixed (run INTEGER PRIMARY KEY) STRICT;"  # runs with fixed limits only
 DOUBT = "ALTER TABLE incidents_incident ADD COLUMN doubt TEXT;"  # another cause that the LLM suggested
+# How the confirmed cause stood in the ranking when it was confirmed: first, other or outside.
+AGREEMENT = ("ALTER TABLE incidents_incident ADD COLUMN cause_agreement TEXT"
+             " CHECK (cause_agreement IN ('first', 'other', 'outside'));")
 LEARNED = """
 CREATE TABLE incidents_learned (
     number INTEGER PRIMARY KEY,
@@ -245,7 +248,7 @@ CREATE TABLE incidents_evidence (
 ) STRICT;
 CREATE INDEX incidents_alert_incident ON incidents_alert (incident);
 CREATE INDEX incidents_incident_run ON incidents_incident (run, state);
-""" + ADDED + PRIORITIES + WEAR + KNOWLEDGE + USE + CROWDING + SUPPLIES + LEARNED + DOUBT + FIXED + POSTPONED
+""" + ADDED + PRIORITIES + WEAR + KNOWLEDGE + USE + CROWDING + SUPPLIES + LEARNED + DOUBT + FIXED + POSTPONED + AGREEMENT
 UPGRADES = {2: """
 ALTER TABLE incidents_incident ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE incidents_incident ADD COLUMN recovery TEXT;
@@ -261,7 +264,8 @@ ALTER TABLE incidents_alert ADD COLUMN back INTEGER;
             9: LEARNED,
             10: DOUBT,
             11: FIXED,
-            12: POSTPONED}
+            12: POSTPONED,
+            13: AGREEMENT}
 
 
 def dump(value):
@@ -270,7 +274,7 @@ def dump(value):
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="incidents", version=12, schema=SCHEMA, create=create, wait=wait,
+        super().__init__(path, area="incidents", version=13, schema=SCHEMA, create=create, wait=wait,
                          upgrades=UPGRADES)
 
     def incident(self, number):

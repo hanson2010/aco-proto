@@ -150,10 +150,23 @@ const timeline = found => `<ol class="time">${found.map(item => `<li><span class
   <span>${esc(item.text)}${item.ended ? ` <span class="small sub">(${T('until', {time: when(item.ended)})})</span>` : ''}${
   item.original ? `<br><q lang="">${esc(item.original)}</q>${item.count > 1 ? ` ×${item.count}` : ''} <span class="small sub">(${T('original')})</span>` : ''}</span></li>`).join('')}</ol>`
 
+/** What argues against a candidate cause; nothing for analyses that did not keep it. */
+function against(item) {
+  if (!item.against) return ''
+  const names = found => found.map(nm).map(esc).join(comma())
+  const lines = item.against.map(one => one.kind == 'later' ? T('against_later', {resource: nm(one.resource), time: clock(one.at, true)})
+    : one.count > one.resources.length ? T('against_unexplained_more', {resources: names(one.resources), count: one.count - one.resources.length})
+    : T('against_unexplained', {resources: names(one.resources)}))
+  return `<div class="against small sub">${lines.length ? `${T('against')}${colon()}${lines.join(t('stop'))}` : T('nothing_against')}</div>`
+}
+
 function causes(data) {
   const row = item => `<div class="line">${cell(stateOf(item.resource, data))}<span><button class="plain" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button>${colon()}${esc(item.kind)}
-    <span class="sub small">${T('score', {score: nf(item.score)})}</span></span>${data.state == 'open' && !data.confirmed && may('work') ? doing(['confirm-cause', `${data.number}`, item.resource], t('confirm'), 'check') : ''}</div>`
-  return data.candidates.length ? data.candidates.map(row).join('') : none('cause_unknown')
+    <span class="sub small">${T('score', {score: nf(item.score)})}</span>${against(item)}</span>${data.state == 'open' && !data.confirmed && may('work') ? doing(['confirm-cause', `${data.number}`, item.resource], t('confirm'), 'check') : ''}</div>`
+  const out = data.ruled_out.length ? fold(`ruled out ${data.number}`, `${t('ruled_out')}${colon()}${data.ruled_out.length}`, data.ruled_out.map(item =>
+    `<div class="line"><span><button class="plain" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button><span class="small sub against">${T('ruled_out_line', {time: clock(item.at, true), readings: item.readings.join(comma())})}</span></span></div>`).join('')) : ''
+  const agreed = data.agreement ? `<p class="small sub">${T(`agreement_${data.agreement}`)}</p>` : ''
+  return (data.candidates.length ? data.candidates.map(row).join('') : none('cause_unknown')) + agreed + out
 }
 
 function incident(data) {
@@ -180,7 +193,7 @@ function incident(data) {
     ${cardOf('evidence', data.charts.length ? `<div class="charts">${data.charts.map(item => chart(item, 'page')).join('')}</div>` : none('charts_none'))}${cardOf('timeline', timeline(data.timeline))}</div>
     <div class="col">${data.actions.slice().reverse().map(item => action(item)).join('') || cardOf('proposal', none('proposal_none'))}${data.orders.map(item => order(item)).join('')}
     ${cardOf('possible_causes', causes(data))}${cardOf('lane_services', (services || none('services_none')) + air)}${closing}${work && data.runbooks.length ? card('', other) : ''}${llm}
-    ${data.similar.length ? cardOf('similar', data.similar.map(item => `<div class="line"><a class="grow" href="#/incident/${item.number}">${T('incident')} ${item.number}</a><span class="sub small">${T('alike', {share: nf(item.share * 100)})}</span></div>`).join('')) : ''}</div></div>`
+    ${data.similar.length ? cardOf('similar', data.similar.map(item => `<div class="line"><a class="grow" href="#/incident/${item.number}">${T('incident')} ${item.number}</a><span class="sub small">${T('alike', {share: nf(item.share * 100)})}${comma()}${T(`origin_${item.origin}`)}</span></div>`).join('')) : ''}</div></div>`
 }
 
 /** Answers of the LLM that can be judged. */

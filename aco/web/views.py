@@ -350,14 +350,20 @@ class Views:
                        for item in other["affected"] if item["state"] == "abnormal"},
             "states": {name: areas.incidents.state(run["number"], name) for name in areas.signals.known},
             "candidates": [{"resource": item["resource"], "kind": t(f"cause.{item['kind']}"), "score": item["score"],
-                            "explained": len(item["explained"])} for item in found["candidates"]],
+                            "explained": len(item["explained"]), "against": item.get("against")}
+                           for item in found["candidates"]],
+            "ruled_out": [{"resource": item["resource"], "at": max(reading["at"] for reading in item["readings"]),
+                           "readings": [t("incident.ruled_out_reading", metric=areas.words.metric(item["resource"], reading["metric"]),
+                                          value=areas.words.amount(item["resource"], reading["metric"], reading["value"]))
+                                        for reading in item["readings"]]} for item in found["ruled_out"]],
+            "agreement": (found["confirmed"] or {}).get("agreement"),
             "timeline": timeline(areas.words, found, actions, orders, records, review),
             "charts": self._charts(areas, found, change), "actions": self._actions(areas, actions, person), "orders": self._orders(areas, orders),
             "services": [{**{name: item[name] for name in ("service", "state", "minutes")}, "level": item["criticality"]} for item in found["services"]],
             "flights": {"state": flights["state"], "affected": len(affected), "passengers": sum(item["passengers"] for item in affected),
                         "at_risk": len(flights["flights"]) - len(affected)},
             "runbooks": [{"name": name, "title": t.content(item["name"])} for name, item in areas.actions.runbooks.found.items()],
-            "similar": [{name: item[name] for name in ("number", "run", "share")} for item in found["similar"]],
+            "similar": [{name: item[name] for name in ("number", "run", "share", "origin")} for item in found["similar"]],
             "review": review, "assistant": areas.assistant.state() == "on",
             "uses": self._uses(areas, lambda item: item["task"] in ("explain", "suggest") and str(item["subject"]) == str(number))}
 

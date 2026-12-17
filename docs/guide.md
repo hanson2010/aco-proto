@@ -42,7 +42,8 @@ python -m aco stale
 
 ## Incidents
 
-Run a simulated fault, then look at the incident it caused, with its possible causes and evidence:
+Run a simulated fault, then look at the incident it caused: its possible causes with the evidence for and against
+each, and the resources ruled out because their readings stayed normal:
 
 ```
 python -m aco scenarios
@@ -92,7 +93,8 @@ python -m aco maintenance it:host:a-02 --from 2026-12-12T08:00 --until 2026-12-1
 python -m aco maintenance --end 1
 ```
 
-Record the cause you confirmed and close the incident. Later incidents then refer to it if they are similar:
+Record the cause you confirmed and close the incident. ACO notes whether you chose the first-ranked cause, another one
+or one outside the list. Later incidents refer to it if they are similar, and say how its cause was confirmed:
 
 ```
 python -m aco confirm-cause 1 it:database:fids-01
@@ -303,9 +305,11 @@ much of the additional energy comes from the chiller, the weather and the passen
 
 ## Figures
 
-See whether operations improve: times to detect and recover, alerts per incident, right causes, results of actions and
-repeated faults, with three goals. `--show FIGURE` lists the incidents behind one figure. To compare with the time without
-ACO, run the same scenario again without actions:
+See whether operations improve: times to detect and recover, alerts per incident, right causes, the share of confirmed
+causes that were ranked first, results of actions and repeated faults, with three goals. That share is shown from
+`agreement_least` confirmations on, with a warning above `agreement_warn_share`: people may be confirming without
+checking. `--show FIGURE` lists the incidents behind one figure. To compare with the time without ACO, run the same
+scenario again without actions:
 
 ```
 python -m aco run configuration-fault --without-actions

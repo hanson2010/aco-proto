@@ -503,7 +503,7 @@ class Incidents:
     def _confirmed(incident):
         return None if not incident["cause_by"] else {
             "cause": incident["cause"], "kind": incident["cause_kind"], "by": incident["cause_by"],
-            "at": times.text(incident["cause_at"])}
+            "at": times.text(incident["cause_at"]), "agreement": incident["cause_agreement"]}
 
     def show(self, number):
         incident = self.store.incident(number)
@@ -519,6 +519,14 @@ class Incidents:
             evidence.setdefault(item["resource"], []).append({"kind": item["kind"], **detail})
         for candidate in content["candidates"]:
             candidate["evidence"] = evidence.get(candidate["resource"], [])
+            for item in candidate.get("against", ()):  # analyses before 2026-12-17 have none
+                for name in ("at", "own"):
+                    if name in item:
+                        item[name] = times.text(item[name])
+        content.setdefault("ruled_out", [])
+        for item in content["ruled_out"]:
+            for reading in item["readings"]:
+                reading["at"] = times.text(reading["at"])
         if content["trigger"]["change"]:
             content["trigger"]["change"]["at"] = times.text(content["trigger"]["change"]["at"])
         for item in content["ranges"]:
@@ -715,8 +723,17 @@ class Incidents:
                 result.append({"number": row["number"], "run": row["run"], "cause_type": mine["cause"][0],
                                "cause_kind": mine["cause"][1], "share": round(share, 2),
                                "alerts": [list(item) for item in sorted(common)],
-                               "recovery": json.loads(row["recovery"] or "null")})
+                               "recovery": json.loads(row["recovery"] or "null"), "origin": self._origin(row)})
         return result
+
+    @staticmethod
+    def _origin(incident):
+        """How the cause of an incident was found: against or in agreement with the ranking, confirmed before
+        agreement was recorded, or not confirmed."""
+        if not incident["cause_by"]:
+            return "unconfirmed"
+        return {"first": "agreed", "other": "against", "outside": "against"}.get(incident["cause_agreement"],
+                                                                                   "confirmed")
 
     def _signature(self, incident):
         """Type and kind of the cause, when it is confirmed or likely, and the alerts by type and metric."""
@@ -742,10 +759,11 @@ class Incidents:
         with self.store.change():
             if resource not in self.signals.known:
                 raise Refused(problem("refused.unknown_resource", id=resource))
-            kinds = {item["resource"]: item["kind"]
-                     for item in json.loads(self._analysis(incident)["content"])["candidates"]}
+            ranked = json.loads(self._analysis(incident)["content"])["candidates"]
+            kinds = {item["resource"]: item["kind"] for item in ranked}
+            agreement = "first" if resource == ranked[0]["resource"] else "other" if resource in kinds else "outside"
             self.store.update("incident", number, cause=resource, cause_kind=kinds.get(resource, "degraded"),
-                              cause_by=person, cause_at=now)
+                              cause_by=person, cause_at=now, cause_agreement=agreement)
             self._compare(self.store.incident(number), now)
             self._take(self.store.incident(number), person, now)
 

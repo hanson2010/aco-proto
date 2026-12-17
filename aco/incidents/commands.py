@@ -230,6 +230,8 @@ def incident(area, options, screen):
     if found["confirmed"]:
         screen.text("incident.confirmed", 1, person=found["confirmed"]["by"],
                     time=screen.time(found["confirmed"]["at"]))
+        if found["confirmed"]["agreement"]:
+            screen.text(f"incident.agreement_{found['confirmed']['agreement']}", 2)
     if found["urgent"]:
         screen.text("incident.urgent", 1)
     if found["recovery"]:
@@ -269,6 +271,14 @@ def incident(area, options, screen):
     screen.text("incident.candidates")
     for place, candidate in enumerate(found["candidates"], 1):
         _candidate(words, screen, area.graph, place, candidate)
+    for item in found["ruled_out"][:shown(found["ruled_out"])]:
+        readings = ", ".join(t("incident.ruled_out_reading", metric=words.metric(item["resource"], reading["metric"]),
+                               value=words.amount(item["resource"], reading["metric"], reading["value"]))
+                             for reading in item["readings"])
+        screen.text("incident.ruled_out", 1, resource=words.resource(item["resource"]), readings=readings,
+                    time=words.time(max(reading["at"] for reading in item["readings"])))
+    if len(found["ruled_out"]) > shown(found["ruled_out"]):
+        screen.text("incident.ruled_out_more", 1, count=len(found["ruled_out"]) - shown(found["ruled_out"]))
     if found["failure"]:
         _failures(words, screen, found["failure"])
         _same_model(words, screen, found["same_model"])
@@ -303,6 +313,7 @@ def incident(area, options, screen):
         screen.text("incident.similar", number=item["number"], run=item["run"], type=t.content(kind),
                     kind=t(f"cause.{item['cause_kind']}"), count=len(item["alerts"]),
                     action=recovery_text(t, item["recovery"]))
+        screen.text(f"incident.similar_{item['origin']}", 1)
 
 
 def _failures(words, screen, match):
@@ -531,6 +542,19 @@ def _candidate(words, screen, graph, place, candidate):
             _evidence(words, screen, graph, item)
     if len(paths) > shown(paths):
         screen.text("candidate.more_paths", 2, count=len(paths) - shown(paths))
+    if "against" not in candidate:  # analysed before evidence against was kept
+        return
+    for item in candidate["against"]:
+        if item["kind"] == "later":
+            screen.text("candidate.later", 2, resource=words.resource(item["resource"]), time=words.time(item["at"]))
+        else:
+            names, more = ", ".join(map(words.resource, item["resources"])), item["count"] - len(item["resources"])
+            if more:
+                screen.text("candidate.unexplained_more", 2, resources=names, count=more)
+            else:
+                screen.text("candidate.unexplained", 2, resources=names)
+    if not candidate["against"]:
+        screen.text("candidate.nothing_against", 2)
 
 
 def _evidence(words, screen, graph, item):

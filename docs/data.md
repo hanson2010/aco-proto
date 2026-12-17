@@ -24,7 +24,7 @@
 | `catalogue/inspections.json` | What is inspected regularly, and how often a day |
 | `catalogue/actions.json` | Hours until a work order is due, by criticality |
 | `catalogue/prevention.json` | Which preventive records a review proposes |
-| `catalogue/figures.json` | Goals for detection and right causes, and least minutes for an approval |
+| `catalogue/figures.json` | Goals for detection and right causes, least minutes for an approval, and when the share of confirmed causes that were ranked first warns |
 | `catalogue/assistant.json` | Connection to an LLM; `assistant.local.json` beside it holds the settings of this computer and is not kept by git |
 | `catalogue/documents/` | Documents for `ask`; load changes with `load-documents` |
 | `catalogue/airport/` | The sample airport; use it as a pattern for your own folder |
