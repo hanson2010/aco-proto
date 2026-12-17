@@ -1,11 +1,14 @@
 // The plans of the airport, drawn like a technical drawing: ground, runways, buildings and rooms, and the resources on
 // them in the colors of their state. A shape looks like its type unless it names a look; shapes without a resource are scenery.
-import {T, esc, nm, resource} from './core.js'
+import {T, esc, nm, resource, type as typeOf} from './core.js'
 
 const f = value => Math.round(value * 10) / 10
 const rect = (x, y, w, h, rx, cls, more = '') => `<rect class="${cls}" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}"${more}/>`
 const path = (d, cls) => `<path class="${cls}" d="${d}"/>`
 const poly = (points, cls) => `<polyline class="${cls}" points="${points.map(f).join(' ')}"/>`
+const polygon = (points, cls) => `<polygon class="${cls}" points="${points.map(f).join(' ')}"/>`
+/** The fill of a look for a closed polygon (area), as its box would have; others take the fill of a building. */
+const AREAS = {floor: 'floor', room: 'room'}
 
 // --- small pictures, drawn on 24 × 24 around 12, 12
 
@@ -280,6 +283,14 @@ const PREFIX = {'air-handler': 'AHU ', 'sorting-exit': 'EXIT ', firewall: 'FW ',
 const tagOf = (id, type) => (PREFIX[type] || '') + id.split(':').pop().toUpperCase()
 const wideOf = text => [...text].reduce((sum, sign) => sum + (sign.charCodeAt() > 255 ? 12 : 6), 0)
 const tagWide = text => text.length * 6
+/** A name on one line, or on two when it is wider than room: at the space nearest the middle, or in the middle of a name without spaces. */
+function wrap(name, room) {
+  if (wideOf(name) <= room) return [name]
+  const spaces = [...name].map((sign, at) => sign == ' ' ? at : -1).filter(at => at > 0)
+  const at = spaces.length ? spaces.reduce((best, place) => Math.abs(place - name.length / 2) < Math.abs(best - name.length / 2) ? place : best)
+    : Math.ceil(name.length / 2)
+  return [name.slice(0, at).trim(), name.slice(at).trim()]
+}
 const tagText = (text, x, y, more = '') => `<text class="tag" x="${f(x)}" y="${f(y)}"${more}>${esc(text)}</text>`
 
 /** Where the tag of an unnamed box goes, and how much room it has there. */
@@ -320,9 +331,12 @@ function label(item, look, x, y, w, h, type) {
   const left = place.beside ? x + place.size + 10 : x, right = look == 'switch' ? x + w * 0.46 - 8 : x + w
   if (item.label == 'right') return `<text x="${f(x + w + 20)}" y="${f(y + h / 2)}" style="text-anchor:start">${esc(nm(item.r))}</text>`
   const name = nm(item.r), level = item.label == 'top' ? y + 13 : place.above ? y + h * 0.72 : y + h / 2
-  const middle = left + (right - left) / 2
-  if (!ICONS[item.icon]) return `<text x="${f(middle)}" y="${f(level)}">${esc(name)}</text>`
-  return `${icon(item.icon, middle - wideOf(name) / 2 - 3, level, 11)}<text x="${f(middle + 7)}" y="${f(level)}">${esc(name)}</text>`
+  const middle = left + (right - left) / 2, room = right - left - (ICONS[item.icon] ? 30 : 12)
+  const lines = wrap(name, room), widest = Math.max(...lines.map(wideOf))
+  const text = at => lines.length == 1 ? `<text x="${f(at)}" y="${f(level)}">${esc(name)}</text>`
+    : `<text x="${f(at)}" y="${f(level - 7)}">${lines.map((line, place) => `<tspan x="${f(at)}" dy="${place ? 14 : 0}">${esc(line)}</tspan>`).join('')}</text>`
+  if (!ICONS[item.icon]) return text(middle)
+  return `${icon(item.icon, middle - widest / 2 - 3, level, 11)}${text(middle + 7)}`
 }
 
 /** Scenery: a shape that stands for no resource. A box or dot may carry a caption (mark). */
@@ -343,7 +357,7 @@ function extent(shapes, opened) {
   const xs = [], ys = []
   for (const item of shapes.filter(shape => shape.plan == opened)) {
     if (item.box) xs.push(item.box[0], item.box[0] + item.box[2]), ys.push(item.box[1], item.box[1] + item.box[3])
-    else if (item.line) item.line.forEach((value, at) => (at % 2 ? ys : xs).push(value))
+    else if (item.line || item.area) (item.line || item.area).forEach((value, at) => (at % 2 ? ys : xs).push(value))
     else xs.push(item.dot[0] - 20, item.dot[0] + 20), ys.push(item.dot[1] - 15, item.dot[1] + 15)
   }
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
@@ -352,11 +366,14 @@ function extent(shapes, opened) {
 /** One plan of the airport. states: of each resource, places with the worst of what is in them. With mini, a small map without
  * names, on which the part that the plans of here (plan ids, from the top) show is framed and the rest is veiled. With parked (gate ids),
  * a picture of a gate is shown only while its gate is among them. */
-export function plan(found, states, dim, {mini = false, here = [], parked = null} = {}) {
+/* own: the states of the resources themselves. A place whose worst state comes from what is inside it shows that state by its
+   outline only (inside): it is filled for its own problems. */
+export function plan(found, states, dim, {mini = false, here = [], parked = null, own = null} = {}) {
+  const inside = id => own && states[id] != (own[id] || 'unknown') && ['abnormal', 'reached'].includes(states[id]) ? 'inside' : ''
   const [width, height] = found.size
   const shapes = found.shapes.filter(item => !item.gate || !parked || parked.includes(item.gate)).map(item => {
     if (!item.r) return item.plan ? `<g class="ground opens" data-plan="${esc(item.plan)}">${scenery(item)}</g>` : `<g class="ground">${scenery(item)}</g>`
-    const type = resource(item.r)[1], look = item.look || LOOK_OF[type] || (item.box ? 'unit' : item.line ? 'plain' : 'badge')
+    const type = resource(item.r)[1], look = item.look || LOOK_OF[type] || (item.box || item.area ? 'unit' : item.line ? 'plain' : 'badge')
     const state = states[item.r] || 'unknown', about = `${nm(item.r)}: ${T(state)}`
     let drawn
     if (item.box) {
@@ -365,6 +382,8 @@ export function plan(found, states, dim, {mini = false, here = [], parked = null
       const tagged = fits && w - Math.min(h - 14, 18) - 18 >= tagWide(tag) ? {...item, tag} : fits && w - 8 >= tagWide(tag) ? {...item, tag, bare: true} : item
       drawn = (BOXES[look] || BOXES.unit)(x, y, w, h, tagged, type) + rect(x, y, w, h, look == 'carousel' ? h / 2 : 2, 'rim')
         + label(item, look, x, y, w, h, type) + boxTag(item, look, type, x, y, w, h)
+    } else if (item.area) {
+      drawn = polygon(item.area, AREAS[look] || 'roof') + polygon(item.area, 'rim')
     } else if (item.line) {
       drawn = poly(item.line, 'halo') + (LINES[look] || (points => poly(points, 'runline')))(item.line) + lineTag(item, type)
     } else {
@@ -373,7 +392,8 @@ export function plan(found, states, dim, {mini = false, here = [], parked = null
     }
     // a stand without an aircraft: its state concerns no flight now, so it is not painted like a warning
     const empty = look == 'stand' && parked && !parked.includes(item.r) ? 'empty' : ''
-    return `<g class="spot ${item.box ? 'area' : item.line ? 'run' : 'point'} ${DARK.has(look) ? 'dark' : ''} ${state} ${empty} ${dim(item.r)}" ${item.plan ? `data-plan="${esc(item.plan)}"` : `data-r="${esc(item.r)}"`}
+    const placed = typeOf(item.r)[1] == 'APT' && !typeOf(item.r)[2] ? 'place' : ''  // a place, not an airport service
+    return `<g class="spot ${placed} ${item.box || item.area ? 'area' : item.line ? 'run' : 'point'} ${DARK.has(look) ? 'dark' : ''} ${state} ${empty} ${inside(item.r)} ${dim(item.r)}" ${item.plan ? `data-plan="${esc(item.plan)}"` : `data-r="${esc(item.r)}"`}
       data-tip="${esc(about)}" tabindex="0" role="button" aria-label="${esc(about)}">${drawn}</g>`
   })
   const defs = `<defs><pattern id="pl-slab" width="40" height="40" patternUnits="userSpaceOnUse"><path class="slabline" d="M40 0H0V40"/></pattern>
@@ -384,9 +404,10 @@ export function plan(found, states, dim, {mini = false, here = [], parked = null
   let frame = ''
   // alarms stay bright above the veil
   const alarms = found.shapes.filter(item => item.r && ['abnormal', 'reached'].includes(states[item.r])).map(item => {
-    const cls = `alarm ${states[item.r]}`
+    const cls = `alarm ${states[item.r]} ${inside(item.r)}`
     if (item.box) return rect(...item.box, item.look == 'carousel' ? item.box[3] / 2 : 2, cls)
     if (item.line) return poly(item.line, cls)
+    if (item.area) return polygon(item.area, cls)
     const [x, y] = item.dot
     const box = boxOf(resource(item.r)[1], x, y)
     return box ? rect(box[0] - 1, box[1] - 1, box[2] + 2, box[3] + 2, 4, cls) : `<circle class="${cls}" cx="${x}" cy="${y}" r="12"/>`

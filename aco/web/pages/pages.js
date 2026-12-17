@@ -108,8 +108,8 @@ function plans(states, parked) {
   const aside = `<div class="row">${shown.location ? `<button class="btn lite" data-r="${esc(shown.location)}">${T('details')}</button>` : ''}${
     up && up != top.id ? go(up, 'arrow-left', title(up)) : ''}${shown != top ? go(top.id, 'building-airport', top.title) : ''}</div>`
   const dim = id => S.filter && S.filter != worst[id] ? 'dim' : ''
-  const map = `<div class="minimap">${plan(top, worst, dim, {mini: true, here: trail, parked})}</div>`
-  return card(`${t('plan')}${colon()}${shown.title}`, `<div class="plans">${plan(shown, worst, dim, {parked})}${map}</div>`, {aside, kind: 'plan', help: 'plan'})
+  const map = `<div class="minimap">${plan(top, worst, dim, {mini: true, here: trail, parked, own: states})}</div>`
+  return card(`${t('plan')}${colon()}${shown.title}`, `<div class="plans">${plan(shown, worst, dim, {parked, own: states})}${map}</div>`, {aside, kind: 'plan', help: 'plan'})
 }
 
 function overview(data) {

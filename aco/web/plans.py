@@ -4,7 +4,8 @@ the ground. A shape may open another plan. Without the file there are no plans.
 A shape may name how it looks (look: grass, runway, building, tree, plane and so on; the page draws a plain shape for a
 look it does not know), an icon beside its name (icon), how far it is turned (turn, in degrees), its size (size, of a
 dot), a short painted text or caption (mark), one for each language if needed, and the gate whose aircraft it pictures
-(gate: shown only while a flight is at that gate). Shapes of resources look like their type unless they name a look."""
+(gate: shown only while a flight is at that gate). Shapes of resources look like their type unless they name a look.
+A shape is a box (x, y, width, height), a line through points, a dot, or an area: a closed polygon through its corners."""
 from pathlib import Path
 
 from ..pkg.errors import Refused, problem
@@ -13,7 +14,8 @@ from ..pkg.files import is_number, is_text, read_json
 FILE = "plans.json"
 GEOMETRY = {"box": lambda found: len(found) == 4 and found[2] > 0 and found[3] > 0,
             "line": lambda found: len(found) >= 4 and len(found) % 2 == 0,
-            "dot": lambda found: len(found) == 2}
+            "dot": lambda found: len(found) == 2,
+            "area": lambda found: len(found) >= 6 and len(found) % 2 == 0}  # a closed polygon: x, y of each corner
 
 
 def read_plans(catalogue, resources, t):

@@ -767,15 +767,34 @@ def site_plans():
     for left, gates in ((140, ("w06", "w05", "w04", "w03", "w02", "w01")), (530, ("e01", "e02", "e03", "e04", "e05", "e06"))):
         for number, gate in enumerate(gates):
             scenery(shapes, "plane", left + 27.5 + number * 55, 244, 52, 180, f"apt:gate:{gate}")
-    box(shapes, "apt:terminal:t3", 110, 318, 780, 210)
-    for name, x in (("west-pier", 140), ("east-pier", 530)):
-        box(shapes, f"apt:area:{name}", x, 278, 330, 40, name, True, "building", "plane")
-    for name, x, y, width, icon in (("departures-hall", 126, 334, 300, "takeoff"), ("arrivals-hall", 126, 426, 300, "landing"),
-                                    ("baggage-hall", 436, 334, 180, "bag"), ("baggage-reclaim", 436, 426, 180, "bag")):
-        box(shapes, f"apt:area:{name}", x, y, width, 86, name, True, icon=icon)
-    for number, (name, icon) in enumerate((("apoc", "screen"), ("server-room-a", "server"), ("server-room-b", "server"),
-                                           ("network-room-hall", "ports"))):
-        box(shapes, f"apt:room:{name}", 626, 334 + number * 46, 248, 40, name, True, icon=icon)
+    # The terminal: two piers on its airside and the main hall below them, laid out on one grid: 16 points inside its outline,
+    # 8 between boxes. The main hall has three columns: departures and arrivals, baggage, and the operations center above a
+    # row of three technical rooms.
+    pad, gap, top, left, right = 16, 8, 278, 110, 890
+    pier_y, pier_high, row_high = top + pad, 48, 64
+    piers = (("west-pier", 140, 330), ("east-pier", 530, 330))
+    body = pier_y + pier_high  # where the main hall's outline begins beside the piers: level with their bottom
+    row1 = body + pad
+    row2 = row1 + row_high + gap
+    bottom = row2 + row_high + pad
+    outline = [left, bottom, left, body]
+    for _, x, wide in piers:
+        outline += [x - pad, body, x - pad, top, x + wide + pad, top, x + wide + pad, body]
+    shapes.append({"r": "apt:terminal:t3", "area": outline + [right, body, right, bottom]})
+    for name, x, wide in piers:
+        box(shapes, f"apt:area:{name}", x, pier_y, wide, pier_high, name, True, icon="plane")
+    rooms_wide = 100  # their names wrap
+    third = 3 * rooms_wide + 2 * gap
+    first_x, second_wide = left + pad, 152
+    first_wide = right - pad - first_x - second_wide - third - 2 * gap
+    second_x = first_x + first_wide + gap
+    third_x = second_x + second_wide + gap
+    for name, x, y, wide, icon in (("departures-hall", first_x, row1, first_wide, "takeoff"), ("arrivals-hall", first_x, row2, first_wide, "landing"),
+                                   ("baggage-hall", second_x, row1, second_wide, "bag"), ("baggage-reclaim", second_x, row2, second_wide, "bag")):
+        box(shapes, f"apt:area:{name}", x, y, wide, row_high, name, True, icon=icon)
+    box(shapes, "apt:room:apoc", third_x, row1, third, row_high, "apoc", True, icon="screen")
+    for number, (name, icon) in enumerate((("server-room-a", "server"), ("server-room-b", "server"), ("network-room-hall", "ports"))):
+        box(shapes, f"apt:room:{name}", third_x + number * (rooms_wide + gap), row2, rooms_wide, row_high, name, True, icon=icon)
     for number, (name, icon) in enumerate((("energy-center", "snow"), ("substation", "bolt"), ("lighting-station", "bulb"))):
         box(shapes, f"apt:room:{name}", 126 + number * 253, 572, 242, 36, name, True, "building", icon)  # across the terminal
     trees(shapes, *SIDE_TREES)
@@ -836,8 +855,10 @@ def terminal_plans():
         for number, resource in enumerate((f"mec:door-controller:{side}", f"it:people-counter:{side}-pier",
                                             f"mec:fire-panel:{side}", f"mec:lighting-controller:{side}")):
             dot(shapes, resource, 260 + number * 160, 304)
-        for number in range(1, 5):
-            dot(shapes, f"mec:door:{side}-{number}", 140 + (number - 1) * 240, 344)
+        # staff doors: one at the pier root, on the end wall towards the terminal's middle, and three in the wall to the apron,
+        # between gates 1 and 2, 3 and 4, and 5 and 6
+        for number, (x, y) in enumerate(((20, 250), (190, 150), (510, 150), (830, 150)), 1):
+            dot(shapes, f"mec:door:{side}-{number}", x, y)
         for number in range(1, 5):
             box(shapes, f"mec:air-handler:{side}-{number}", 55 + (number - 1) * 160, 374, 110, 42)
         box(shapes, f"apt:room:network-room-{side}", 680, 374, 280, 42, f"network-room-{side}", True, icon="ports")
