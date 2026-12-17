@@ -140,7 +140,7 @@ export function order(item, withIncident) {
   const fields = [area('note', t('order_note'), {required: true})]
   if (item.failures.length) fields.push(pick('found', t('order_found'), item.failures, '', {empty: item.must_find ? null : t('not_stated')}))
   fields.push(field('replaced', t('order_replaced')))
-  return `<section class="card ${item.overdue ? 'late' : ''}"><div class="sub small">${withIncident && item.incident ? `<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>${comma()}` : ''}${T('order')} ${number}${comma()}${
+  return `<section class="card order ${item.overdue ? 'late' : ''}"><div class="sub small">${withIncident && item.incident ? `<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>${comma()}` : ''}${T('order')} ${number}${comma()}${
     open ? T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)}) : T('order_closed', {person: item.closed_by, time: when(item.closed_at)})}${hint('order')}</div>
     <h2 class="name">${esc(nm(item.resource))}</h2><p>${esc(item.reason)}</p>${item.team ? `<p class="sub small">${esc(item.team)}</p>` : ''}
     ${item.steps.length ? `<ol class="small">${item.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}

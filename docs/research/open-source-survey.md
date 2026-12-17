@@ -10,13 +10,16 @@ No project found covers the ACO loop for an airport. The parts exist separately:
 
 | ACO needs | Closest project | Verdict |
 |---|---|---|
-| Alert deduplication, grouping, incidents | Keep | ACO groups alerts itself, because it needs its own graph for this; Keep stays an option for notifications |
-| Industrial protocol reads, downtime diagnosis, action audit | Industrial-AIOps | Trial before the baggage scenario |
-| Simulated equipment with fault injection | ProtoForge | Trial before the baggage scenario |
+| Alert deduplication, grouping, incidents | Keep | Reference: ACO groups alerts itself, because it needs its own graph for this |
+| Industrial protocol reads, downtime diagnosis, action audit | Industrial-AIOps | Reference: ideas for cause ranking and learning |
+| Simulated equipment with fault injection | ProtoForge | Reference: ideas for sensor faults |
 | Failure modes and work-order sample data | AssetOpsBench | Reuse data, not the runtime |
 | Airport flights, passengers, bags | arthur-airport | Reference; possible later data source |
 | Charts and symbols of the web interface | uPlot, Tabler Icons | Used, copied into the repository (both MIT) |
 | LLM-assisted investigation | HolmesGPT | Not used: it reads live IT systems, not ACO's records. Idea taken: a loop of read-only queries |
+
+None of these is run or linked to ACO. What ACO learned from Keep, ProtoForge and Industrial-AIOps is in
+[open-source-lessons.md](open-source-lessons.md).
 
 What ACO has to build, because nothing surveyed provides it:
 
