@@ -34,6 +34,13 @@
       "peak": 16
     },
     "delayed_share": 0.1,
-    "arrive_through": "it:message-service:airport"
+    "arrive_through": "it:message-service:airport",
+    "aircraft": [
+      {"seats": 150, "turn_minutes": 45},
+      {"seats": 180, "turn_minutes": 50},
+      {"seats": 220, "turn_minutes": 60},
+      {"seats": 300, "turn_minutes": 90}
+    ],
+    "closed": {"from_hour": 0, "until_hour": 6}
   }
 }

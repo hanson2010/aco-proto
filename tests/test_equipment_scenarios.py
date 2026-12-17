@@ -138,7 +138,8 @@ class Change(Airport):
         self.assertEqual(self.actions.show(1)["state"], "outdated")
         order = self.actions.work_orders(incident=1)[-1]
         self.assertEqual((order["reason"][0], order["resource"]), ("work_order.standby_used", BELT))
-        self.assertEqual(self.signals.flight_load(1, int(times.parse(order["quiet"]["at"]).timestamp())), "low")
+        since, until = (int(times.parse(order["quiet"][name]).timestamp()) for name in ("at", "until"))
+        self.assertEqual(self.signals.flight_load(1, (since + until) // 2), "low")
 
 
 class Rules(Airport):
@@ -231,8 +232,10 @@ class NoStandby(Airport):
         self.assertEqual(self.actions.list(), [])
         order = self.actions.work_orders(incident=2)[-1]
         self.assertEqual(order["reason"], ["work_order.standby_alert", {"id": STANDBY, "part": "mec:conveyor:cv-t3-006"}])
-        self.assertEqual(self.signals.flight_load(1, int(times.parse(order["quiet"]["at"]).timestamp())), "low")
-        self.assertIn("when the flight load is low", self.run_aco("work-order", str(order["number"]))[1])
+        # the airport is closed at night: there is a time when no flight needs the line, with a low load
+        since, until = (int(times.parse(order["quiet"][name]).timestamp()) for name in ("at", "until"))
+        self.assertEqual(self.signals.flight_load(1, (since + until) // 2), "low")
+        self.assertIn("when no flight needs it", self.run_aco("work-order", str(order["number"]))[1])
 
 
 class Standing(BeltReadings):

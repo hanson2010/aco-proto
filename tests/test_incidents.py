@@ -364,12 +364,16 @@ class Decisions(Airport):
         [(key, found)] = self.problems(self.incidents.close, 1, "Li")
         self.assertEqual((key, found["number"], found["count"]), ("refused.alerts_active", "1", 12))
         self.assertIn(DATABASE, found["resources"])  # the pages link to them
+        self.assertEqual(self.incidents.why_not_close(1), [(key, found)])  # known in advance, with the same reasons
+        self.assertIn("Cannot be closed yet: Incident 1 still has active alerts: 12.", self.run_aco("incident", "1")[1])
         self.assertEqual(self.problems(self.incidents.close, 1, " ")[0][0], "refused.no_name")
         self.assertEqual(self.problems(self.incidents.close, 7, "Li")[0][0], "refused.unknown_incident")
         self.assertEqual(self.problems(self.incidents.confirm_cause, 1, "it:host:none", "Li")[0][0],
                          "refused.unknown_resource")
         # no readings can end the alerts of a run that has ended: closing the incident ends them
         self.signals.end(1)
+        self.assertEqual(self.incidents.why_not_close(1), [])
+        self.assertNotIn("Cannot be closed", self.run_aco("incident", "1")[1])
         self.incidents.close(1, "Li")
         self.assertEqual({(alert["ended"], alert["ended_by"]) for alert in self.incidents.show(1)["alerts"]
                           if alert["ended_by"]}, {(times.text(ended), "run_ended")})

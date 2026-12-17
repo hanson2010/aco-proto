@@ -109,6 +109,8 @@ def flights(signals, options, screen):
             return
         screen.line(words.flight(found))
         screen.text("flights.planned", 1, time=screen.time(found["planned"]))
+        if found["turn"]:  # the same aircraft at the same gate
+            screen.text(f"flights.turn_{found['kind']}", 1, number=found["turn"])
         if found["belt"]:
             screen.text("flights.belt", 1, belt=words.name(found["belt"]))
         for item in found["changes"]:

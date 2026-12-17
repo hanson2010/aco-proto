@@ -125,7 +125,21 @@ class Assistant:
 
     def _records(self, run, person):
         return Records(self.graph, self.signals, self.incidents, self.actions, run,
-                       lambda words: self.search(words, person, outside=self.settings["outside"])[0])
+                       lambda words: self.search(words, person, outside=self.settings["outside"])[0], self._judgements)
+
+    def _judgements(self, resource):
+        """Earlier answers that name this resource and that people judged, with the cause that people confirmed."""
+        found = []
+        for use in self.store.judged():
+            result, incident = use["result"], int(use["subject"]) if (use["subject"] or "").isdigit() else None
+            shown = incident and use["task"] in ("explain", "suggest") and self.incidents.show(incident)
+            cause = shown and (shown["confirmed"] or {}).get("cause")
+            if resource not in json.dumps(result) and cause != resource:
+                continue
+            said = {name: result[name] for name in ("cause", "kind", "runbook", "targets") if name in result}
+            found.append({"use": use["number"], "task": use["task"], "at": use["at"], "incident": incident, "answer": said,
+                          "people_judged": use["judged"], "confirmed_cause": cause or None})
+        return found
 
     def answer(self, number):
         """One use with its records and its checked result."""

@@ -806,6 +806,18 @@ def site_plans():
     box(shapes, "apt:room:lighting-station", 100, 440, 240, 44, "lighting-station", True, "building", "bulb")
 
 
+def mirror(shapes, width):
+    """The same plan seen from the other side: left becomes right. Texts and turns stay readable."""
+    for shape in shapes:
+        if "box" in shape:
+            x, y, wide, high = shape["box"]
+            shape["box"] = [width - x - wide, y, wide, high]
+        if "dot" in shape:
+            shape["dot"] = [width - shape["dot"][0], shape["dot"][1]]
+        if "line" in shape:
+            shape["line"] = [width - value if place % 2 == 0 else value for place, value in enumerate(shape["line"])]
+
+
 def terminal_plans():
     for side, letter in (("east", "e"), ("west", "w")):
         shapes = plan(f"{side}-pier", 1000, 436, f"apt:area:{side}-pier")
@@ -829,6 +841,8 @@ def terminal_plans():
         for number in range(1, 5):
             box(shapes, f"mec:air-handler:{side}-{number}", 55 + (number - 1) * 160, 374, 110, 42)
         box(shapes, f"apt:room:network-room-{side}", 680, 374, 280, 42, f"network-room-{side}", True, icon="ports")
+        if side == "west":  # as on the airport and airfield plans: the gates are numbered outward from the terminal
+            mirror(shapes, 1000)
 
     # Departures: in from the kerb at the bottom, up from the lower levels beside it, to the counters, through the lanes
     # at the top to the gates

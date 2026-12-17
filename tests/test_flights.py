@@ -147,10 +147,17 @@ class OwnPlan(Airport):
 class Simulated(Airport):
     @slow
     def test_load_is_the_one_of_the_scenario(self):
-        """In every scenario, hour by hour. Delays may move a flight beyond a limit in a few hours."""
+        """In every scenario, hour by hour; nothing moves in the closed hours. Delays may move a flight beyond a limit in a few hours."""
         self.open()
         hours = moved = 0
         files = self.simulation.files
+        offset = round(self.signals.flights.zone.utcoffset(None).total_seconds())
+        closed = files.flights["closed"]
+
+        def stated_at(hour, periods, start):
+            if closed["from_hour"] <= (hour + offset) % 86400 // HOUR < closed["until_hour"]:
+                return "low"
+            return [load for minute, load in periods if start + minute * 60 <= hour][-1]
         for name in self.simulation.scenarios():
             scenario = files.scenario(name)
             start = int(times.parse(scenario["start"]).timestamp())
@@ -158,12 +165,11 @@ class Simulated(Airport):
             run = self.signals.start_run(start)
             for seed in (1, 2, 3):
                 plan = Plan(files.flights, periods, start, start + scenario["minutes"] * 60, self.signals.resources,
-                            lambda at, kind, seed=seed: random.Random(f"{seed}:{kind}:{at}"))
+                            lambda at, kind, seed=seed: random.Random(f"{seed}:{kind}:{at}"), offset=offset)
                 self.signals.store.db.execute("DELETE FROM signals_flight_plan")
                 self.signals.store.db.execute("DELETE FROM signals_flight")
                 self.signals.flights.set_plan(run, plan.since, plan.until, plan.flights, start)
-                stated = [(hour, [load for minute, load in periods if start + minute * 60 <= hour][-1])
-                          for hour in range(start, start + round(scenario["minutes"]) * 60, HOUR)]
+                stated = [(hour, stated_at(hour, periods, start)) for hour in range(start, start + round(scenario["minutes"]) * 60, HOUR)]
                 self.assertEqual(self.signals.flights.loads(run, start, stated[-1][0] + 1), stated, (name, seed))
                 self.signals.flights.update(run, start, plan.changes)
                 hours += len(stated)
@@ -178,7 +184,7 @@ class Simulated(Airport):
             "SELECT * FROM signals_flight WHERE run = ? ORDER BY number", run)] for run in (1, 2, 3))
         self.assertEqual(one, again)
         self.assertNotEqual(one, other)
-        self.assertGreater(len(one), 40)
+        self.assertGreaterEqual(len(one), 40)  # a low load at night, and nothing in the closed hours
         self.assertEqual({count for count in Counter(row[0] for row in one).values()}, {1})
 
     def test_plan_goes_on_after_a_stop(self):

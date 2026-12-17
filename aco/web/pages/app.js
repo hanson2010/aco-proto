@@ -1,12 +1,12 @@
 // Keeps the page up to date: asks the server, draws, and carries out what a person clicks.
-import {S, api, keep, t, T, esc, ic, nm, clock, colon, comma, may, stateOf} from './core.js'
+import {S, api, keep, t, T, esc, ic, nm, clock, moment, colon, comma, may, stateOf} from './core.js'
 import {mount, nameOf, tip} from './draw.js'
 import {PAGES, SPEEDS, panel} from './pages.js'
-import {blank, notice} from './parts.js'
+import {blank, notice, hint} from './parts.js'
 
 const $ = selector => document.querySelector(selector)
 const NAV = [['overview', 'layout-dashboard'], ['simulation', 'player-play'], ['maintenance', 'tool'],
-  ['incidents', 'alert-triangle'], ['reviews', 'clipboard-check'], ['settings', 'settings']]
+  ['incidents', 'alert-triangle'], ['reviews', 'clipboard-check'], ['settings', 'settings'], ['help', 'help-circle']]
 const LATER = new Set(['overview', 'incidents', 'incident', 'maintenance']) // pages that show a run: hidden before the first
 const EVERY = 2000 // milliseconds between two questions to the server
 
@@ -32,7 +32,9 @@ async function fetched() {
     if (S.ran == null && known()) await sense()
     route = routeOf()
     if (location.hash.split('/')[1] != route.page) history.replaceState(null, '', `#/${[route.page, route.id].filter(Boolean).join('/')}`)
-    data = await api(route.page, {run: S.run, number: route.page == 'incident' ? route.id : null})
+    data = await api(route.page, {run: S.run, number: route.page == 'incident' ? route.id : null,
+      ...(route.page == 'overview' ? {chart_from: S.chart.from, chart_span: S.chart.span} : {})})
+    if (data.chart) S.chart.from = data.chart.from  // the server keeps the chart within the flight plan
   } catch (problem) {
     if (S.lost) return strip()
     data = {failed: problem.refused, empty: problem.empty}
@@ -130,6 +132,9 @@ function draw() {
   document.body.classList.toggle('docked', open)
   put('#drawer', open ? panel() : '')
   restore()
+  // the gate chart scrolls where it was, or to a little before now the first time
+  const chart = document.querySelector('.gantt-body')
+  if (chart) chart.scrollLeft = S.chart.left ?? Math.max(0, Number(chart.dataset.now || 0) - 120)
   const again = mark && !active.isConnected && [...document.querySelectorAll('a,button,input,select,textarea,summary,g.node,g.spot')].find(element => sign(element) == mark)
   if (again) {
     again.focus({preventScroll: true})
@@ -157,7 +162,7 @@ function header() {
     <div class="tools">${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
     <span class="seg"><button data-lang="en" aria-pressed="${S.lang == 'en'}">EN</button><button data-lang="zh-CN" aria-pressed="${S.lang == 'zh-CN'}">中文</button></span>
     <button class="btn lite solo" data-theme-to aria-label="${T('theme')}">${ic(S.theme == 'light' ? 'moon' : 'sun')}</button></div>
-    <div class="clock">${run && S.names ? `<b class="num">${clock(run.now, true)}</b>` : ''}<div class="small sub">${T('simulated')}</div></div>`)
+    <div class="clock">${run && S.names ? `<b class="num">${clock(run.now, true)}</b>` : ''}<div class="small sub">${run ? T('clock_run', {run: run.number, date: moment(run.now).slice(0, 10)}) : T('simulated')}${hint('simulated')}</div></div>`)
 }
 
 /** What concerns the whole page: the connection, the active run, and which run is shown. */
@@ -295,6 +300,7 @@ const ACTIONS = {
     draw()
   },
   close: () => { Object.assign(S, {open: null, sheet: null, detail: null}); draw() },
+  help: topic => { location.hash = `#/help/${topic}` },  // an ⓘ mark leads to its topic
   filter: value => { S.filter = S.filter == value ? null : value; draw() },
   view: value => { S.view = value; draw() },
   plan: value => { S.plan = value; draw() },
@@ -307,7 +313,8 @@ const ACTIONS = {
   },
   themeTo: () => { keep('theme', S.theme == 'light' ? 'dark' : 'light'); draw() },
   be: become,
-  look: value => { S.run = value ? Number(value) : null; load() },
+  look: value => { S.run = value ? Number(value) : null; Object.assign(S.chart, {from: 0, left: null}); load() },
+  chart: value => { S.chart.from = value == 'now' ? 0 : S.chart.from + Number(value); S.chart.left = null; load() },  // the gate chart's time
   continue: value => background({do: 'continue', run: Number(value), speed: S.live.speed}),
   stop: () => background({do: 'stop'}),
   quiet: () => { $('#said').hidden = true },
@@ -316,7 +323,7 @@ const ACTIONS = {
 }
 
 document.addEventListener('click', event => {
-  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload]'); element;) {
+  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload],[data-help],[data-chart]'); element;) {
     const name = Object.keys(ACTIONS).find(name => name in element.dataset)
     return void ACTIONS[name](element.dataset[name], element.dataset)
   }
@@ -353,6 +360,8 @@ document.addEventListener('change', async event => {
   if ('speed' in dataset) await background({do: 'speed', speed: Number(value)})
   if ('role' in dataset) await command(['person', `--role=${value}`, '--', dataset.role])
   if ('figure' in dataset) { S.typed.figure = {name: value}; draw() }
+  if ('span' in dataset) { S.chart.span = Number(value); S.chart.left = null; load() }
+  if ('topic' in dataset) location.hash = `#/help/${value}`
   if ('own' in dataset) {
     S.view = null
     await carryOut(() => api('own', {view: value}, true))
@@ -372,6 +381,13 @@ document.addEventListener('keydown', event => {
   }
 })
 document.addEventListener('mousemove', event => tip(event.target.closest?.('[data-tip]')?.dataset.tip, event))
+// with the keyboard: the explanation of an ⓘ mark shows while it has the focus
+document.addEventListener('focusin', event => {
+  const found = event.target.closest?.('.hint[data-tip]'), place = found?.getBoundingClientRect()
+  tip(found?.dataset.tip, place ? {clientX: place.left, clientY: place.bottom} : event)
+})
+document.addEventListener('focusout', event => { if (event.target.closest?.('.hint')) tip('', event) })
+document.addEventListener('scroll', event => { if (event.target.classList?.contains('gantt-body')) S.chart.left = event.target.scrollLeft }, true)
 addEventListener('resize', () => mount())
 addEventListener('hashchange', () => { Object.assign(S, {open: null, sheet: null, detail: null}); scrollTo(0, 0)
   header()

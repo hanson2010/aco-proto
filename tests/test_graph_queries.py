@@ -1,5 +1,7 @@
+import json
+
 from .support import (CIRCUIT, CONVEYOR, DATABASE, DISPLAYS, GATEWAY, HALL, HOST, RELATIONS, ROOM, SERVICE, Case, ids,
-                      paths, relation, resource, sample)
+                      paths, relation, resource, sample, write_json)
 
 
 class Impact(Case):
@@ -46,6 +48,22 @@ class Impact(Case):
                       if hit in (one, other)}
             expected = {"source": {(other, one)}, "target": {(one, other)}, "none": set()}[affected]
             self.assertEqual((spread, caused), (expected, expected), kind)
+
+    def test_names_of_both_sides(self):
+        """A relation is called by its name from its source and by its reverse name from its target."""
+        self.load(*sample())
+        graph = self.graph()
+        self.assertIn((HOST, "RUNS_ON", True, True), graph.around(DATABASE))
+        self.assertIn((DATABASE, "RUNS_ON", False, True), graph.around(HOST))
+        self.assertEqual(graph.types.side("RUNS_ON", False), "反向关系")
+        paths = graph.paths()
+        self.assertEqual(paths.direct_named(DATABASE, False)[HOST], ("RUNS_ON", True))  # the database runs on the host
+        self.assertEqual(paths.direct_named(HOST, True)[DATABASE], ("RUNS_ON", False))  # the host hosts the database
+        self.assertEqual(paths.direct_named(HOST, False)[CIRCUIT], ("POWERS", False))  # the host is powered by the circuit
+        self.assertIn(f"反向关系: {DATABASE}", self.run_aco("show", HOST)[1])
+        write_json(self.catalogue / "relations.json", {**json.loads((self.catalogue / "relations.json").read_text(encoding="utf-8")),
+                                                       "RUNS_ON": {"affected": "source", "name": "运行于"}})
+        self.assertIn(("refused.bad_type_file", {"file": "relations.json", "item": "RUNS_ON"}), self.problems(self.graph))
 
     def test_location(self):
         self.load([resource(ROOM), resource(HOST), resource("it:host:h2")])

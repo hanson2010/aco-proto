@@ -69,6 +69,7 @@ so does a new start. Choose your name at the top right: there are no passwords h
 | Incidents | For each incident: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
 | Reviews | Reviews, preventive records, figures, comparisons and drafts of the LLM |
 | Settings | Your view and messages; people and roles for admins |
+| Help | Getting started, the model of the airport with its types, relations, runbooks and decisions, how operations work, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
 
 Before the first run, only Simulation, Reviews and Settings are shown.
 

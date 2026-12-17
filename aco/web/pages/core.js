@@ -6,6 +6,7 @@ export const S = {
   person: kept('person') || start.person, lang: kept('lang') || start.language,
   theme: kept('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   run: null, // an older run that a person looks at; null is the latest one
+  chart: {from: 0, span: 360, left: null}, // the gate chart: seconds moved from now, minutes held, and where it is scrolled
   texts: {}, people: [], rights: {}, names: null, data: null, route: null, live: {active: false, speed: 30}, ran: null, plan: null, unread: 0, plan_up: null,
   open: null, detail: null, sheet: null, // the side panel: a resource, or a title with lines or resources
   filter: null, view: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,

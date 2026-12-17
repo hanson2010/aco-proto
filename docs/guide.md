@@ -64,8 +64,10 @@ python -m aco services
 python -m aco report apt:service:passenger-wifi --text "No connection at gate 12" --by Zhao
 ```
 
-The business view also lists the flights that the incident affects or could affect, with their estimated passengers. See
-the flight plan of the run, and find a time at which no flight needs a resource:
+The business view also lists the flights that the incident affects or could affect, with their estimated passengers, and
+shows the aircraft at each gate. In the simulated plan an aircraft arrives, stays at its gate for at least its turn time
+and leaves as the next flight number; nothing lands or leaves from 00:00 to 06:00, so late arrivals stay overnight. See
+the flight plan of the run, and find a time at which no flight needs a resource and no aircraft stands at it:
 
 ```
 python -m aco flights

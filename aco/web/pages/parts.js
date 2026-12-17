@@ -12,26 +12,61 @@ export const reading = (args, label, icon = 'file-text') => `<button class="btn 
 export const exporting = args => `<button class="btn" data-export="${json(args)}">${ic('download')}${T('export')}</button>`
 
 /** "@name" in args stands for a field; an argument whose field is empty is left out. */
-export function form(args, fields, label, {icon = 'check', main, sheet, run} = {}) {
+/** blocked: {texts, resources} of what would refuse it now; the button is then disabled and the reasons stand beside it. */
+export function form(args, fields, label, {icon = 'check', main, sheet, run, blocked} = {}) {
   const key = args.join(' ')
+  const why = blocked ? `<div class="blocked small">${blocked.texts.map(text => `<p>${esc(text)}</p>`).join('')}${blocked.resources.length
+    ? `<p>${blocked.resources.map(name => `<button type="button" class="plain link" data-r="${esc(name)}">${esc(nm(name))}</button>`).join(comma())}</p>` : ''}</div>` : ''
   return `<form class="form" data-key="${esc(key)}" data-args="${json(args)}" ${run ? 'data-run' : ''} ${sheet ? `data-answer="${esc(sheet)}"` : ''}>${fields.join('')}
-    <div class="row"><button class="btn ${main ? 'main' : ''}">${ic(icon)}${esc(label)}</button></div></form>`
+    ${why}<div class="row"><button class="btn ${main ? 'main' : ''}" ${blocked ? 'disabled' : ''}>${ic(icon)}${esc(label)}</button></div></form>`
 }
-export const field = (name, label, {kind = 'text', required, value, hint, min, max} = {}) => `<label><span>${esc(label)}</span><input name="${name}" type="${kind}" ${
+export const field = (name, label, {kind = 'text', required, value, hint, min, max, help} = {}) => `<label><span>${esc(label)}${help ? mark(help) : ''}</span><input name="${name}" type="${kind}" ${
   required ? 'required' : ''} ${value == null ? '' : `value="${esc(value)}"`} ${hint ? `placeholder="${esc(hint)}"` : ''} ${min == null ? '' : `min="${esc(min)}"`} ${max == null ? '' : `max="${esc(max)}"`}></label>`
 export const area = (name, label, {required, hint} = {}) =>
   `<label><span>${esc(label)}</span><textarea name="${name}" ${required ? 'required' : ''} ${hint ? `placeholder="${esc(hint)}"` : ''}></textarea></label>`
 const options = (choices, value) => choices.map(([key, text]) => `<option value="${esc(key)}" ${String(key) === String(value) ? 'selected' : ''}>${esc(text)}</option>`).join('')
 /** groups: choices are pairs of a heading and its choices. */
-export const pick = (name, label, choices, value, {empty, groups} = {}) => `<label><span>${esc(label)}</span><select name="${name}">${empty ? `<option value="">${esc(empty)}</option>` : ''}${
+export const pick = (name, label, choices, value, {empty, groups, help} = {}) => `<label><span>${esc(label)}${help ? mark(help) : ''}</span><select name="${name}">${empty ? `<option value="">${esc(empty)}</option>` : ''}${
   groups ? choices.map(([heading, inside]) => `<optgroup label="${esc(heading)}">${options(inside, value)}</optgroup>`).join('') : options(choices, value)}</select></label>`
-export const tick = (name, label, value, checked) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}</span></label>`
+export const tick = (name, label, value, checked, help) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}${help ? mark(help) : ''}</span></label>`
+// a mark inside a label: field() already has a parameter named hint, for the placeholder
+const mark = place => hint(place)
 
 /** Something that opens, and stays open when the page is drawn again. */
 export const fold = (key, label, content) => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary>${esc(label)}</summary>${content}</details>`
 
-export const card = (title, content, {aside = '', kind = ''} = {}) =>
-  `<section class="card ${kind}">${title ? `<div class="head"><h2>${esc(title)}</h2>${aside}</div>` : ''}${content}</section>`
+/** help: the place, for an ⓘ mark with its explanation (see HELP). */
+export const card = (title, content, {aside = '', kind = '', help} = {}) =>
+  `<section class="card ${kind}">${title ? `<div class="head"><h2>${esc(title)}${help ? hint(help) : ''}</h2>${aside}</div>` : ''}${content}</section>`
+/** A card whose title is the text of this key, with the explanation of the same name. */
+export const cardOf = (key, content, options = {}) => card(t(key), content, {help: key, ...options})
+
+// --- help: places with an explanation -> the topic of the help page that tells more
+export const HELP_GROUPS = {
+  model: ['ontology', 'model_resources', 'model_relations', 'model_events'],
+  incidents: ['loop', 'incidents', 'priority', 'model_actions', 'model_decisions'],
+  airport: ['plans', 'safety', 'maintenance', 'crowding'],
+  working: ['views', 'simulation', 'reviews', 'llm'],
+}
+export const TOPICS = ['start', ...Object.values(HELP_GROUPS).flat()]
+export const HELP = {
+  open_incidents: 'incidents', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', flights: 'crowding', alarms: 'safety',
+  lane_services: 'model_resources', limits_people: 'crowding', limits_power: 'crowding', path: 'incidents', evidence: 'incidents', timeline: 'loop',
+  possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', orders: 'model_actions',
+  maintenance_windows: 'maintenance', limits: 'crowding', condition: 'maintenance', inspections: 'safety', cooling: 'crowding',
+  reviews: 'reviews', records: 'reviews', follow_ups: 'reviews', figures: 'reviews', compare: 'reviews', run_new: 'simulation',
+  runs: 'simulation', mode: 'model_actions', own: 'views', choice: 'priority', messages: 'priority', people: 'model_decisions', steps: 'loop',
+  action: 'model_actions', order: 'model_actions', simulated: 'simulation', scenario: 'simulation', speed: 'simulation', seed: 'simulation',
+  fixed: 'simulation', without: 'simulation',
+  // what of the model each page shows, beside its title, and the resource panel
+  page_overview: 'ontology', page_simulation: 'ontology', page_maintenance: 'ontology', page_incidents: 'ontology',
+  page_incident: 'ontology', page_reviews: 'ontology', page_settings: 'ontology', resource: 'model_resources',
+}
+/** The ⓘ mark of a place: its explanation on pointing or focus, its topic on a click. */
+export function hint(place) {
+  const text = S.texts[`explain.tip.${place}`]
+  return text ? `<button type="button" class="hint" data-help="${HELP[place]}" data-tip="${esc(`${text} ${t('help_more')}`)}" aria-label="${esc(text)}">${ic('info-circle')}</button>` : ''
+}
 export const none = key => `<p class="sub">${T(key)}</p>`
 
 /** A whole page with nothing to show yet: a heading, a sentence, actions or a command. Short, so it is centered. */
@@ -91,7 +126,7 @@ export function action(item, withIncident) {
   if (item.risk?.interrupts.length) facts.push([t('interrupts'), item.risk.interrupts.map(nm)])
   if (item.approvals.length) facts.push([t('approved_by'), [item.approvals.map(one => one.person || one).join(comma())]])
   const decide = item.waits && may('decide')
-  return `<section class="card ${item.waits ? 'decision' : ''}"><div class="sub small">${withIncident && item.incident ? `<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>${comma()}` : ''}${T('action')} ${item.number}${comma()}${esc(item.state_name)}</div>
+  return `<section class="card ${item.waits ? 'decision' : ''}"><div class="sub small">${withIncident && item.incident ? `<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>${comma()}` : ''}${T('action')} ${item.number}${comma()}${esc(item.state_name)}${hint('action')}</div>
     <h2 class="name">${esc(item.name)}</h2><dl>${facts.map(([name, found]) => `<dt>${esc(name)}</dt><dd>${found.map(esc).join('<br>')}</dd>`).join('')}</dl>
     ${item.state == 'advised' ? `<p class="note">${T('only_advice')}</p>` : ''}${item.waits && !decide ? `<p class="note">${T('admins_decide')}</p>` : decide && item.against ? `<p class="note">${esc(item.against)}</p>` : ''}
     ${decide ? `<div class="row">${item.against ? '' : doing(['approve', `${item.number}`], t('approve'), 'check', {main: true})}</div>${
@@ -106,7 +141,7 @@ export function order(item, withIncident) {
   if (item.failures.length) fields.push(pick('found', t('order_found'), item.failures, '', {empty: item.must_find ? null : t('not_stated')}))
   fields.push(field('replaced', t('order_replaced')))
   return `<section class="card ${item.overdue ? 'late' : ''}"><div class="sub small">${withIncident && item.incident ? `<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>${comma()}` : ''}${T('order')} ${number}${comma()}${
-    open ? T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)}) : T('order_closed', {person: item.closed_by, time: when(item.closed_at)})}</div>
+    open ? T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)}) : T('order_closed', {person: item.closed_by, time: when(item.closed_at)})}${hint('order')}</div>
     <h2 class="name">${esc(nm(item.resource))}</h2><p>${esc(item.reason)}</p>${item.team ? `<p class="sub small">${esc(item.team)}</p>` : ''}
     ${item.steps.length ? `<ol class="small">${item.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
     ${item.note ? `<p class="note original">${esc(item.note)}</p>` : ''}${item.finding ? `<p class="small">${T('order_found')}: ${esc(item.finding)}</p>` : ''}

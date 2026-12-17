@@ -65,10 +65,12 @@ class Advice(Airport):
     """A quiet night with a setting of 7 °C."""
 
     def night(self, minutes=62, mode="act", **changes):
+        """The early morning from 06:00, when the airport opens: in its closed hours nobody is in the areas, and comfort
+        only counts where people are."""
         self.open()
         self.collection.load("Li")
         self.actions.set_mode(mode, "Li")
-        self.result = self.simulation.run(self.scenario("cooling-day", minutes=minutes, **changes))
+        self.result = self.simulation.run(self.scenario("cooling-day", minutes=minutes, start="2026-12-12T06:00:00+08:00", **changes))
         return self.result
 
     def proposals(self):
@@ -175,7 +177,8 @@ class Advice(Airport):
     @slow
     def test_doors_are_left_to_the_controllers(self):
         self.night(minutes=58, doors=[{"area": EAST, "at_minute": 20, "minutes": 20, "more_kw": 200, "warmer_k": 4}])
-        at = lambda minute: self.signals.cooling.state(1, NOW + minute * 60)["areas"][EAST]["temperature"]
+        start = self.signals.run(1)["started"]
+        at = lambda minute: self.signals.cooling.state(1, start + minute * 60)["areas"][EAST]["temperature"]
         self.assertGreater(at(20), 27)
         self.assertLess(at(36), 25)
         self.assertEqual((self.proposals(), self.operations()), ([], []))

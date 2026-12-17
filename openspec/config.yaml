@@ -7,7 +7,8 @@ context: |
   IT systems (IT) and airport electromechanical systems (MEC).
 
   Stage: the requirements are agreed. Every change that is built is archived: its requirements are in
-  openspec/specs and its proposal, design and tasks in openspec/changes/archive. Only evaluate-reuse-candidates is open.
+  openspec/specs and its proposal, design and tasks in openspec/changes/archive.
+  evaluate-reuse-candidates is open.
   The LLM support is tested with a stand-in, and was measured with a real model on 2026-12-16 (aco measure).
   Tests: python -m tests [MODULE ...] runs them in several processes; --changed only those that the
   uncommitted changes can affect, --all also the slow ones. The pages are checked in a headless Chrome or Edge
@@ -30,7 +31,8 @@ context: |
   - Reinforcement learning is used to detect worsening equipment, next to the trend rules. A simple
     rule advises when to act.
 
-  Reuse: docs/research/open-source-survey.md records the projects already examined.
+  Reuse: docs/research/open-source-survey.md records the projects already examined;
+  docs/research/palantir-ontology.md the ideas taken from the Palantir Ontology (lessons 1-7).
 
   Scenarios: docs/requirements/scenarios.md lists the IT and MEC scenarios;
   docs/requirements/airport-systems.md lists what to watch in each airport system.

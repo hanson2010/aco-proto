@@ -17,8 +17,9 @@ from unittest import mock
 
 from aco.__main__ import execute
 from aco.pkg import i18n
+from aco.pkg import times as moments
 from aco.pkg.errors import Refused
-from aco.web import server
+from aco.web import server, views
 from aco.web.plans import read_plans
 from aco.people.service import People
 from aco.web.service import CHANGES, EXPORTS, READS, Web
@@ -29,6 +30,8 @@ from .test_assistant import CORE, DATABASE, GATEWAY, WithModel
 PAGES = ("names", "overview", "incidents", "maintenance", "reviews", "simulation", "settings")
 KEYS = re.compile(r"\b[tT]\('(\w+)'|none\('(\w+)'\)")  # texts that the scripts ask for by name
 FAMILIES = {  # texts whose names are put together from a value
+    "help": ("start", "model", "incidents", "airport", "working", "reference"), "chart_key": ("incident", "alarm", "maintenance"),
+    "spreads": ("source", "target", "none"),
     "flight": ("affected", "at_risk"), "group": ("change", "alert", "log", "incident", "action", "order", "review"),
     "step": ("detected", "cause", "proposal", "approval", "action", "check", "review", "lesson"), "risk": ("low", "medium", "high"),
     "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "business"),
@@ -197,6 +200,45 @@ class Texts(Case):
         rest = {key for key in known - wanted - started if not key.endswith("_one") and f"'{key}'" not in scripts}
         self.assertEqual(rest, set())
 
+    def test_every_mark_has_an_explanation_and_a_topic(self):
+        """The ⓘ marks: each place has its explanation in every language and a topic; every explanation belongs to a place."""
+        parts = (server.PAGES / "parts.js").read_text(encoding="utf-8")
+        places = dict(re.findall(r"(\w+): '(\w+)'", re.search(r"export const HELP = \{(.*?)\n\}", parts, re.S)[1]))
+        topics = ["start", *re.findall(r"'(\w+)'", re.search(r"export const HELP_GROUPS = \{(.*?)\n\}", parts, re.S)[1])]
+        scripts = "".join(path.read_text(encoding="utf-8") for path in server.PAGES.glob("*.js"))
+        used = set(re.findall(r"cardOf\('(\w+)'", scripts)) | set(re.findall(r"hint\('(\w+)'\)", scripts)) \
+            | set(re.findall(r"help: '(\w+)'", scripts)) | set(re.findall(r"false, '(\w+)'\)", scripts)) \
+            | {key for pair in re.findall(r"cardOf\(\w+ \? '(\w+)' : '(\w+)'", scripts) for key in pair}
+        self.assertEqual(used - set(places), set())  # every mark in the pages has a place
+        self.assertEqual(set(places.values()) - set(topics), set())
+        for language in i18n.offered():
+            texts = i18n.Translator(language).texts("explain")
+            tips = {key.split(".")[2] for key in texts if key.startswith("explain.tip.")}
+            self.assertEqual(tips, set(places), language)  # no place without a text, no text without a place
+            for topic in topics:
+                self.assertTrue(texts.get(f"explain.topic.{topic}.title") and texts.get(f"explain.topic.{topic}.text"), (language, topic))
+            terms = {key.split(".")[2] for key in texts if key.startswith("explain.term.")}
+            self.assertGreaterEqual(len(terms), 20)
+            self.assertTrue(all(texts.get(f"explain.term.{term}.name") and texts.get(f"explain.term.{term}.text") for term in terms))
+
+    def test_every_kind_has_a_place_on_the_overview(self):
+        """The overview orders kinds as the airport is built; a new type of the catalogue has to be placed there."""
+        listed = re.findall(r"'([\w-]+)'", re.search(r"const KINDS = \[(.*?)\]", (server.PAGES / "pages.js").read_text(encoding="utf-8"), re.S)[1])
+        kinds = {path.stem for path in (CATALOGUE / "types").glob("*.json")
+                 if not json.loads(path.read_text(encoding="utf-8")).get("airport_service")}
+        self.assertEqual(kinds - set(listed), set())
+        self.assertEqual(len(listed), len(set(listed)))
+
+    def test_decisions_need_the_rights_that_the_areas_check(self):
+        """The help page lists who may decide what: the same rights as the areas check, for commands that the pages offer."""
+        code = "".join(path.read_text(encoding="utf-8") for path in (server.PAGES.parent.parent).rglob("*.py"))
+        checked = {command: right for right, command in re.findall(r'need\([^,()]+, "(\w+)", "([\w-]+)"', code)}
+        checked |= {command: "work" for command in re.findall(r'_decided_by\([^,()]+, [^,()]+, "([\w-]+)"\)', code)}
+        self.assertEqual({command: right for command, _, right in views.DECISIONS if command in checked},
+                         {command: checked[command] for command, _, _ in views.DECISIONS if command in checked})
+        self.assertLessEqual({command for command, _, _ in views.DECISIONS} - {"run"}, set(CHANGES))
+        self.assertLessEqual({command for command, _, _ in views.DECISIONS}, set(checked))
+
     def test_lists_of_commands_do_not_overlap(self):
         self.assertFalse({"load", "serve", "run", "continue", "learn", "measure", "receive", "expire"} & {*CHANGES, *READS})
         self.assertLessEqual(set(EXPORTS), set(READS))
@@ -265,6 +307,17 @@ class Work(Client, WithModel):
         shown = self.get("overview")
         self.assertEqual(shown["run"]["state"], "waiting")
         self.assertEqual([item["incident"] for item in shown["waiting"]], [1])
+        chart = shown["chart"]  # the gate chart: six hours from two hours before now, and moved within the flight plan
+        length = moments.parse(chart["until"]) - moments.parse(chart["since"])
+        self.assertEqual((chart["from"], chart["span"], length.total_seconds()), (0, 360, 21600))
+        earliest = self.get("overview", chart_from=-10**9, chart_span=1440)["chart"]
+        self.assertEqual(earliest["span"], 1440)
+        self.assertLess(earliest["since"], chart["since"])
+        self.assertEqual(self.get("overview", chart_from=-2 * 10**9, chart_span=1440)["chart"]["since"], earliest["since"])  # the plan's start
+        self.assertEqual(self.get("overview", chart_span=7, chart_from="x")["chart"]["span"], 360)  # what it cannot show
+        blocked = self.get("incident", number=1)["blocked"]["close"]  # said before anyone tries to close it
+        self.assertIn("still has active alerts", blocked["texts"][0])
+        self.assertIn(DATABASE, blocked["resources"])
         self.assertEqual(shown["states"][DATABASE], "abnormal")
         self.assertEqual(shown["states"]["it:display:east-01"], "unknown")  # it sends no data
         self.assertEqual(shown["states"]["it:host:a-01"], "normal")
@@ -450,7 +503,7 @@ class SampleAirport(Client, Case):
 @unittest.skipUnless(CHROME, "no browser")
 class Browser(Client, WithModel):
     """Every page in a headless browser, in both languages: drawn, without refusals and without errors of its scripts."""
-    PAGES = ("overview", "simulation", "maintenance", "incidents", "incident/1", "reviews", "settings")
+    PAGES = ("overview", "simulation", "maintenance", "incidents", "incident/1", "reviews", "settings", "help", "help/glossary")
     begin = Work.begin
 
     def setUp(self):

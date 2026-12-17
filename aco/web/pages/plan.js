@@ -371,7 +371,9 @@ export function plan(found, states, dim, {mini = false, here = [], parked = null
       const [x, y] = item.dot
       drawn = point(type, x, y) + (type == 'switch' ? tagText(tagOf(item.r, type), x - 26, y, ' style="text-anchor:end"') : '')
     }
-    return `<g class="spot ${item.box ? 'area' : item.line ? 'run' : 'point'} ${DARK.has(look) ? 'dark' : ''} ${state} ${dim(item.r)}" ${item.plan ? `data-plan="${esc(item.plan)}"` : `data-r="${esc(item.r)}"`}
+    // a stand without an aircraft: its state concerns no flight now, so it is not painted like a warning
+    const empty = look == 'stand' && parked && !parked.includes(item.r) ? 'empty' : ''
+    return `<g class="spot ${item.box ? 'area' : item.line ? 'run' : 'point'} ${DARK.has(look) ? 'dark' : ''} ${state} ${empty} ${dim(item.r)}" ${item.plan ? `data-plan="${esc(item.plan)}"` : `data-r="${esc(item.r)}"`}
       data-tip="${esc(about)}" tabindex="0" role="button" aria-label="${esc(about)}">${drawn}</g>`
   })
   const defs = `<defs><pattern id="pl-slab" width="40" height="40" patternUnits="userSpaceOnUse"><path class="slabline" d="M40 0H0V40"/></pattern>

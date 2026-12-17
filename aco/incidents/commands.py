@@ -217,6 +217,9 @@ def incident(area, options, screen):
         screen.text("incident.taken", 1, person=found["taken_by"], time=screen.time(found["taken_at"]))
     elif found["state"] == "open":
         screen.text("incident.not_taken", 1)
+    if found["state"] == "open":  # what would refuse closing it now
+        for key, values in area.why_not_close(found["number"]):
+            screen.text("incident.cannot_close", 1, reason=t(key, **values))
     view = options.view or area.people.person(options.by)["view"]
     if view == "business":
         _why(words, screen, found)

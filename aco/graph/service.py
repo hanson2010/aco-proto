@@ -47,6 +47,10 @@ class Graph:
     def find(self, **filters):
         return [self._resource(row) for row in queries.find(self.store, **filters)]
 
+    def around(self, identifier):
+        """Every relation of this resource: [(other resource, relation type, whether this one is its source, in use)]."""
+        return queries.around(self.store, self.types, identifier)
+
     def standbys(self, identifier):
         """The resources that can replace this one -> their status."""
         return queries.sources(self.store, self.types, "STANDBY_FOR", identifier)

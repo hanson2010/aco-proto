@@ -14,7 +14,7 @@
         "load": "low"
       },
       {
-        "from_minute": 300,
+        "from_minute": 360,
         "load": "normal"
       },
       {

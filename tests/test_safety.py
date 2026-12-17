@@ -96,7 +96,11 @@ class Scenarios(Airport):
         since, until = (int(times.parse(advice["quiet"][name]).timestamp()) for name in ("at", "until"))
         self.assertGreaterEqual(until - since, 20 * 60)
         hits = {CIRCUIT, "apt:service:runway-operation"}
-        self.assertEqual(self.signals.flights.used(1, hits, since + 900, until - 900), [])
+        # free as far as the flights were known when the advice was given; a delay announced later can move one in
+        created = int(times.parse(advice["created"]).timestamp())
+        moved = {row["number"] for row in self.signals.store.rows(
+            "SELECT number FROM signals_flight_change WHERE run = 1 AND field = 'expected' AND at > ?", created)}
+        self.assertEqual([item for item in self.signals.flights.used(1, hits, since + 900, until - 900) if item[2]["number"] not in moved], [])
         self.assertLess(advice["created"], unsafe["created"])
         self.assertEqual(shown["priority"], "P0")
         # While the insulation falls, the work order shows the time that is left.

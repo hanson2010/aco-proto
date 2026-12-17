@@ -71,7 +71,8 @@ class Plant:
         if not self.scenario.get("flights") or self.scenario["flight_load"] is not None:
             return None
         return Plan(pattern, [(item["from_minute"], item["load"]) for item in self.scenario["flights"]], self.start, self.end,
-                    self.signals.resources, self.chance, self.scenario.get("more_flights", ()))
+                    self.signals.resources, self.chance, self.scenario.get("more_flights", ()),
+                    round(self.graph.zone.utcoffset(None).total_seconds()))
 
     def _effects(self, fault, paths):
         since = self.start + fault["at_minute"] * 60

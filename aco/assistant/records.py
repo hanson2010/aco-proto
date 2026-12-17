@@ -6,17 +6,19 @@ from ..pkg import cli, times
 from ..pkg.errors import Refused
 
 MOST, LONGEST = 20, 600  # records of one query, and characters of one text in them
-QUERIES = ("readings", "events", "relations", "runbooks", "incidents", "documents")
+QUERIES = ("readings", "events", "relations", "runbooks", "incidents", "documents", "judgements")
 DAY = 86400
 MOMENT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 
 
 class Records:
-    """passages(words): the passages that the person may see. unseen: kinds of documents that were held back."""
+    """passages(words): the passages that the person may see. unseen: kinds of documents that were held back.
+    judgements(resource): earlier answers of the model about this resource that people judged."""
 
-    def __init__(self, graph, signals, incidents, actions, run, passages):
+    def __init__(self, graph, signals, incidents, actions, run, passages, judgements=lambda resource: []):
         self.graph, self.signals, self.incidents, self.actions = graph, signals, incidents, actions
         self.paths, self.run, self.passages, self.found = graph.paths(), run, passages, {}
+        self.judgements = judgements
 
     def local(self, value):
         """The same content with times as the airport reads them, without digits that nobody needs."""
@@ -57,6 +59,8 @@ class Records:
             self.add("alert", alert["resource"], alert["started"], metric=alert["metric"], alert=alert["kind"],
                      value=alert["value"], low=alert["low"], high=alert["high"], ended=alert["ended"],
                      declining=alert.get("declining"), about=self._metric(alert["resource"], alert["metric"], alert["value"]))
+        if shown["candidates"]:  # so that the model does not repeat an answer that people found wrong
+            self._judgements({"resource": shown["candidates"][0]["resource"]})
         for place, candidate in enumerate(shown["candidates"], 1):
             self.add("candidate", candidate["resource"], place=place, cause=candidate["kind"], score=candidate["score"],
                      checks={item["kind"]: item["state"] for item in candidate["checks"]}, explained=candidate["explained"])
@@ -157,6 +161,12 @@ class Records:
                 if item["cause"] == resource and item["state"] != "merged":
                     self.add("earlier", resource, item["opened"], incident=item["number"], state=item["state"],
                              cause=item["cause_kind"], result=item["result"], finding=self.incidents.finding(item["number"]))
+
+    def _judgements(self, asked):
+        resource = asked["resource"]
+        self.graph.show(resource)
+        for item in self.judgements(resource)[-MOST:]:
+            self.add("judgement", resource, item.pop("at"), **item)
 
     def _documents(self, asked):
         for passage in self.passages(asked["words"]):

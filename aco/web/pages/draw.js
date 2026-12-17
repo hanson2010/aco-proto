@@ -1,5 +1,5 @@
 // Everything that is drawn: meters, flights, the failure path and charts. Plans are in plan.js.
-import {S, t, T, esc, nf, nm, type, metric, unit, clock, seconds, colon} from './core.js'
+import {S, t, T, esc, nf, nm, type, resource, metric, unit, clock, moment, seconds, colon} from './core.js'
 
 /** value and high: shares of the limit. */
 export function meter(id, text, value, high, more = '') {
@@ -24,34 +24,92 @@ export function limits(found, withMeasures, empty = 'limits_none') {
   }).join('')
 }
 
+/** The gate chart: one row for each gate, by pier, and a bar for each aircraft from its arrival to its departure.
+ * Gates stand in a column on the left; the time scrolls beside them at one scale, so that a longer period only scrolls further.
+ * A bar is filled while a flight works at the gate (deboarding, boarding) and empty while the aircraft only stands there. */
+export const PER_MINUTE = 8  // pixels
+const HATCHES = ['alarm', 'maintenance'].map(kind => `<defs><pattern id="hatch-${kind}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" class="hatch-ground ${kind}"/><path d="M0 0V8" class="hatch-line ${kind}"/></pattern></defs>`).join('')
 export function flights(data) {
-  if (!data.flights.length) return `<p class="sub">${T('flights_none')}</p>`
-  const since = data.run.at - 900, until = data.run.at + 5400, width = 1040, left = 138
-  const x = at => left + (at - since) / (until - since) * (width - left - 92)
-  const lanes = [...new Set(data.flights.map(item => item.pier))].sort().flatMap(pier => ['departure', 'arrival'].map(kind => [pier, kind]))
-  const bottom = 18 + lanes.length * 37
-  let drawn = ''
-  for (let at = Math.ceil(since / 900) * 900; at <= until; at += 900) {
-    drawn += `<line x1="${x(at)}" x2="${x(at)}" y1="18" y2="${bottom}" stroke="var(--line)"/><text x="${x(at)}" y="11" text-anchor="middle">${clock(at)}</text>`
-  }
-  lanes.forEach(([pier, kind], lane) => {
-    const y = 24 + lane * 37
-    let last = -99
-    drawn += `<text x="0" y="${y + 12}" class="strong">${esc(nm(pier))}</text><text x="0" y="${y + 27}">${T(kind)}</text>`
-    const found = data.flights.filter(item => item.pier == pier && item.kind == kind).sort((a, b) => seconds(a.expected) - seconds(b.expected))
-    for (const item of found) {
-      const late = Math.round((seconds(item.expected) - seconds(item.planned)) / 60), wide = late > 0 ? 74 : 46
-      const from = Math.max(x(seconds(item.expected)) - 2, last + 3)
-      last = from + wide
-      const tip = [item.number, nm(item.gate), clock(item.expected), late > 0 ? t('late', {count: late}) : '', item.effect ? t(`flight_${item.effect}`) : '']
-      drawn += `<g data-tip="${esc(tip.filter(Boolean).join(', '))}"><rect x="${from}" y="${y}" width="${wide}" height="27" rx="4" fill="var(${
-        late > 0 ? '--warnwash' : '--soft'})" stroke="var(${late > 0 ? '--warn' : '--line'})"/><text x="${from + 7}" y="${y + 18}" class="strong sign">${
-        esc(item.number.replace(/^\D+/, ''))}${late > 0 ? ` +${late}` : ''}</text></g>`
+  if (!data.chart) return `<p class="sub">${T('flights_none')}</p>`
+  const since = seconds(data.chart.since), until = seconds(data.chart.until), high = 28, head = 26, left = 150
+  const width = Math.round((until - since) / 60 * PER_MINUTE), x = at => (Math.min(Math.max(at, since), until) - since) / 60 * PER_MINUTE
+  // piers and their gates in the order in which they stand on the plans: top to bottom, then left to right
+  const drawn_at = id => {
+    for (const plan of S.names.plans) {
+      const box = plan.shapes.find(shape => shape.r == id)?.box
+      if (box) return [box[1], box[0]]
     }
+    return [Infinity, Infinity]
+  }
+  const differ = (one, other) => one === other ? 0 : one - other  // also for two places that no plan shows
+  const before = (a, b) => { const [one, other] = [drawn_at(a), drawn_at(b)]; return differ(one[0], other[0]) || differ(one[1], other[1]) }
+  const pierOf = id => S.names.resources[id][3] || ''
+  const gates = Object.keys(S.names.resources).filter(id => resource(id)[1] == 'gate')
+    .sort((a, b) => before(pierOf(a), pierOf(b)) || pierOf(a).localeCompare(pierOf(b)) || before(a, b) || a.localeCompare(b, 'en', {numeric: true}))
+  const bottom = head + gates.length * high
+  const late = flight => flight ? Math.round((seconds(flight.expected) - seconds(flight.planned)) / 60) : 0
+  const number = flight => flight.number.replace(/^\D+/, '')
+  let names = '', body = ''
+  // the closed hours, then the time: a line every 15 minutes, its time every 30, and the date where a day begins
+  for (const [a, b] of data.chart.closed || []) body += `<rect x="${x(seconds(a))}" y="${head}" width="${x(seconds(b)) - x(seconds(a))}" height="${bottom - head}" class="closed"/>`
+  let day = null
+  for (let at = Math.ceil(since / 900) * 900; at <= until; at += 900) {
+    const date = moment(at).slice(5, 10), whole = (at + S.names.offset) % 1800 == 0
+    body += `<line x1="${x(at)}" x2="${x(at)}" y1="${head - 6}" y2="${bottom}" class="${(at + S.names.offset) % 3600 ? 'quarter' : 'hour'}"/>`
+    if (whole) body += `<text x="${x(at) + 4}" y="12">${date != day ? `<tspan class="strong">${date}</tspan> ` : ''}${clock(at)}</text>`
+    if (whole) day = date
+  }
+  // What changes what a gate can do, from its start to its end. It is drawn over the aircraft, which show through it; pointing
+  // at a bar names the events at its gate in its time, and pointing at an empty part of a row the event there.
+  const events = (data.chart.events || []).map(event => ({...event, a: seconds(event.since), b: seconds(event.until),
+    about: `${event.kind == 'incident' ? `${t('incident')} ${event.number}${event.priority ? `, ${event.priority}` : ''}` : event.kind == 'alarm' ? t('chart_key_alarm')
+      : `${t('chart_key_maintenance')}${event.note ? `${colon()}${event.note}` : ''}`}, ${clock(seconds(event.since))}–${clock(seconds(event.until))}`}))
+  const at_gate = gate => events.filter(event => event.gates.includes(gate))
+  gates.forEach((gate, row) => {
+    const y = head + row * high, pier = pierOf(gate), first = row == 0 || pierOf(gates[row - 1]) != pier
+    if (first && row) {
+      names += `<line x1="0" x2="${left}" y1="${y}" y2="${y}" class="pier"/>`
+      body += `<line x1="0" x2="${width}" y1="${y}" y2="${y}" class="pier"/>`
+    }
+    names += `${first ? `<text x="0" y="${y + 18}" class="strong">${esc(nm(pier))}</text>` : ''}<text x="${left - 10}" y="${y + 18}" text-anchor="end">${esc(nm(gate))}</text>`
+    const here = at_gate(gate), band = event => `x="${x(event.a)}" y="${y + 1}" width="${Math.max(x(event.b) - x(event.a), 2)}" height="${high - 2}"`
+    body += here.map(event => `<rect ${band(event)} class="event-hit" data-tip="${esc(`${nm(gate)} · ${event.about}`)}"/>`).join('')
+    for (const turn of data.turns.filter(item => item.gate == gate)) {
+      const {arrival, departure} = turn, begin = seconds(turn.since), end = seconds(turn.until)
+      const affected = [arrival, departure].some(flight => flight?.effect == 'affected'), delayed = late(arrival) > 0 || late(departure) > 0
+      const from = x(begin), to = x(end), wide = Math.max(to - from, 3), top = y + 4, tall = high - 8, cut = begin < since || end > until
+      const part = (flight, kind) => flight ? `${t(kind, {number: flight.number, time: clock(seconds(flight.expected))})}${late(flight) > 0 ? ` (${t('late', {count: late(flight)})})` : ''}${
+        flight.effect ? `, ${t(`flight_${flight.effect}`)}` : ''}` : ''
+      const during = here.filter(event => event.a < end && event.b > begin).map(event => event.about)
+      const tip = [nm(gate), part(arrival, 'turn_arrival'), part(departure, 'turn_departure'), ...during].filter(Boolean).join(' · ')
+      // each work window names its flight: number, time and delay
+      const windows = [[arrival, 'in'], [departure, 'out']].filter(([flight]) => flight?.works).map(([flight, side]) => {
+        const [a, b] = flight.works.map(seconds)
+        if (b <= since || a >= until) return ''
+        const left_x = x(a), right_x = x(b), room = right_x - left_x
+        const text = `${side == 'in' ? '↘' : ''}${number(flight)} ${clock(seconds(flight.expected))}${late(flight) > 0 ? ` +${late(flight)}` : ''}${side == 'out' ? '↗' : ''}`
+        const fits = text.length * 6.6 + 10 <= room
+        return `<rect x="${left_x}" y="${top}" width="${Math.max(room, 1)}" height="${tall}" class="${late(flight) > 0 ? 'works late' : 'works'}"/>${fits
+          ? `<text x="${side == 'in' ? left_x + 5 : right_x - 5}" y="${y + 18}" ${side == 'out' ? 'text-anchor="end"' : ''} class="sign">${esc(text)}</text>` : ''}`
+      })
+      body += `<g data-tip="${esc(tip)}"><rect x="${from}" y="${top}" width="${wide}" height="${tall}" rx="${cut ? 0 : 4}" class="stands"/>${windows.join('')}<rect x="${from}" y="${top}" width="${wide}" height="${tall}" rx="${
+        cut ? 0 : 4}" class="outline${affected ? ' affected' : delayed ? ' late' : ''}"/></g>`
+    }
+    body += here.map(event => `<rect ${band(event)} class="event ${event.kind}"/>`).join('')
   })
-  const now = x(data.run.at)
-  return `<div class="scroll"><svg class="draw" viewBox="0 0 ${width} ${bottom + 18}">${drawn}<line x1="${now}" x2="${now}" y1="18" y2="${bottom + 3}" stroke="var(--accent)" stroke-width="2"/>
-    <text x="${now}" y="${bottom + 16}" text-anchor="middle" class="strong">${T('now')}</text></svg></div>`
+  const now = x(data.run.at), present = data.run.at >= since && data.run.at <= until
+  if (present) body += `<line x1="${now}" x2="${now}" y1="${head - 8}" y2="${bottom + 4}" class="now"/><text x="${now}" y="${bottom + 17}" text-anchor="middle" class="now">${T('now')}</text>`
+  const spans = [[360, 'chart_span_6'], [1440, 'chart_span_24'], [4320, 'chart_span_72']]
+  const move = (value, key) => `<button class="btn lite" data-chart="${value}" ${value == 'now' && !data.chart.from ? 'disabled' : ''}>${T(key)}</button>`
+  const controls = `<div class="row chart-moves">${move(-86400, 'chart_back_day')}${move('now', 'chart_now')}${move(86400, 'chart_on_day')}<select data-span aria-label="${T('chart_span')}">${
+    spans.map(([value, key]) => `<option value="${value}" ${value == data.chart.span ? 'selected' : ''}>${T(key)}</option>`).join('')}</select>
+    <span class="sub small">${esc(`${moment(data.chart.since)} – ${moment(data.chart.until)}`)}</span></div>`
+  const key = (cls, label) => `<span><svg width="26" height="12">${cls.startsWith('event') ? HATCHES : ''}<rect x="1" y="1" width="24" height="10" rx="2" class="${cls}"/></svg>${T(label)}</span>`
+  const legend = `<div class="chart-key small sub">${key('works', 'chart_key_works')}${key('stands outline', 'chart_key_stands')}${key('works late', 'chart_key_late')}${
+    key('stands outline affected', 'chart_key_affected')}${data.chart.closed?.length ? key('closed', 'chart_key_closed') : ''}${
+    ['incident', 'alarm', 'maintenance'].filter(kind => (data.chart.events || []).some(event => event.kind == kind)).map(kind => key(`event ${kind}`, `chart_key_${kind}`)).join('')}</div>`
+  return controls + `<div class="gantt"><svg class="draw names" width="${left}" height="${bottom + 20}" viewBox="0 0 ${left} ${bottom + 20}">${names}</svg>
+    <div class="gantt-body" data-now="${present ? Math.round(now) : ''}"><svg class="draw" width="${width}" height="${bottom + 20}" viewBox="0 0 ${width} ${bottom + 20}">${HATCHES}${body}</svg></div></div>` + legend
 }
 
 /** The label under the name of a box. */

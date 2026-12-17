@@ -94,6 +94,12 @@ class Store(Database):
             raise Refused(problem("refused.unknown_use", number=str(number)))
         return [{**item, **{name: json.loads(item[name]) for name in CONTENT if name in item}} for item in found]
 
+    def judged(self):
+        """The answers that people judged, oldest first, with their results."""
+        return [{**dict(row), "result": json.loads(row["result"])} for row in self.rows(
+            "SELECT number, task, subject, at, result, judged, judged_by FROM assistant_use"
+            " WHERE judged IS NOT NULL AND state = 'answered' ORDER BY number")]
+
     def drafts(self, number=None):
         found = [{**dict(row), "content": json.loads(row["content"])} for row in self.rows(
             "SELECT * FROM assistant_draft WHERE ?1 IS NULL OR number = ?1 ORDER BY number", number)]

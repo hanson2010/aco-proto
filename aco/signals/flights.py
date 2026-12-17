@@ -48,12 +48,12 @@ class Flights:
     # --- taking in
 
     def set_plan(self, run, since, until, flights, confirmed):
-        """flights: number, kind, planned, gate, belt and passengers of each."""
+        """flights: number, kind, planned, gate, belt, passengers and turn (the other flight of the aircraft) of each."""
         with self.store.change():
             self.store.db.execute("INSERT INTO signals_flight_plan VALUES (?, ?, ?, ?)", (run, since, until, confirmed))
             self.store.db.executemany(
-                "INSERT INTO signals_flight VALUES (:run, :number, :kind, :planned, :planned, :gate, :belt, :passengers)",
-                [{"run": run, **item} for item in flights])
+                "INSERT INTO signals_flight VALUES (:run, :number, :kind, :planned, :planned, :gate, :belt, :passengers, :turn)",
+                [{"run": run, "turn": None, **item} for item in flights])
 
     def update(self, run, confirmed, changes=()):
         """The plan as it was at this time. changes: (time, flight number, field, new value)."""
@@ -105,7 +105,7 @@ class Flights:
             "delayed" if flight["expected"] > flight["planned"] else "on_time"
         return {"number": flight["number"], "kind": flight["kind"], "state": state,
                 "planned": times.text(flight["planned"]), "expected": times.text(flight["expected"]),
-                "gate": flight["gate"], "belt": flight["belt"], "passengers": flight["passengers"]}
+                "gate": flight["gate"], "belt": flight["belt"], "passengers": flight["passengers"], "turn": flight.get("turn")}
 
     # --- load
 
@@ -156,13 +156,44 @@ class Flights:
                     found.append((begin, end, flight, flight[place] if place in PLACES else place))
         return found
 
+    def turns(self, run, since, until):
+        """The aircraft at gates in this time: gate, since, until, and the arrival and departure (each one or None).
+
+        An aircraft stands at its gate from its arrival to its departure. A flight without the other one of its turn, as in
+        runs before turns, stands there as long as the flight needs the gate."""
+        found = [{"gate": row["gate"], "since": row["landed"], "until": row["left"],
+                  "arrival": self._row(row, "a_"), "departure": self._row(row, "d_")} for row in self.store.rows(
+            "SELECT a.gate, a.expected AS landed, d.expected AS left,"
+            " a.number AS a_number, a.kind AS a_kind, a.planned AS a_planned, a.expected AS a_expected, a.gate AS a_gate,"
+            " a.belt AS a_belt, a.passengers AS a_passengers, a.turn AS a_turn,"
+            " d.number AS d_number, d.kind AS d_kind, d.planned AS d_planned, d.expected AS d_expected, d.gate AS d_gate,"
+            " d.belt AS d_belt, d.passengers AS d_passengers, d.turn AS d_turn"
+            " FROM signals_flight a JOIN signals_flight d ON d.run = a.run AND d.number = a.turn"
+            " WHERE a.run = ?1 AND a.kind = 'arrival' AND a.expected < ?3 AND d.expected > ?2"
+            " ORDER BY a.gate, a.expected", run, since, until)]
+        alone = {need["flight"]: (need["from_minute"] * 60, need["until_minute"] * 60) for need in self.needs if need["needs"] == "gate"}
+        wide = max((max(map(abs, span)) for span in alone.values()), default=0)
+        for flight in self.between(run, since - wide, until + wide + 1):
+            if not flight["turn"] and flight["kind"] in alone:
+                begin, end = (flight["expected"] + round(value) for value in alone[flight["kind"]])
+                if begin < until and end > since:
+                    found.append({"gate": flight["gate"], "since": begin, "until": end,
+                                  "arrival": flight if flight["kind"] == "arrival" else None,
+                                  "departure": flight if flight["kind"] == "departure" else None})
+        return sorted(found, key=lambda item: (item["gate"], item["since"]))
+
+    @staticmethod
+    def _row(row, prefix):
+        return {name.removeprefix(prefix): row[name] for name in row.keys() if name.startswith(prefix)}
+
     def parked(self, run, at):
-        """The gates with an aircraft at this time: those a flight needs."""
-        fitting = [need for need in self.needs if need["needs"] == "gate"]
-        wide = max((max(abs(need["from_minute"]), abs(need["until_minute"])) for need in fitting), default=0) * 60
-        return sorted({flight["gate"] for flight in self.between(run, at - wide, at + wide + 1) for need in fitting
-                       if need["flight"] == flight["kind"]
-                       and flight["expected"] + need["from_minute"] * 60 <= at < flight["expected"] + need["until_minute"] * 60})
+        """The gates with an aircraft at this time."""
+        return sorted({item["gate"] for item in self.turns(run, at, at + 1)})
+
+    def _standing(self, run, hits, since, until):
+        """(from, until) while aircraft stand at the gates of these resources, or at gates where they are."""
+        gates = {gate for gate, there in self.equipment.items() if there & hits}
+        return [(item["since"], item["until"]) for item in self.turns(run, since, until) if item["gate"] in gates]
 
     def free(self, run, hits, since, until):
         """The periods without a flight that needs these resources, as far as a present plan reaches."""
@@ -170,7 +201,8 @@ class Flights:
         if not plan or plan["old"]:
             return []
         until, at, found = min(until, plan["until"]), since, []
-        for begin, end in [*sorted((begin, end) for begin, end, _, _ in self.used(run, hits, since, until)), (until, until)]:
+        busy = [*((begin, end) for begin, end, _, _ in self.used(run, hits, since, until)), *self._standing(run, hits, since, until)]
+        for begin, end in [*sorted(busy), (until, until)]:
             if begin > at:
                 found.append((at, begin))
             at = max(at, end)
@@ -185,7 +217,7 @@ class Flights:
         if not plan or plan["old"]:
             return {"state": "unknown"}
         until = min(now + within, plan["until"])
-        used = sorted((begin, end) for begin, end, _, _ in self.used(run, hits, now, until))
+        used = sorted([*((begin, end) for begin, end, _, _ in self.used(run, hits, now, until)), *self._standing(run, hits, now, until)])
         if not used and not self.used(run, hits, plan["since"], plan["until"]):
             return {"state": "unused"}
         free, at = [], now

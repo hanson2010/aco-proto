@@ -41,7 +41,7 @@ Environment variables come first, then that file, then `assistant.json`. The tes
 | `lessons --since DATE` | Drafts of preventive records from several closed incidents |
 | `draft-report N`, `draft-report --since DATE` | Draft of a report; `--view business` or `--view technical` |
 | `drafts N`, `accept-draft N`, `decline-draft N --reason TEXT` | Show, accept or decline a draft; `drafts N --export FILE` saves it |
-| `answers N`, `judge N --right` or `--wrong` | Show an earlier answer, and record whether it was right |
+| `answers N`, `judge N --right` or `--wrong` | Show an earlier answer, and record whether it was right. Later answers about the same resource see this judgement and the cause people confirmed |
 | `measure --start` | Compare the LLM with the rules in all scenarios; without `--start` only the number of requests is shown |
 | `assistant` | Settings, number of uses and kinds of data sent; `--off` switches the LLM off, `--on` on again |
 

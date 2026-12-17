@@ -117,7 +117,7 @@ class Case(unittest.TestCase):
         for name, definition in TYPES.items():
             write_json(self.catalogue / f"types/{name}.json", definition)
         write_json(self.catalogue / "relations.json",
-                   {name: {"affected": affected, "name": "关系"} for name, affected in RELATIONS.items()})
+                   {name: {"affected": affected, "name": "关系", "reverse": "反向关系"} for name, affected in RELATIONS.items()})
         write_json(self.catalogue / "settings.json", SETTINGS)
         settings.save(person="Li")
 

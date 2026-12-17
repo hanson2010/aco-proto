@@ -101,6 +101,9 @@ def show(graph, options, screen):
         screen.text("show.confirmed", 1, person=resource["confirmed_by"], time=screen.time(resource["confirmed_at"]))
     if not resource["in_use"]:
         screen.text("show.waiting", 1)
+    for other, kind, source, used in graph.around(resource["id"]):
+        screen.text("show.relation" if used else "show.relation_waiting", 1,
+                    relation=t.content(graph.types.side(kind, source)), id=other)
 
 
 def find(graph, options, screen):

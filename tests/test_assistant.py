@@ -371,6 +371,20 @@ class Explain(WithModel):
         self.assertEqual(self.assistant.shown()["right"], 1)
         self.assertEqual(self.problems(self.assistant.judge, 1, True, "Chen")[0][0], "refused.role")
 
+    def test_judgements_are_read_again(self):
+        """People's verdict on an earlier answer, and the cause they confirmed, are records of the next explanation."""
+        self.answers(self.cause(GATEWAY, text="The gateway was slow.", record="alert"))
+        self.explain()
+        self.assistant.judge(1, False, "Zhao")
+        self.incidents.confirm_cause(1, DATABASE, "Li")
+        self.answers(self.cause())
+        self.explain()
+        judged = [item["data"] for item in self.assistant.answer(2)["records"].values() if item["kind"] == "judgement"]
+        self.assertEqual([(item["use"], item["people_judged"], item["answer"]["cause"], item["confirmed_cause"]) for item in judged],
+                         [(1, "wrong", GATEWAY, DATABASE)])
+        self.assertIn('"people_judged": "wrong"', self.sent())  # the model reads it
+        self.assertIn("judged wrong", self.server.requests[-1][2]["messages"][0]["content"])  # and is told what it means
+
     def test_another_cause_needs_a_person(self):
         before = self.ranking()
         self.answers(self.cause(GATEWAY, text="The gateway was slow.", record="alert"))

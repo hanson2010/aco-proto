@@ -21,9 +21,29 @@ from .plans import read_plans
 from .timeline import steps, timeline
 
 AHEAD, BEFORE = 90 * 60, 15 * 60  # seconds of flights in the overview
+SPANS = (360, 1440, 4320)  # minutes that the gate chart holds, scrolled; it begins two hours before the time it is moved to
+EARLIER_S = 2 * 3600
 POINTS = 400  # of a line in a chart
 CHARTS = 6  # for one incident
 AROUND = 20 * 60  # seconds in a chart before the first alert and after the last
+
+
+def gates_of_area(areas, area):
+    """The gates in an area, such as a pier."""
+    return sorted(gate for gate in areas.signals.flights.equipment if areas.signals.resources[gate]["location"] == area)
+
+
+# What people decide on the model through the pages: the command, what it acts on (a text of the help), and the right that it
+# needs. A test compares the rights with those that the areas check.
+DECISIONS = (("take", "incident", "work"), ("confirm-cause", "incident", "work"), ("close", "incident", "work"),
+             ("request", "incident", "work"), ("approve", "action", "decide"), ("reject", "action", "decide"),
+             ("clear", "resource", "decide"), ("finish", "work_order", "work"), ("report", "service", "work"),
+             ("inspected", "resource", "work"), ("maintenance", "resource", "work"), ("alarm-over", "alarm", "decide"),
+             ("accept", "preventive_record", "decide"), ("decline", "preventive_record", "decide"),
+             ("follow-up", "preventive_record", "work"), ("mode", "mode", "decide"), ("judge", "answer", "work"),
+             ("accept-draft", "draft", "decide"), ("decline-draft", "draft", "decide"), ("run", "run", "run"),
+             ("person", "person", "manage"))
+OBJECTS = {"alarm": "web.chart_key_alarm", "person": "web.person"}  # otherwise the name of the term in the glossary
 
 
 class Areas:
@@ -53,7 +73,8 @@ class Views:
         self.watch = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
         self.pages = {"names": self._names, "overview": self._overview, "incidents": self._incidents, "incident": self._incident,
                       "resource": self._resource, "maintenance": self._maintenance,
-                      "reviews": self._reviews, "simulation": self._simulation, "settings": self._settings}
+                      "reviews": self._reviews, "simulation": self._simulation, "settings": self._settings,
+                      "help": self._help}
 
     def close(self):
         self.watch.close()
@@ -64,7 +85,7 @@ class Views:
         with People(self.place[0]) as people:
             return {"people": [{**item, "role_name": t(f"people.role_{item['role']}")} for item in people.list()],
                     "rights": {role: [right for right, least in RIGHTS.items() if ROLES.index(role) >= ROLES.index(least)]
-                               for role in ROLES}, "texts": t.texts("web")}
+                               for role in ROLES}, "texts": {**t.texts("web"), **t.texts("explain")}}
 
     def need(self, person, right="see", request="web"):
         with People(self.place[0]) as people:
@@ -136,6 +157,9 @@ class Views:
                 "resources": {name: [t.content(item["name"]), item["type"], item["criticality"], item["location"]]
                               for name, item in areas.signals.resources.items()},
                 "types": {name: [t.content(item["name"]), item["domain"], item.get("airport_service", False)] for name, item in types.items()},
+                # relation types: their name from the source, from the target, and which side a failure affects
+                "relations": {name: [t.content(item["name"]), t.content(item["reverse"]), item["affected"]]
+                              for name, item in areas.graph.types.relations.items()},
                 "metrics": {kind: {name: [t.content(item["name"]), item["unit"]] for name, item in found.items()}
                             for kind, found in areas.signals.metrics.types.items()},
                 "plans": plans, "plans_refused": refused,
@@ -199,16 +223,35 @@ class Views:
             for item in found_flights:
                 if item["number"] not in effect or item["effect"] == "affected":
                     effect[item["number"]] = item
-        if areas.signals.flights.plan(number):
+        turns, chart = [], None
+        plan = areas.signals.flights.plan(number)
+        if plan:
+            chart = self._chart(values, run["at"], plan)
             for item in areas.signals.flights.between(number, run["at"] - BEFORE, run["at"] + AHEAD):
                 flights.append({**areas.signals.flights.shown(item, run["at"]), "pier": areas.signals.resources[item["gate"]]["location"],
                                 "effect": effect.get(item["number"], {}).get("effect")})
+            # where aircraft stand: one bar each on the gate chart, from arrival to departure, with the time that each
+            # flight works at the gate (deboarding, boarding), as the flights need the gate
+            working = {need["flight"]: (need["from_minute"] * 60, need["until_minute"] * 60)
+                       for need in areas.signals.flights.needs if need["needs"] == "gate"}
+            for item in areas.signals.flights.turns(number, chart["since"], chart["until"]):
+                def window(flight, kind):
+                    begin, end = (flight["expected"] + round(value) for value in working.get(kind, (0, 0)))
+                    if kind == "departure" and item["arrival"]:  # boarding begins when deboarding has ended
+                        begin = max(begin, item["arrival"]["expected"] + round(working.get("arrival", (0, 0))[1]))
+                    return [times.text(max(begin, item["since"])), times.text(max(min(end, item["until"]), max(begin, item["since"])))]
+                turns.append({"gate": item["gate"], "since": times.text(item["since"]), "until": times.text(item["until"]),
+                              **{kind: item[kind] and {**areas.signals.flights.shown(item[kind], run["at"]), "works": window(item[kind], kind),
+                                                       "effect": effect.get(item[kind]["number"], {}).get("effect")}
+                                 for kind in ("arrival", "departure")}})
         affected = [item for item in effect.values() if item["effect"] == "affected"]
         availability = {item["service"]: {key: item[key] for key in ("target", "allowance", "used", "remaining")}
                         for item in areas.incidents.services(number) if item["measured"]}  # this month, of the business view
         incidents = [{**item, **each[item["number"]]} for item in self._short(areas, found)]
         return {"run": run, "incidents": incidents, "waiting": self._waiting(areas, number), "states": states,
-                "services": services, "availability": availability, "behind": behind, "limits": self._limits(areas, number), "flights": flights,
+                "services": services, "availability": availability, "behind": behind, "limits": self._limits(areas, number), "flights": flights, "turns": turns,
+                "chart": chart and {**chart, "since": times.text(chart["since"]), "until": times.text(chart["until"]),
+                                    "closed": self._closed(areas, chart, run["at"]), "events": self._events(areas, chart, run)},
                 "parked": areas.signals.flights.parked(number, run["at"]) if areas.signals.flights.plan(number) else None,
                 "affected": {"flights": len(affected), "passengers": sum(item["passengers"] for item in affected), "all": len(effect)},
                 "alarms": [item["area"] for item in areas.actions.alarms(number) if item["blocked"] or item["state"] == "alarm"],
@@ -298,6 +341,8 @@ class Views:
             "run": run, **self._short(areas, [found])[0],
             **{name: found[name] for name in ("taken_at", "closed_at", "closed_by")},
             "active": sum(item["ended"] is None for item in found["alerts"]),
+            # why an action would be refused now, shown before anyone tries it: {action: {texts, resources}}
+            "blocked": self._blocked({"close": areas.incidents.why_not_close(int(number)) if found["state"] == "open" else []}, t),
             "change": change and {"resource": change["resource"], "at": change["at"], "text": t.content(change["text"])},
             "steps": steps(areas.words, found, actions, orders, review, records),
             "diagram": diagram(areas.signals.paths, {name: item["type"] for name, item in areas.signals.resources.items()}, ends, cause, states),
@@ -324,6 +369,72 @@ class Views:
                 for item in areas.assistant.answers()[::-1] if wanted(item)]
 
     @staticmethod
+    def _chart(values, at, plan):
+        """The time of the gate chart: moved by chart_from seconds from now, chart_span minutes long, within the flight plan."""
+        def number(name, default):
+            value = str(values.get(name, default))
+            return int(value) if value.lstrip("-").isdecimal() else default
+        span = number("chart_span", SPANS[0])
+        span = span if span in SPANS else SPANS[0]
+        since = at - EARLIER_S + number("chart_from", 0)
+        since = max(plan["since"], min(since, plan["until"] - span * 60))
+        return {"since": since, "until": since + span * 60, "from": since - (at - EARLIER_S), "span": span}
+
+    @staticmethod
+    def _events(areas, chart, run):
+        """What changes what gates can do, from its start to its end (or now): incidents and maintenance of a gate or what is
+        at it, and fire alarms of the area of the gates. kind, gates, since, until, and the number or note."""
+        equipment, now, found = areas.signals.flights.equipment, run["at"], []
+        gates_of = lambda resources: sorted(gate for gate, there in equipment.items() if there & set(resources))
+
+        def add(kind, gates, begin, end, **about):
+            # an end that is not known yet is now; a known one, such as of announced maintenance, may lie ahead
+            begin, end = max(begin, chart["since"]), min(end if end is not None else now, chart["until"])
+            if gates and begin < end:
+                found.append({"kind": kind, "gates": gates, "since": times.text(begin), "until": times.text(end), **about})
+        for item in areas.incidents.list(run["number"]):
+            if item["state"] == "merged":
+                continue
+            shown = areas.incidents.show(item["number"])
+            closed = shown["closed_at"] and int(times.parse(shown["closed_at"]).timestamp())
+            add("incident", gates_of({alert["resource"] for alert in shown["alerts"]}), int(times.parse(shown["first"]).timestamp()),
+                closed, number=item["number"], priority=item["priority"])
+        for item in areas.incidents.maintenance():
+            add("maintenance", gates_of(item["resources"]), int(times.parse(item["since"]).timestamp()),
+                int(times.parse(item["until"]).timestamp()), note=item["note"])
+        began = {}
+        for row in areas.actions.store.rows("SELECT * FROM actions_alarm WHERE run = ? ORDER BY number", run["number"]):
+            if row["state"] == "alarm":
+                began.setdefault(row["area"], row["at"])
+            elif row["area"] in began:
+                add("alarm", gates_of_area(areas, row["area"]), began.pop(row["area"]), row["at"])
+        for area, at in began.items():
+            add("alarm", gates_of_area(areas, area), at, None)
+        return found
+
+    @staticmethod
+    def _closed(areas, chart, at):
+        """The closed hours of the simulated airport within the chart: [since, until] in text."""
+        closed = areas.simulation.files.flights.get("closed")
+        if not closed:
+            return []
+        offset = round(areas.graph.zone.utcoffset(None).total_seconds())
+        found, day = [], (chart["since"] + offset) // 86400 * 86400 - offset - 86400
+        while day < chart["until"]:
+            begin = day + closed["from_hour"] * 3600
+            end = day + closed["until_hour"] * 3600 + (86400 if closed["until_hour"] <= closed["from_hour"] else 0)
+            if end > chart["since"] and begin < chart["until"]:
+                found.append([times.text(max(begin, chart["since"])), times.text(min(end, chart["until"]))])
+            day += 86400
+        return found
+
+    @staticmethod
+    def _blocked(found, t):
+        return {name: {"texts": [t(key, **values) for key, values in problems],
+                       "resources": sorted({one for _, values in problems for one in values.get("resources", ())})}
+                for name, problems in found.items() if problems}
+
+    @staticmethod
     def _charts(areas, incident, change):
         """The readings behind the alerts, with the range that counted then."""
         found, seen = [], set()
@@ -347,9 +458,14 @@ class Views:
         name, run = str(values.get("id")), self._run(areas, values)
         if name not in areas.signals.resources:
             raise Refused(problem("refused.unknown_resource", id=name))
-        item, paths, t = areas.graph.show(name), areas.signals.paths, areas.t
+        item, paths, t, types = areas.graph.show(name), areas.signals.paths, areas.t, areas.graph.types
+        # each with what the relation is called from this resource, such as "is powered by"
+        named = lambda forward: sorted([there, t.content(types.side(kind, source))]
+                                       for there, (kind, source) in paths.direct_named(name, forward).items())
+        linked = [[other, t.content(types.side(kind, source))] for other, kind, source, used in areas.graph.around(name)
+                  if used and types.relations[kind]["affected"] == "none"]  # relations along which no failure spreads
         result = {"id": name, "team": t.content(item["team"]) if item.get("team") else None, "status": t(f"status.{item['status']}"),
-                  "needs": sorted(paths.direct_causes(name)), "used": sorted(paths.direct(name)), "behind": len(paths.affected(name)),
+                  "needs": named(False), "used": named(True), "linked": linked, "behind": len(paths.affected(name)),
                   "state": None, "service": None, "charts": [], "incidents": []}
         if run is None:
             return result
@@ -411,6 +527,17 @@ class Views:
                            for item in areas.assistant.drafts()[::-1]],
                 "figures": [[name, t(f"figures.name_{name}")] for name in FIGURES],
                 "runs": [item["run"] for item in areas.simulation.runs()]}
+
+    def _help(self, areas, values, person):
+        """The actions of the model, for its help topic; the help texts came with the page texts. The clock gets its run."""
+        t, types = areas.t, areas.graph.types.resources
+        runbooks = [{"name": t.content(item["name"]), "tier": item["tier"],
+                     "types": [t.content(types[kind]["name"]) for kind in item["when"].get("types", ()) if kind in types],
+                     "kinds": [t(f"cause.{kind}") for kind in item["when"].get("kinds", ())]} for item in areas.actions.runbooks.found.values()]
+        decisions = [{"command": command, "text": t(f"help.{command}"), "on": t(OBJECTS.get(on, f"explain.term.{on}.name")),
+                      "role": t(f"people.role_{RIGHTS[right]}")} for command, on, right in DECISIONS]
+        return {"run": self._run(areas, values), "runbooks": sorted(runbooks, key=lambda item: (item["tier"], item["name"])),
+                "decisions": decisions}
 
     def _simulation(self, areas, values, person):
         t, titles = areas.t, areas.simulation.scenarios()

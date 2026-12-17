@@ -3,7 +3,7 @@
 | Files | Content |
 |---|---|
 | `catalogue/types/` | Resource types, one file each; a new file adds a type |
-| `catalogue/relations.json` | Relation types and which end a failure affects |
+| `catalogue/relations.json` | Relation types, the name of each side (`name` from the source, `reverse` from the target) and which end a failure affects |
 | `catalogue/settings.json` | Confidence below which an entry waits (0.7), days until the next check (180), offset of the airport's time from UTC |
 | `catalogue/metrics/` | Metrics of each resource type with unit, interval, limit, and safety limit with its advice |
 | `catalogue/scenarios/`, `catalogue/faults/` | Simulated scenarios and the faults they use |

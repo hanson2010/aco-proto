@@ -987,42 +987,15 @@
     "until": "2026-12-12T03:25:00Z",
     "flights": [
       {
-        "number": "SMP1021",
+        "number": "SMP1025",
         "kind": "arrival",
         "state": "landed",
         "planned": "2026-12-11T23:35:00Z",
         "expected": "2026-12-11T23:35:00Z",
-        "gate": "apt:gate:e03",
+        "gate": "apt:gate:e02",
         "belt": "mec:baggage-belt:03",
-        "passengers": 128,
-        "needs": [
-          "apt:service:flight-displays-halls"
-        ],
-        "effect": "affected"
-      },
-      {
-        "number": "SMP1023",
-        "kind": "arrival",
-        "state": "landed",
-        "planned": "2026-12-11T23:47:00Z",
-        "expected": "2026-12-11T23:47:00Z",
-        "gate": "apt:gate:w02",
-        "belt": "mec:baggage-belt:06",
-        "passengers": 127,
-        "needs": [
-          "apt:service:flight-displays-halls"
-        ],
-        "effect": "affected"
-      },
-      {
-        "number": "SMP1026",
-        "kind": "arrival",
-        "state": "landed",
-        "planned": "2026-12-12T00:09:00Z",
-        "expected": "2026-12-12T00:09:00Z",
-        "gate": "apt:gate:e06",
-        "belt": "mec:baggage-belt:02",
-        "passengers": 98,
+        "passengers": 169,
+        "turn": "SMP1026",
         "needs": [
           "apt:service:flight-displays-halls"
         ],
@@ -1030,27 +1003,14 @@
       },
       {
         "number": "SMP1027",
-        "kind": "departure",
-        "state": "departed",
-        "planned": "2026-12-12T00:16:00Z",
-        "expected": "2026-12-12T00:16:00Z",
-        "gate": "apt:gate:e02",
-        "belt": null,
-        "passengers": 187,
-        "needs": [
-          "apt:service:flight-displays-east"
-        ],
-        "effect": "affected"
-      },
-      {
-        "number": "SMP1028",
         "kind": "arrival",
-        "state": "on_time",
-        "planned": "2026-12-12T00:28:00Z",
-        "expected": "2026-12-12T00:28:00Z",
-        "gate": "apt:gate:w02",
-        "belt": "mec:baggage-belt:04",
-        "passengers": 245,
+        "state": "landed",
+        "planned": "2026-12-11T23:47:00Z",
+        "expected": "2026-12-11T23:47:00Z",
+        "gate": "apt:gate:w06",
+        "belt": "mec:baggage-belt:05",
+        "passengers": 116,
+        "turn": "SMP1028",
         "needs": [
           "apt:service:flight-displays-halls"
         ],
@@ -1058,41 +1018,89 @@
       },
       {
         "number": "SMP1029",
-        "kind": "departure",
-        "state": "on_time",
-        "planned": "2026-12-12T00:31:00Z",
-        "expected": "2026-12-12T00:31:00Z",
-        "gate": "apt:gate:w03",
-        "belt": null,
-        "passengers": 96,
-        "needs": [
-          "apt:service:flight-displays-west"
-        ],
-        "effect": "affected"
-      },
-      {
-        "number": "SMP1030",
         "kind": "arrival",
-        "state": "on_time",
-        "planned": "2026-12-12T00:39:00Z",
-        "expected": "2026-12-12T00:39:00Z",
+        "state": "landed",
+        "planned": "2026-12-12T00:09:00Z",
+        "expected": "2026-12-12T00:09:00Z",
         "gate": "apt:gate:w03",
-        "belt": "mec:baggage-belt:05",
-        "passengers": 130,
+        "belt": "mec:baggage-belt:06",
+        "passengers": 150,
+        "turn": "SMP1030",
         "needs": [
           "apt:service:flight-displays-halls"
         ],
         "effect": "affected"
       },
       {
+        "number": "SMP1020",
+        "kind": "departure",
+        "state": "departed",
+        "planned": "2026-12-12T00:16:00Z",
+        "expected": "2026-12-12T00:16:00Z",
+        "gate": "apt:gate:e06",
+        "belt": null,
+        "passengers": 131,
+        "turn": "SMP1019",
+        "needs": [
+          "apt:service:flight-displays-east"
+        ],
+        "effect": "affected"
+      },
+      {
         "number": "SMP1031",
+        "kind": "arrival",
+        "state": "on_time",
+        "planned": "2026-12-12T00:28:00Z",
+        "expected": "2026-12-12T00:28:00Z",
+        "gate": "apt:gate:e05",
+        "belt": "mec:baggage-belt:05",
+        "passengers": 137,
+        "turn": "SMP1032",
+        "needs": [
+          "apt:service:flight-displays-halls"
+        ],
+        "effect": "affected"
+      },
+      {
+        "number": "SMP1022",
+        "kind": "departure",
+        "state": "on_time",
+        "planned": "2026-12-12T00:31:00Z",
+        "expected": "2026-12-12T00:31:00Z",
+        "gate": "apt:gate:e04",
+        "belt": null,
+        "passengers": 143,
+        "turn": "SMP1021",
+        "needs": [
+          "apt:service:flight-displays-east"
+        ],
+        "effect": "affected"
+      },
+      {
+        "number": "SMP1033",
+        "kind": "arrival",
+        "state": "on_time",
+        "planned": "2026-12-12T00:39:00Z",
+        "expected": "2026-12-12T00:39:00Z",
+        "gate": "apt:gate:w02",
+        "belt": "mec:baggage-belt:04",
+        "passengers": 137,
+        "turn": "SMP1034",
+        "needs": [
+          "apt:service:flight-displays-halls"
+        ],
+        "effect": "affected"
+      },
+      {
+        "number": "SMP1024",
         "kind": "departure",
         "state": "on_time",
         "planned": "2026-12-12T00:45:00Z",
         "expected": "2026-12-12T00:45:00Z",
-        "gate": "apt:gate:w05",
+        "gate": "apt:gate:w01",
         "belt": null,
-        "passengers": 198,
+        "passengers": 119,
+        "turn": "SMP1023",
         "needs": [
           "apt:service:flight-displays-halls",
           "apt:service:flight-displays-west"
@@ -1100,14 +1108,15 @@
         "effect": "affected"
       },
       {
-        "number": "SMP1034",
+        "number": "SMP1026",
         "kind": "departure",
         "state": "on_time",
         "planned": "2026-12-12T01:09:00Z",
         "expected": "2026-12-12T01:09:00Z",
-        "gate": "apt:gate:e05",
+        "gate": "apt:gate:e02",
         "belt": null,
-        "passengers": 161,
+        "passengers": 159,
+        "turn": "SMP1025",
         "needs": [
           "apt:service:flight-displays-east",
           "apt:service:flight-displays-halls"
@@ -1115,14 +1124,47 @@
         "effect": "affected"
       },
       {
-        "number": "SMP1038",
+        "number": "SMP1028",
+        "kind": "departure",
+        "state": "on_time",
+        "planned": "2026-12-12T01:23:00Z",
+        "expected": "2026-12-12T01:23:00Z",
+        "gate": "apt:gate:w06",
+        "belt": null,
+        "passengers": 94,
+        "turn": "SMP1027",
+        "needs": [
+          "apt:service:flight-displays-halls",
+          "apt:service:flight-displays-west"
+        ],
+        "effect": "affected"
+      },
+      {
+        "number": "SMP1030",
         "kind": "departure",
         "state": "on_time",
         "planned": "2026-12-12T01:42:00Z",
         "expected": "2026-12-12T01:42:00Z",
-        "gate": "apt:gate:e06",
+        "gate": "apt:gate:w03",
         "belt": null,
-        "passengers": 94,
+        "passengers": 183,
+        "turn": "SMP1029",
+        "needs": [
+          "apt:service:flight-displays-halls",
+          "apt:service:flight-displays-west"
+        ],
+        "effect": "affected"
+      },
+      {
+        "number": "SMP1032",
+        "kind": "departure",
+        "state": "on_time",
+        "planned": "2026-12-12T01:57:00Z",
+        "expected": "2026-12-12T01:57:00Z",
+        "gate": "apt:gate:e05",
+        "belt": null,
+        "passengers": 119,
+        "turn": "SMP1031",
         "needs": [
           "apt:service:flight-displays-east",
           "apt:service:flight-displays-halls"
@@ -1130,14 +1172,15 @@
         "effect": "affected"
       },
       {
-        "number": "SMP1040",
+        "number": "SMP1034",
         "kind": "departure",
         "state": "on_time",
-        "planned": "2026-12-12T01:57:00Z",
-        "expected": "2026-12-12T01:57:00Z",
-        "gate": "apt:gate:w03",
+        "planned": "2026-12-12T02:00:00Z",
+        "expected": "2026-12-12T02:00:00Z",
+        "gate": "apt:gate:w02",
         "belt": null,
-        "passengers": 213,
+        "passengers": 178,
+        "turn": "SMP1033",
         "needs": [
           "apt:service:flight-displays-halls",
           "apt:service:flight-displays-west"
@@ -1147,42 +1190,13 @@
       {
         "number": "SMP1036",
         "kind": "departure",
-        "state": "delayed",
-        "planned": "2026-12-12T01:23:00Z",
-        "expected": "2026-12-12T01:58:00Z",
-        "gate": "apt:gate:e04",
-        "belt": null,
-        "passengers": 180,
-        "needs": [
-          "apt:service:flight-displays-east",
-          "apt:service:flight-displays-halls"
-        ],
-        "effect": "affected"
-      },
-      {
-        "number": "SMP1041",
-        "kind": "departure",
-        "state": "on_time",
-        "planned": "2026-12-12T02:00:00Z",
-        "expected": "2026-12-12T02:00:00Z",
-        "gate": "apt:gate:e05",
-        "belt": null,
-        "passengers": 122,
-        "needs": [
-          "apt:service:flight-displays-east",
-          "apt:service:flight-displays-halls"
-        ],
-        "effect": "affected"
-      },
-      {
-        "number": "SMP1043",
-        "kind": "departure",
         "state": "on_time",
         "planned": "2026-12-12T02:17:00Z",
         "expected": "2026-12-12T02:17:00Z",
-        "gate": "apt:gate:w01",
+        "gate": "apt:gate:w05",
         "belt": null,
-        "passengers": 121,
+        "passengers": 106,
+        "turn": "SMP1035",
         "needs": [
           "apt:service:flight-displays-halls",
           "apt:service:flight-displays-west"
@@ -1190,6 +1204,6 @@
         "effect": "affected"
       }
     ],
-    "passengers": 2100
+    "passengers": 1941
   }
 }

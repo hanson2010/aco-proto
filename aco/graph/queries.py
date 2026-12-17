@@ -44,6 +44,7 @@ class Paths:
 
     def __init__(self, store, types):
         self.waiting = {entry for entry, _ in pending(store, types)}
+        self.affected_side = {kind: item["affected"] for kind, item in types.relations.items()}
         self.steps = {True: {}, False: {}}
         self.found = {}
         for cause, affected, kind, entry in failure_steps(store, types):
@@ -60,6 +61,15 @@ class Paths:
     def direct(self, identifier):
         """Everything that this one affects one step away."""
         return {there for there, _, entry in self.steps[True].get(identifier, []) if not {there, entry} & self.waiting}
+
+    def direct_named(self, identifier, forward):
+        """What this one affects (forward) or what affects it, one step away -> (relation type, whether this one is
+        the source of the relation). Locations count only forward, as in direct and direct_causes."""
+        found = {}
+        for there, kind, entry in self.steps[forward].get(identifier, []):
+            if not {there, entry} & self.waiting and (forward or kind != LOCATED_IN):
+                found.setdefault(there, (kind, (self.affected_side[kind] == "target") == forward))
+        return found
 
     def direct_causes(self, identifier):
         """Causes one step away, without locations."""
@@ -101,6 +111,20 @@ def targets(store, types, kind, source):
     return [row["target_id"] for row in store.rows(
         "SELECT target_id FROM graph_relation WHERE type = ? AND source_id = ? AND (confidence >= ?"
         " OR confirmed_at IS NOT NULL) ORDER BY target_id", kind, source, types.settings["confidence_limit"])]
+
+
+def around(store, types, identifier):
+    """Every relation of this resource, its location included -> (other resource, relation type, whether this one is
+    the source, whether the relation is in use)."""
+    store.resource(identifier)
+    limit = types.settings["confidence_limit"]
+    found = [(row["other"], row["type"], bool(row["out"]), bool(row["used"])) for row in store.rows(
+        f"SELECT target_id AS other, type, 1 AS out, {IN_USE} AS used FROM graph_relation WHERE source_id = ?"
+        f" UNION ALL SELECT source_id, type, 0, {IN_USE} FROM graph_relation WHERE target_id = ?", limit, identifier, limit, identifier)]
+    found += [(row["location"], LOCATED_IN, True, True) for row in store.rows(
+        "SELECT location FROM graph_resource WHERE id = ? AND location IS NOT NULL", identifier)]
+    found += [(row["id"], LOCATED_IN, False, True) for row in store.rows("SELECT id FROM graph_resource WHERE location = ?", identifier)]
+    return sorted(found, key=lambda item: (item[1], not item[2], item[0]))
 
 
 def impact(store, types, identifier):

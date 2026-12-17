@@ -13,7 +13,7 @@
       "load": "low"
     },
     {
-      "from_minute": -1140,
+      "from_minute": -1080,
       "load": "normal"
     },
     {
@@ -37,7 +37,7 @@
       "load": "low"
     },
     {
-      "from_minute": 300,
+      "from_minute": 360,
       "load": "normal"
     },
     {
@@ -61,7 +61,7 @@
       "load": "low"
     },
     {
-      "from_minute": 1740,
+      "from_minute": 1800,
       "load": "normal"
     },
     {
@@ -85,7 +85,7 @@
       "load": "low"
     },
     {
-      "from_minute": 3180,
+      "from_minute": 3240,
       "load": "normal"
     },
     {
@@ -109,7 +109,7 @@
       "load": "low"
     },
     {
-      "from_minute": 4620,
+      "from_minute": 4680,
       "load": "normal"
     },
     {
@@ -133,7 +133,7 @@
       "load": "low"
     },
     {
-      "from_minute": 6060,
+      "from_minute": 6120,
       "load": "normal"
     },
     {
@@ -157,7 +157,7 @@
       "load": "low"
     },
     {
-      "from_minute": 7500,
+      "from_minute": 7560,
       "load": "normal"
     },
     {
@@ -181,10 +181,6 @@
       "load": "low"
     },
     {
-      "from_minute": 8940,
-      "load": "normal"
-    },
-    {
       "from_minute": 9000,
       "load": "peak"
     },
@@ -197,7 +193,7 @@
       "load": "low"
     },
     {
-      "from_minute": 10380,
+      "from_minute": 10440,
       "load": "normal"
     },
     {
@@ -221,7 +217,7 @@
       "load": "low"
     },
     {
-      "from_minute": 11820,
+      "from_minute": 11880,
       "load": "normal"
     },
     {

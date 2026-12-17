@@ -24,6 +24,10 @@ def field_fits(value, field):
 class Types:
     """resources: type name -> definition; relations: relation type -> definition."""
 
+    def side(self, kind, source):
+        """What a relation is called from one of its resources: its name from the source, its reverse from the target."""
+        return self.relations[kind]["name" if source else "reverse"]
+
     def __init__(self, folder):
         folder = Path(folder)
         problems = []
@@ -82,7 +86,7 @@ class Types:
             problems.append(problem("refused.bad_type_file", file=path.name, item=LOCATED_IN))
         for name, definition in content.items():
             if (not isinstance(definition, dict) or definition.get("affected") not in AFFECTED
-                    or not is_text(definition.get("name"))):
+                    or not is_text(definition.get("name")) or not is_text(definition.get("reverse"))):
                 problems.append(problem("refused.bad_type_file", file=path.name, item=name))
         return content
 

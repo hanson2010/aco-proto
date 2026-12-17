@@ -412,7 +412,9 @@
     "field": "{{name}}: {{value}}",
     "source": "Source: {{source}} ({{origin}}, confidence {{confidence}})",
     "confirmed": "Confirmed by {{person}} on {{time}}",
-    "waiting": "Waits for confirmation and is not used in queries"
+    "waiting": "Waits for confirmation and is not used in queries",
+    "relation": "{{relation}}: {{id}}",
+    "relation_waiting": "{{relation}}: {{id}} (waits for confirmation)"
   },
   "field": {
     "name": "name",
@@ -581,6 +583,7 @@
     "earlier": "The same alert was part of the earlier incident {{number}}",
     "taken": "Taken by {{person}} at {{time}}",
     "not_taken": "Nobody has taken charge yet",
+    "cannot_close": "Cannot be closed yet: {{reason}}",
     "why": "Reasons for the priority:",
     "services": "Affected airport services:",
     "no_services": "No airport service depends on it.",
@@ -1148,6 +1151,8 @@
     "landed": "landed",
     "departed": "departed",
     "planned": "Planned: {{time}}",
+    "turn_arrival": "The same aircraft leaves as {{number}}",
+    "turn_departure": "The same aircraft arrived as {{number}}",
     "belt": "Baggage belt: {{belt}}",
     "changed_expected": "{{time}}  time changed from {{before}} to {{after}}",
     "changed_gate": "{{time}}  gate changed from {{before}} to {{after}}",
@@ -1307,6 +1312,7 @@
     "query_runbooks": "runbooks",
     "query_incidents": "earlier incidents",
     "query_documents": "documents",
+    "query_judgements": "judgements of earlier answers",
     "state_on": "LLM support is on.",
     "state_off": "LLM support is switched off. Everything else works as usual.",
     "state_not_set": "LLM support is not set up: catalogue/assistant.json has no address. Everything else works as usual.",
@@ -1335,6 +1341,7 @@
     "affected": "affected resource",
     "failure": "failure description",
     "earlier": "earlier incident",
+    "judgement": "judgement of an earlier answer",
     "finding": "finding on site",
     "action": "action",
     "readings": "readings",
@@ -1530,7 +1537,36 @@
     "reviews": "Reviews",
     "simulation": "Simulation",
     "settings": "Settings",
+    "help": "Help",
+    "help_more": "Click for more.",
+    "help_contents": "Contents",
+    "help_start": "Start",
+    "help_incidents": "Operations",
+    "help_airport": "The airport",
+    "help_working": "Working with ACO",
+    "help_reference": "Reference",
+    "help_places": "Where you see it",
+    "glossary": "Glossary",
+    "help_model": "Model",
+    "ontology_runbook": "Runbook",
+    "ontology_tier": "Tier",
+    "ontology_for": "For",
+    "ontology_decision": "Decision",
+    "ontology_on": "On",
+    "ontology_role": "Least role",
+    "resource_panel": "Resource panel",
+    "ontology_loaded": "In the loaded airport",
+    "ontology_domain": "Domain",
+    "ontology_type": "Type",
+    "ontology_name": "A … B",
+    "ontology_reverse": "B … A",
+    "ontology_spreads": "A failure",
+    "spreads_source": "of B reaches A",
+    "spreads_target": "of A reaches B",
+    "spreads_none": "does not spread",
     "simulated": "Simulated data",
+    "clock_run": "Run {{run}} · replay of {{date}}",
+    "runs_about": "Each run replays its scenario from the start of its simulated day, with its own flights. Runs do not continue one another: a higher number only means that the run was started later. The pages show one run at a time.",
     "person": "Person",
     "theme": "Change between light and dark",
     "close": "Close",
@@ -1603,6 +1639,23 @@
     "departure": "departures",
     "arrival": "arrivals",
     "late": "{{count}} min late",
+    "chart_back_day": "−1 day",
+    "chart_now": "Now",
+    "chart_on_day": "+1 day",
+    "chart_span": "Time shown",
+    "chart_span_6": "6 hours",
+    "chart_span_24": "1 day",
+    "chart_span_72": "3 days",
+    "chart_key_works": "Deboarding or boarding",
+    "chart_key_stands": "Aircraft at the gate",
+    "chart_key_late": "Delayed flight",
+    "chart_key_affected": "Affected by an incident",
+    "chart_key_closed": "Airport closed",
+    "chart_key_incident": "Incident",
+    "chart_key_alarm": "Fire alarm",
+    "chart_key_maintenance": "Maintenance",
+    "turn_arrival": "arrival {{number}} at {{time}}",
+    "turn_departure": "departure {{number}} at {{time}}",
     "now": "now",
     "incident": "Incident",
     "opened": "Opened {{time}}",
@@ -1864,6 +1917,7 @@
     "no_readings": "ACO receives no readings from this resource. Its state is unknown, not healthy.",
     "needs": "Depends on ({{count}})",
     "used": "Needed by ({{count}})",
+    "linked": "Other relations ({{count}})",
     "and_more": "and {{count}} more",
     "impact": "Affects {{count}} resources",
     "history": "History",
@@ -1898,5 +1952,261 @@
     "limit_low": "limit at least {{value}}",
     "usual_high": "usual up to {{value}}",
     "usual_low": "usual at least {{value}}"
+  },
+  "explain": {
+    "tip": {
+      "page_overview": "The model at a glance: airport services and the resources they depend on, with their states, the open incidents, the aircraft at the gates and plans of the places. Click a resource to see its relations.",
+      "page_simulation": "Runs of scenarios. A run plays faults on resources of the model and records everything that happens to them.",
+      "page_maintenance": "Equipment of the model over time: condition and wear, load against limits, cooling, fire alarms, inspections and announced maintenance of resources.",
+      "page_incidents": "Incidents, each grouping the alerts of related resources, with the actions and work orders for them.",
+      "page_incident": "One incident: its alerts on resources, the relations along which the failure spread, its possible causes, the actions on resources and what people decided.",
+      "page_reviews": "Reviews of closed incidents, preventive records that change checks, rules or failure descriptions, and figures over runs.",
+      "page_settings": "People and their roles, which decide what each may do with the model, and the messages they receive.",
+      "resource": "A resource of the model: its type, state and relations. Each relation is named from this resource's side; depends on and needed by follow the direction in which a failure spreads.",
+      "open_incidents": "Incidents that are not closed, the most urgent first. Each one groups the alerts of one problem.",
+      "earlier_incidents": "Closed and merged incidents of this run.",
+      "all_resources": "Every IT component, piece of equipment and place, in the colour of its state: abnormal, depends on the cause, normal, or no data.",
+      "plan": "A plan of the airport. Each shape is a place or device in the colour of its state; a place shows the worst state inside it. Click a place to open its plan.",
+      "flights": "The aircraft at each gate: a bar from arrival (↘, left) to departure (↗, right). It is filled while a flight works at the gate, for deboarding after the arrival and boarding before the departure, and empty while the aircraft only stands there. Delays are orange, and a red outline means that an incident affects a flight of the aircraft. Over the bars, incidents, maintenance and fire alarms of a gate show from their start to their end; grey is the closed airport. Scroll for other times.",
+      "alarms": "Fire alarms in this run. While one is active, ACO starts, continues and undoes no action in its area.",
+      "lane_services": "Airport services and whether they work, are at risk or fail, with their availability this month.",
+      "limits_people": "People in each terminal area against its limit, with the highest number expected within 30 minutes.",
+      "limits_power": "Load of the circuits that supply the chillers against their limits, with the highest load expected within 60 minutes.",
+      "path": "How the failure spreads along the relations: from the suspected cause on the left to the airport services on the right.",
+      "evidence": "The readings behind the alerts, with their usual range and limit. A dashed line marks a change that may have triggered the incident.",
+      "timeline": "Everything that happened in this incident, in time order: alerts, decisions, actions and messages.",
+      "possible_causes": "Resources that may have caused the incident, ranked by rules. A score of 0.85 or more means a likely cause; below that a person confirms the cause.",
+      "proposal": "The action that ACO proposes for this incident, from a runbook.",
+      "close_incident": "Closes the incident with a note of what was found and done. It is refused while alerts are active and the run can still go on.",
+      "similar": "Earlier incidents with many of the same alerts. Their confirmed cause may help.",
+      "llm": "An LLM can explain the incident, suggest a runbook or draft a report. It only suggests: check its answers.",
+      "orders": "Work orders: what people have to do on site. They stay open until someone closes them with a note.",
+      "maintenance_windows": "Announced maintenance. Alerts of these resources are recorded but open no incident while it lasts.",
+      "limits": "Load of circuits and people in areas against their limits.",
+      "condition": "Condition of equipment that wears: 1 at the normal value, 0 at the limit, with the estimated time until the limit.",
+      "inspections": "Inspections of airfield lighting that are due or missed. Missed ones are reported to admins and users.",
+      "cooling": "The chilled water temperature that ACO proposes to save energy or keep occupied areas comfortable, and its results.",
+      "reviews": "ACO writes a review when an incident is closed: what happened, the cause, and proposed preventive records.",
+      "records": "Preventive records: checks, rule changes and failure descriptions that should stop a fault from returning.",
+      "follow_ups": "Work that accepted preventive records asked for, with its owner and due date.",
+      "figures": "Figures over several runs: times to detect and recover, alerts per incident, right causes and results of actions.",
+      "compare": "Two runs of the same scenario and seed with different settings, side by side.",
+      "run_new": "Starts a simulated scenario. The same scenario and seed always give the same data.",
+      "runs": "Every run, with its scenario, simulated time and whether ACO found the expected cause.",
+      "mode": "Act: ACO carries out low-risk and approved actions. Only advise: ACO creates work orders and carries out nothing.",
+      "own": "Your name and role, and whether you see incidents in the business or the technical view.",
+      "choice": "Which incidents you are told about: by priority, service or system.",
+      "messages": "Messages to you about incidents, approvals and overdue work.",
+      "people": "Everybody with a role. Admins decide, users work on incidents, viewers only look.",
+      "steps": "The steps of the operations loop for this incident, from detection to the lesson. A dotted line marks steps that have not taken place yet.",
+      "action": "An action from a runbook: its steps, risk, rehearsal on a copy of the simulation, and who approved it.",
+      "order": "A work order for people on site. Close it with a note of what was found and done.",
+      "simulated": "The simulated time of the run shown. Each run replays its scenario on a simulated day from its start, so several runs can show the same day and the same flight numbers. A higher run number only means that the run was started later.",
+      "scenario": "The fault to simulate. The time in brackets is the simulated time.",
+      "speed": "How fast simulated time passes. The fastest takes seconds.",
+      "seed": "Random values follow from this number; the same number gives the same run.",
+      "fixed": "Uses only fixed limits, not those learned from usual values. A run for comparison; it does not count in the figures.",
+      "without": "ACO takes no action, to see how long a fault lasts without it. A run for comparison; it does not count in the figures."
+    },
+    "topic": {
+      "ontology": {
+        "title": "The model of the airport",
+        "text": "ACO describes the airport as one model of things and how they are connected, like an ontology. Every page shows a part of it, and each part has a topic of its own here:\n\n- Resources: the things, each of a type.\n- Relations: how two resources are connected, and which way a failure spreads.\n- Events: what happens to resources over time.\n- Actions: what ACO may do to the airport, from runbooks.\n- Decisions: what people decide on the model.\n\nThe model is read from the catalogue of the airport. The tables of these topics show the airport as it is loaded, so a new type, relation or runbook appears in them without a change of these texts."
+      },
+      "model_resources": {
+        "title": "Resources, states and services",
+        "text": "A resource is anything that ACO knows: an IT component, a piece of MEC equipment, a place or an airport service. Its type says which fields it has, such as the model of a conveyor or the rated current of its motor, and which metrics it sends.\n\nEvery resource also has:\n- a criticality from P0 to P3, which counts in the priority of incidents;\n- whether it is safety-critical, so that ACO only gives advice on it;\n- a location, which is a resource itself: a room, an area or a gate;\n- a team that looks after it, and a status, such as in service.\n\nDuring a run, each resource has a state:\n- Abnormal: one of its alerts is active.\n- Depends on the cause: something it depends on is abnormal.\n- Normal: its readings are as usual.\n- No data: nothing arrives from it. This is never shown as healthy.\n\nAirport services, such as flight displays or baggage handling, fail or are at risk when the resources they depend on do. Each service has an availability target for the month, and the overview shows how much downtime is left.\n\nA resource comes from a source, such as the sample airport or a second export, with a confidence. An entry that is not certain waits until a person confirms it, and is not used before.\n\nThe number beside each type is how many resources of it the airport has."
+      },
+      "model_relations": {
+        "title": "Relations",
+        "text": "A relation connects two resources, A and B, and has a name for each side: a server hosts an application, and the application runs on the server. The panel of a resource shows each relation by the name of its own side.\n\nA relation also says whether a failure spreads along it, and in which direction. If a server fails, the applications that run on it are affected; if an application fails, its server is not. ACO follows these directions to find what a failure affects and what can have caused an alert. Some relations, such as links, standbys and parts, connect resources without spreading a failure.\n\nA location counts as a relation too: what is located in a place is affected when the place is.\n\nRead each relation in the table as “A … B” and “B … A”. The last column says which of the two a failure reaches."
+      },
+      "model_events": {
+        "title": "Events",
+        "text": "Events are what happens to resources over time. Each has a time, and most of them a resource:\n\n- Readings of metrics, logs, traces and changes of settings, as the sources send them.\n- Alerts, when a reading leaves its usual range or a limit, when data stops, or when a log or a report says so.\n- Incidents, which group the alerts of one problem, with their causes, priority, actions and review.\n- Announced maintenance, fire alarms, inspections, and advice about crowding and power.\n- Flights, and the aircraft that stand at the gates between them.\n\nThe records of incidents and actions can only be added to, never changed. The gate chart on the overview shows the events of gates over time."
+      },
+      "model_actions": {
+        "title": "Actions and work orders",
+        "text": "An action is a change of the airport that ACO carries out. Each comes from a runbook, which names the kinds of problem and of resource it is for, the resources it acts on, and its steps.\n\nHow an action comes about:\n- When an incident has a cause, ACO chooses the runbook that fits the type of the cause, the kind of problem and whether a change triggered it. People can ask for another one.\n- The tier of the runbook decides what ACO may do: T1 may run without approval at a low risk, and becomes T2 on equipment; T2 needs approval; T3 is only advice. Safety-critical equipment is always T3.\n- The risk follows from the airport services that the action can interrupt and from the flight load. One admin approves, and two different admins at a high risk. If the risk rises after an approval, the action waits for the approvals it needs now.\n- No action runs while its cause is neither likely nor confirmed, while ACO only advises, or in an area with a fire alarm.\n\nHow it is carried out:\n- ACO first tries the steps on a copy of the simulation, a rehearsal, and shows the readings that it expects.\n- Then it carries them out and checks the readings afterwards. If the service has recovered, the incident is closed.\n- If not, the undo steps put things back, and a work order asks people to repair it.\n\nA work order is work for people on site, with its steps and a due time. Advice and T3 runbooks always become work orders. It stays open until someone closes it with what was found and, if so, the part that was replaced.\n\nAt first ACO only advises: it carries out nothing and creates work orders with the steps for people. An admin switches to Act on the Simulation page. Every step is recorded with its time and reason."
+      },
+      "model_decisions": {
+        "title": "Decisions and roles",
+        "text": "People change the model by deciding: taking charge of an incident, confirming its cause, approving an action, closing a work order, accepting a preventive record, and the others in the table.\n\nThere are no passwords: whoever uses this computer chooses a name, and each name has a role.\n- Viewer: sees everything.\n- User: also runs scenarios, takes charge of incidents, confirms causes, and closes incidents and work orders.\n- Admin: also approves actions, decides about preventive records, and changes the mode, people and data.\n\nHow decisions are made:\n- The table names the least role for each decision. A request that a role does not allow is refused and recorded.\n- Each decision is recorded with the person and the time, and many with a note or a reason, such as why an action was rejected.\n- Some decisions are checked before they are offered: the page says why one cannot be made now, such as closing an incident while its alerts are active.\n- An action with a high risk needs two different admins: one admin cannot approve twice.\n- The LLM decides nothing. What it drafts counts only after a person accepts it.\n\nDecisions also teach ACO: confirmed causes and findings on site change how later incidents rank their causes and failures."
+      },
+      "start": {
+        "title": "Getting started",
+        "text": "ACO follows a fault through the whole operations loop: it detects the fault, finds its cause, proposes and checks an action, and learns from it. Everything happens on a simulated airport.\n\n- Choose your name at the top. If nobody is listed yet, an admin adds people on the command line.\n- If no airport is loaded, an admin loads the fictional sample airport from the notice on the page.\n- Open Simulation, choose a scenario and start it. The run stops its clock when a decision is needed.\n- Open the incident from Overview or Incidents, and follow the steps at the top of its page.\n- Confirm the cause, approve or reject the action, or close the work order, and let the run go on.\n- When the incident is closed, read its review on Reviews and decide about the preventive records.\n\nPoint at an ⓘ mark to see what a part of a page means, and click it to read more here."
+      },
+      "loop": {
+        "title": "The operations loop",
+        "text": "Every incident goes through the same steps, shown at the top of its page:\n\n- Detected: alerts from readings, logs or reports were grouped into an incident.\n- Cause: rules rank the possible causes; a person confirms one when the score is not high enough.\n- Proposal: ACO proposes an action from a runbook, or a work order for people.\n- Approval: depending on the tier and the risk, no admin, one or two different admins approve.\n- Action: ACO carries out the steps after trying them on a copy of the simulation.\n- Check: ACO checks the readings afterwards. If the service has not recovered, the action is undone and a work order is created.\n- Review: when the incident is closed, ACO writes a review.\n- Lesson: accepted preventive records, so that the fault does not return.\n\nA step that has not taken place is shown as not done yet, never left out."
+      },
+      "incidents": {
+        "title": "Incidents and causes",
+        "text": "ACO raises an alert when a reading leaves its usual range or a limit, when data stops arriving, or when a log, trace or report says so. Alerts that are close in time on related resources become one incident.\n\nRules rank the resources that may have caused it, with a score from 0 to 1. The score is not a probability:\n\n- 0.85 or more: a likely cause.\n- 0.50 to 0.84: a person has to confirm the cause.\n- Below 0.50: the cause is unknown, and the incident names the next check.\n\nA change shortly before, such as a new setting, is shown separately as the trigger.\n\nThe incident page shows how the failure spreads, the readings behind the alerts, and the timeline. Confirm the cause when you are sure, and close the incident with a note when it is solved. Later similar incidents refer to it."
+      },
+      "priority": {
+        "title": "Priorities and messages",
+        "text": "An incident has a priority from P0, the most urgent, to P3, with its reasons: mainly the airport services that fail or are at risk, and how critical they are. A safety limit makes it P0 at once.\n\nAdmins and users are told about P0, P1 and P2. If nobody takes charge within 5, 15 or 60 simulated minutes, all admins are told. Take charge on the incident page.\n\nIn Settings you choose which incidents you are told about, by priority, service or system. The bell at the top shows your unread messages."
+      },
+      "views": {
+        "title": "Business view and technical view",
+        "text": "Every role can switch between two views of the same incidents, in Settings:\n\n- Business view: the airport services, the affected flights and passengers, and decisions waiting for approval come first.\n- Technical view: resources, readings, causes and actions come first.\n\nThe data is the same; only what is shown first differs."
+      },
+      "safety": {
+        "title": "Safety-critical equipment and fire alarms",
+        "text": "For safety-critical equipment ACO only gives advice: power, airfield lighting, boarding bridges, fire alarms, escalators, lifts, the airport fence and staff doors. If a safety limit is exceeded, the incident becomes P0 at once and all admins are told.\n\nDuring a fire alarm, ACO withdraws waiting actions in the area, starts no new ones and undoes none, until an admin says that the alarm is over.\n\nAirfield lighting needs regular inspections. Missed inspections are reported to admins and users."
+      },
+      "maintenance": {
+        "title": "Maintenance, condition and wear",
+        "text": "Announce maintenance in advance: alerts of those resources are then recorded but open no incident until it ends. Maintenance that would begin during an expected crowd in the same area can be postponed until the crowd has gone.\n\nEquipment that wears, such as conveyors and escalators, has a condition from 1, normal for the present load, to 0, the limit, with an estimate of when the limit is reached. ACO advises to keep watching, to inspect or to repair, and names a quiet time for the repair.\n\nClose a work order with what was found and, if so, the part that was replaced."
+      },
+      "crowding": {
+        "title": "Flights, crowding, cooling and power",
+        "text": "ACO knows the flight plan of the run. An aircraft arrives, stays at one gate for at least its turn time, from 45 minutes for the smallest to 90 for the largest, and leaves as the next flight number. A late arrival delays its departure. The airport is closed from 00:00 to 06:00: aircraft that land late in the evening stay overnight and leave in the morning. The business view shows the aircraft at each gate and the flights that an incident affects or could affect, with their estimated passengers. Flight data older than 15 minutes counts as unknown.\n\nFrom the flights, ACO forecasts the number of people in each terminal area for the next 30 minutes. Before an area exceeds its limit, admins and users are told, with possible measures.\n\nACO also watches the load of the circuits that supply the chillers. In Act mode it proposes a chilled water temperature that saves energy or keeps occupied areas comfortable; a proposal that nobody approves expires after 60 minutes."
+      },
+      "simulation": {
+        "title": "Simulation and runs",
+        "text": "All data comes from a simulated airport. A scenario describes one or more faults, and a run plays it:\n\n- Speed: how fast simulated time passes.\n- Seed: the same number always gives the same data.\n- Fixed limits only, and Without actions: runs for comparison, which do not count in the figures.\n\nEach run is a replay: it starts at its scenario's time on the simulated day, 12 December 2026, with its own flights, numbered from SMP1001. Runs do not continue one another, so two runs of the same scenario cover the same simulated minutes, and a higher run number only means that the run was started later. What people decided in earlier runs still counts, for example confirmed causes, which later runs use.\n\nA run stops its clock when a decision is needed, and goes on with Continue the run. The clock at the top shows the time of the run that the pages show. The Runs table shows whether ACO found the expected cause. Show an earlier run to see its pages."
+      },
+      "reviews": {
+        "title": "Reviews, preventive records and figures",
+        "text": "When an incident is closed, ACO writes a review with its timeline, cause, actions and proposed preventive records: checks, rule changes or failure descriptions. An admin accepts a record with an owner and a due date, or declines it with a reason.\n\nA fault is repeated if an earlier incident had the same confirmed cause and failure; the accepted records are then checked again.\n\nFigures over several runs show whether operations improve: times to detect and recover, alerts per incident, right causes and results of actions. They come from simulated data and prove nothing about a real airport."
+      },
+      "llm": {
+        "title": "LLM support",
+        "text": "If an LLM is connected, it can explain an incident, suggest a runbook, draft lessons and reports, and answer questions from the loaded documents. It only suggests: people and fixed rules decide, and it cannot change, approve or start anything.\n\nEach statement names the records it rests on. ACO marks a statement as unsupported if its source does not exist or lacks its figures. Mark each answer Right or Wrong on the Reviews page: later answers about the same resource see these judgements."
+      },
+      "plans": {
+        "title": "Plans of the airport",
+        "text": "The overview shows plans of the airport. Each shape is a place or device in the colour of its state, and a place shows the worst state of everything in it.\n\nClick a place to open its plan; the small site plan beside it shows where you are. Click a device to see its details."
+      }
+    },
+    "term": {
+      "action": {
+        "name": "Action",
+        "text": "A change of the airport that ACO carries out from a runbook, after its approvals, with a check afterwards and undo steps."
+      },
+      "answer": {
+        "name": "LLM answer",
+        "text": "What the LLM said about an incident or a question, with the records it rests on. People judge it right or wrong."
+      },
+      "draft": {
+        "name": "Draft",
+        "text": "A runbook, lesson or report that the LLM wrote. It counts only after a person accepts it."
+      },
+      "model": {
+        "name": "Model",
+        "text": "The things that ACO knows, how they are connected, what happens to them and how they may be changed. See the help topic about the model."
+      },
+      "alert": {
+        "name": "Alert",
+        "text": "A sign that something is wrong with one resource: a reading out of range, missing data, or a log, trace or report."
+      },
+      "incident": {
+        "name": "Incident",
+        "text": "The alerts of one problem, with its causes, priority, actions and review."
+      },
+      "resource": {
+        "name": "Resource",
+        "text": "Anything that ACO knows: an IT component, a piece of equipment, a place or an airport service."
+      },
+      "relation": {
+        "name": "Relation",
+        "text": "How two resources are connected, such as runs on, powers or serves. A failure spreads along some relations."
+      },
+      "service": {
+        "name": "Airport service",
+        "text": "A service of the airport, such as flight displays or baggage handling, that depends on resources."
+      },
+      "cause": {
+        "name": "Cause",
+        "text": "The resource whose problem started the incident. Rules rank the candidates; a person can confirm one."
+      },
+      "trigger": {
+        "name": "Trigger",
+        "text": "A change shortly before the incident, such as a new setting, that may have started it."
+      },
+      "score": {
+        "name": "Score",
+        "text": "How well a possible cause explains the alerts, from 0 to 1. It is not a probability."
+      },
+      "priority": {
+        "name": "Priority",
+        "text": "The urgency of an incident, from P0, the most urgent, to P3."
+      },
+      "runbook": {
+        "name": "Runbook",
+        "text": "A description of what to do for a kind of problem, with its tier."
+      },
+      "tier": {
+        "name": "Tier",
+        "text": "What ACO may do with a runbook: T1 act, T2 act after approval, T3 only advise."
+      },
+      "risk": {
+        "name": "Risk",
+        "text": "Low, medium or high, from the services that an action can interrupt and the flight load. It decides how many admins approve."
+      },
+      "rehearsal": {
+        "name": "Rehearsal",
+        "text": "Trying an action on a copy of the simulation before it runs."
+      },
+      "undo": {
+        "name": "Undo",
+        "text": "Steps that put things back if an action does not help."
+      },
+      "work_order": {
+        "name": "Work order",
+        "text": "Work for people on site, with its steps and a due time."
+      },
+      "standby": {
+        "name": "Standby",
+        "text": "A resource that can take over from another, such as a standby conveyor line."
+      },
+      "maintenance_window": {
+        "name": "Maintenance window",
+        "text": "Announced maintenance, during which the alerts of a resource open no incident."
+      },
+      "condition": {
+        "name": "Condition",
+        "text": "The state of equipment that wears, from 1, normal, to 0, the limit."
+      },
+      "preventive_record": {
+        "name": "Preventive record",
+        "text": "A check, rule change or failure description that a review proposes, to stop a fault from returning."
+      },
+      "review": {
+        "name": "Review",
+        "text": "What happened in a closed incident, written by ACO."
+      },
+      "run": {
+        "name": "Run",
+        "text": "One replay of a scenario on the simulated airport, from the start of its simulated day. Runs do not continue one another: several can show the same day."
+      },
+      "scenario": {
+        "name": "Scenario",
+        "text": "One or more described faults to simulate."
+      },
+      "seed": {
+        "name": "Seed",
+        "text": "The number from which the random values of a run follow."
+      },
+      "mode": {
+        "name": "Mode",
+        "text": "Act or Only advise: whether ACO carries out actions."
+      },
+      "safety_critical": {
+        "name": "Safety-critical",
+        "text": "Equipment on which ACO only gives advice, such as power, lifts or fire alarms."
+      },
+      "crowding": {
+        "name": "Crowding",
+        "text": "More people expected in an area than its limit."
+      },
+      "view": {
+        "name": "View",
+        "text": "Business or technical: what the pages show first."
+      }
+    }
   }
 }

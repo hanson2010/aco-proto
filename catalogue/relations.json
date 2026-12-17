@@ -4,6 +4,10 @@
     "name": {
       "en": "runs on",
       "zh-CN": "运行于"
+    },
+    "reverse": {
+      "en": "hosts",
+      "zh-CN": "承载"
     }
   },
   "DEPENDS_ON": {
@@ -11,6 +15,10 @@
     "name": {
       "en": "depends on",
       "zh-CN": "依赖于"
+    },
+    "reverse": {
+      "en": "is needed by",
+      "zh-CN": "被依赖于"
     }
   },
   "LOCATED_IN": {
@@ -18,6 +26,10 @@
     "name": {
       "en": "located in",
       "zh-CN": "位于"
+    },
+    "reverse": {
+      "en": "contains",
+      "zh-CN": "包含"
     }
   },
   "POWERS": {
@@ -25,6 +37,10 @@
     "name": {
       "en": "powers",
       "zh-CN": "供电"
+    },
+    "reverse": {
+      "en": "is powered by",
+      "zh-CN": "由其供电"
     }
   },
   "CONTROLS": {
@@ -32,6 +48,10 @@
     "name": {
       "en": "controls",
       "zh-CN": "控制"
+    },
+    "reverse": {
+      "en": "is controlled by",
+      "zh-CN": "受其控制"
     }
   },
   "SERVES": {
@@ -39,6 +59,10 @@
     "name": {
       "en": "serves",
       "zh-CN": "服务于"
+    },
+    "reverse": {
+      "en": "is served by",
+      "zh-CN": "由其服务"
     }
   },
   "LINKS_TO": {
@@ -46,6 +70,10 @@
     "name": {
       "en": "links to",
       "zh-CN": "联动"
+    },
+    "reverse": {
+      "en": "is linked from",
+      "zh-CN": "被联动"
     }
   },
   "STANDBY_FOR": {
@@ -53,6 +81,10 @@
     "name": {
       "en": "is the standby for",
       "zh-CN": "备用于"
+    },
+    "reverse": {
+      "en": "has as standby",
+      "zh-CN": "备用设备为"
     }
   },
   "FEEDS": {
@@ -60,6 +92,10 @@
     "name": {
       "en": "feeds",
       "zh-CN": "输送至"
+    },
+    "reverse": {
+      "en": "is fed by",
+      "zh-CN": "来料自"
     }
   },
   "PART_OF": {
@@ -67,6 +103,10 @@
     "name": {
       "en": "is part of",
       "zh-CN": "属于"
+    },
+    "reverse": {
+      "en": "consists of",
+      "zh-CN": "包含部件"
     }
   }
 }

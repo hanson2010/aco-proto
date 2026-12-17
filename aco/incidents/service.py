@@ -758,15 +758,27 @@ class Incidents:
     def close(self, number, person, note=None):
         incident, person, now = self._decided_by(number, person, "close")
         with self.store.change():
-            active = [alert for alert in self.store.alerts(number) if alert["ended"] is None]
-            # once a run has ended, no readings can end its alerts: closing ends them
-            if active and self.signals.run(incident["run"])["ended"] is None:
-                raise Refused(problem("refused.alerts_active", number=str(number), count=len(active),
-                                      resources=sorted({alert["resource"] for alert in active})))
+            blocked, active = self._closing(incident)
+            if blocked:
+                raise Refused(*blocked)
             for alert in active:
                 self.store.update("alert", alert["number"], ended=now, ended_by="run_ended")
             self.store.update("incident", number, state="closed", closed_by=person, closed_at=now)
             self.store.event(number, now, "closed", person, **({"note": note.strip()} if (note or "").strip() else {}))
+
+    def why_not_close(self, number):
+        """What would refuse closing this open incident now, without closing it, so that pages can say so in advance.
+        Rights are not checked here."""
+        return self._closing(self.store.incident(number))[0]
+
+    def _closing(self, incident):
+        """The problems that refuse closing, and the alerts that closing ends."""
+        active = [alert for alert in self.store.alerts(incident["number"]) if alert["ended"] is None]
+        # once a run has ended, no readings can end its alerts: closing ends them
+        if active and self.signals.run(incident["run"])["ended"] is None:
+            return [problem("refused.alerts_active", number=str(incident["number"]), count=len(active),
+                            resources=sorted({alert["resource"] for alert in active}))], active
+        return [], active
 
     def take(self, number, person):
         """A person looks after the incident, so that it is not escalated."""
