@@ -37,7 +37,7 @@ FAMILIES = {  # texts whose names are put together from a value
     "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "business"),
     "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "lane": ("services", "IT", "MEC", "places"),
     "was": ("failing", "at_risk", "unknown"), "agreement": ("first", "other", "outside"),
-    "origin": ("agreed", "against", "confirmed", "unconfirmed"),
+    "origin": ("agreed", "against", "confirmed", "unconfirmed"), "quality": ("uncertain", "bad"),
     "check": ("incidents", "crowded", "supplies", "cause", "kind", "trigger", "priority", "failure", "not_allowed"), "inspection": ("done", "due", "later"),
     "head": ("service", "level", "state", "target", "downtime", "incidents", "run", "scenario", "span", "result", "empty")}
 # A browser for the pages: ACO_CHROME, or Chrome, Chromium or Edge where they usually are. Without one the browser test is skipped.
@@ -504,7 +504,8 @@ class SampleAirport(Client, Case):
 @unittest.skipUnless(CHROME, "no browser")
 class Browser(Client, WithModel):
     """Every page in a headless browser, in both languages: drawn, without refusals and without errors of its scripts."""
-    PAGES = ("overview", "simulation", "maintenance", "incidents", "incident/1", "reviews", "settings", "help", "help/glossary")
+    PAGES = ("overview", "simulation", "maintenance", "incidents", "incident/1", "reviews", "settings", "help", "help/glossary",
+             "help/data_sources")
     begin = Work.begin
 
     def setUp(self):
@@ -549,6 +550,28 @@ class Browser(Client, WithModel):
         self.assertIn(f'<html lang="{language}"', dom, where)
         if shown:
             self.assertIn(f'href="#/{shown}" aria-current="page"', dom, where)
+
+
+class DataSources(Client, WithModel):
+    begin, wait = Work.begin, Client.wait
+
+    def open(self, *arguments):
+        WithModel.open(self, *arguments)
+
+    def test_files_by_protocol_with_the_exchanges_of_the_run(self):
+        self.collection.load("Li")
+        Client.open(self)
+        self.begin()  # a scenario that hands its data to ACO directly: nothing is read over the network
+        found = self.get("maintenance")
+        self.assertEqual(len(found["sources"]), len(list((CATALOGUE / "points").glob("*.json"))))
+        self.assertEqual(len({item["protocol"] for item in found["sources"]}), 11)
+        self.assertTrue(all(item["exchange"] is None and item["points"] for item in found["sources"]))
+        self.assertNotIn("simulated", json.dumps(found["sources"]))  # no logins
+        shown = {"file": "power.json", "at": 0, "question": {"hex": "00", "size": 1}, "answer": {"hex": "01", "size": 1}, "readings": []}
+        self.collection.store.keep_exchanges([{**shown, "run": found["run"]["number"]}, {**shown, "file": "ups-a.json", "run": 99}])
+        sources = {item["file"]: item["exchange"] for item in self.get("maintenance")["sources"]}
+        self.assertEqual((sources["power.json"]["answer"]["hex"], sources["ups-a.json"]), ("01", None))  # only of this run
+        self.assertNotIn("sources", self.get("help"))
 
 
 class FailurePath(Client, WithModel):

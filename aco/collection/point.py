@@ -1,4 +1,5 @@
 """The collection point: asks the controllers and keeps the readings until ACO has them."""
+import base64
 import math
 import sqlite3
 import time
@@ -22,6 +23,7 @@ class Reader:
         self.protocol, self.number = PROTOCOLS[table["protocol"]], 0
         self.place = None  # what each question needs besides its content, such as a session
         self.state = "answered"  # or silent, denied, broken
+        self.seen = None  # the first exchange of the last read: question, answer, (point, raw value)
 
     def exchange(self, frame):
         """The only way to a controller. What does not read is refused and recorded."""
@@ -39,14 +41,18 @@ class Reader:
             if self.place is None:
                 self.place = opens(self.table, self.exchange) if opens else self.table["unit_id"]
             frame = self.protocol.frame(self.number, self.place, request)
-            values = self.protocol.values(self.exchange(frame), frame, points)
+            answer = self.exchange(frame)
+            values = self.protocol.values(answer, frame, points)
         except (OSError, BadAnswer):
             if opens:
                 self._begin_again()
             raise
         if getattr(self.protocol, "ONE_ANSWER", False):
             self._begin_again()
-        return [(point, raw) for point, raw in zip(points, values) if raw is not None]
+        found = [(point, raw) for point, raw in zip(points, values) if raw is not None]
+        if self.seen is None:
+            self.seen = frame, answer, found
+        return found
 
     def _begin_again(self):
         """The next question begins with a new connection and login."""
@@ -55,7 +61,7 @@ class Reader:
 
     def read(self, points):
         """Pairs of point and raw value, and whether the controller answered. Points without a value are left out."""
-        found, answered, self.state = [], not points, "answered"
+        found, answered, self.state, self.seen = [], not points, "answered", None
         for request, group in self.protocol.questions(points):
             try:
                 found += self._ask(request, group)
@@ -81,11 +87,12 @@ class Reader:
 
 
 class CollectionPoint:
-    def __init__(self, readers, known, hand_over, buffer, run, start, at_once=False):
+    def __init__(self, readers, known, hand_over, buffer, run, start, at_once=False, show=None):
         """hand_over(run, events): returns False while ACO cannot be reached. buffer(): opens the buffer.
 
-        at_once: ask all controllers at the same time, so that a silent one does not delay the others."""
-        self.readers, self.known, self.hand_over, self.buffer = readers, known, hand_over, buffer
+        at_once: ask all controllers at the same time, so that a silent one does not delay the others.
+        show(exchanges): keeps the last exchange of each controller that answered."""
+        self.readers, self.known, self.hand_over, self.buffer, self.show = readers, known, hand_over, buffer, show
         self.run, self.start, self.waits = run, start, False
         self.at_once = at_once and len(readers) > 1
         self.counters = {}  # (resource, metric) -> time and value of the last look at a counter
@@ -122,14 +129,18 @@ class CollectionPoint:
     def _read(self, at):
         due = [(reader, [point for point in reader.table["points"] if (at - self.start) % point["interval_s"] == 0])
                for reader in self.readers]
-        due, found = [(reader, points) for reader, points in due if points], []
+        due, found, seen = [(reader, points) for reader, points in due if points], [], []
         for (reader, _), (values, answered, spent) in zip(due, self._answers(due)):
             table = reader.table
+            if reader.seen and self.show:
+                seen.append({**exchange(reader, at), "run": self.run})
             metric = self.known[table["controller"]].get("answer_time")
             found += [reading(point, raw, at) for point, raw in self._rates(values, at)]
             if answered and metric and (at - self.start) % metric.interval == 0:
                 found.append({"resource": table["controller"], "metric": "answer_time", "at": at,
                               "value": round(spent, 2), "unit": metric.unit, "quality": "good"})
+        if seen and self.show:
+            self.show(seen)
         return found
 
     def _answers(self, due):
@@ -172,6 +183,39 @@ class CollectionPoint:
                       if point.get("counter") and (at - self.start) % point["interval_s"] == 0]
             if points:
                 list(self._rates(reader.read(points)[0], at))
+
+
+SHOWN_BYTES = 4096
+
+
+def exchange(reader, at):
+    """The first exchange of the last read, without logins, and the readings made of it."""
+    question, answer, found = reader.seen
+    secrets = _secrets(reader.table.get("access") or ("public" if reader.table["protocol"] == "SNMP" else None))
+    return {"file": reader.table["file"], "at": at, "question": _shown(question, secrets), "answer": _shown(answer, secrets),
+            "readings": [_shown_reading(point, raw, at) for point, raw in found if math.isfinite(raw)]}
+
+
+def _shown_reading(point, raw, at):
+    """A counter has no value of its own: ACO stores its growth between two looks."""
+    found = {name: value for name, value in reading(point, raw, at).items() if name != "at"}
+    return {**found, "address": point["address"], "raw": float(raw), "scale": point["scale"],
+            **({"counter": True, "value": None} if point.get("counter") else {})}
+
+
+def _secrets(access):
+    """The parts of a login as they can appear in bytes: as text and as HTTP Basic."""
+    if not access:
+        return []
+    parts = {access, *access.split(":", 1)[1:]} | ({base64.b64encode(access.encode()).decode()} if ":" in access else set())
+    return sorted((part.encode() for part in parts if len(part) >= 3), key=len, reverse=True)
+
+
+def _shown(data, secrets):
+    """Hex text of at most SHOWN_BYTES bytes, logins hidden by as many stars, and the whole size."""
+    for secret in secrets:
+        data = data.replace(secret, b"*" * len(secret))
+    return {"hex": data[:SHOWN_BYTES].hex(), "size": len(data)}
 
 
 def reading(point, raw, at):

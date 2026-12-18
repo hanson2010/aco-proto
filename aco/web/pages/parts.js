@@ -43,7 +43,7 @@ export const cardOf = (key, content, options = {}) => card(t(key), content, {hel
 
 // --- help: places with an explanation -> the topic of the help page that tells more
 export const HELP_GROUPS = {
-  model: ['ontology', 'model_resources', 'model_relations', 'model_events'],
+  model: ['ontology', 'model_resources', 'model_relations', 'model_events', 'data_sources'],
   incidents: ['loop', 'incidents', 'priority', 'model_actions', 'model_decisions'],
   airport: ['plans', 'safety', 'maintenance', 'crowding'],
   working: ['views', 'simulation', 'reviews', 'llm'],
@@ -51,7 +51,7 @@ export const HELP_GROUPS = {
 export const TOPICS = ['start', ...Object.values(HELP_GROUPS).flat()]
 export const HELP = {
   open_incidents: 'incidents', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', flights: 'crowding', alarms: 'safety',
-  lane_services: 'model_resources', near_limits: 'crowding', path: 'incidents', evidence: 'incidents', timeline: 'loop',
+  lane_services: 'model_resources', near_limits: 'crowding', data_sources: 'data_sources', path: 'incidents', evidence: 'incidents', timeline: 'loop',
   possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', orders: 'model_actions',
   maintenance_windows: 'maintenance', limits: 'crowding', condition: 'maintenance', inspections: 'safety', cooling: 'crowding',
   reviews: 'reviews', records: 'reviews', follow_ups: 'reviews', figures: 'reviews', compare: 'reviews', run_new: 'simulation',

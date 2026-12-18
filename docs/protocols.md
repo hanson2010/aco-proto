@@ -16,6 +16,10 @@ ACO reads the simulated airport over these protocols:
 | REST | General purpose | Airport message service | JSON over HTTPS, token |
 | MQTT | General purpose; devices publish messages to a broker | Displays of the east pier | 3.1.1, name and password |
 
+The help topic Data sources on the web pages explains each protocol. The card Data sources on the maintenance page shows,
+for each measuring-point file, the last question of ACO in the run, the answer and the readings made of them. Logins are
+replaced by as many stars.
+
 ## Measuring points
 
 One file in `catalogue/points/` describes one network address. `address` can only be on this computer, and for OTLP it is where ACO receives.

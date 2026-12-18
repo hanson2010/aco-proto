@@ -1618,6 +1618,29 @@
     "head_reached_one": "Nothing is abnormal; 1 resource is affected by a known cause",
     "head_no_abnormal": "No resource is abnormal",
     "near_limits": "Near limits",
+    "source_group_one": "{{count}} file, {{read}} read in this run",
+    "source_group": "{{count}} files, {{read}} read in this run",
+    "source_none_read": "Nothing was read over the network in this run: its scenario hands the data to ACO directly. Scenarios that read through measuring points, such as protocols-quiet, show here what ACO asked and what came back.",
+    "data_sources": "Data sources",
+    "source_empty": "Nothing is sent: the applications send by themselves, and ACO looks at what has arrived.",
+    "source_cut": "{{count}} more bytes are not shown.",
+    "source_not_read": "Not read in this run.",
+    "source_when": "Last read at {{time}}.",
+    "source_question": "Question of ACO, {{count}} bytes",
+    "source_answer": "Answer, {{count}} bytes",
+    "source_point": "Point",
+    "source_address": "Address",
+    "source_raw": "Raw value",
+    "source_scale": "Scale",
+    "source_value": "Stored value",
+    "source_counter": "counter: its growth per second × scale",
+    "source_no_values": "The answer held no value for these points.",
+    "source_points_one": "{{count}} point",
+    "source_points": "{{count}} points",
+    "source_file": "File {{file}}, read by {{by}}.",
+    "source_example": "Address of a point",
+    "quality_uncertain": "uncertain",
+    "quality_bad": "bad",
     "no_service_affected": "No airport service affected",
     "no_run": "ACO has no data yet",
     "no_run_next": "Start a simulation to see how ACO works.",
@@ -2001,6 +2024,7 @@
       "alarms": "Fire alarms in this run. While one is active, ACO starts, continues and undoes no action in its area.",
       "lane_services": "Airport services and whether they work, are at risk or fail, with their availability this month.",
       "near_limits": "Terminal areas and power circuits at 90% of their limit or more, now or expected soon. The maintenance page shows all of them with the measures.",
+      "data_sources": "The measuring-point files by protocol: what ACO asked each controller last in this run, the answer, and the readings made of them. The help topic explains each protocol.",
       "path": "How the failure spreads along the relations: from the suspected cause on the left to the airport services on the right.",
       "evidence": "The readings behind the alerts, with their usual range and limit. A dashed line marks a change that may have triggered the incident.",
       "timeline": "Everything that happened in this incident, in time order: alerts, decisions, actions and messages.",
@@ -2053,6 +2077,10 @@
       "model_events": {
         "title": "Events",
         "text": "Events are what happens to resources over time. Each has a time, and most of them a resource:\n\n- Readings of metrics, logs, traces and changes of settings, as the sources send them.\n- Alerts, when a reading leaves its usual range or a limit, when data stops, or when a log or a report says so.\n- Incidents, which group the alerts of one problem, with their causes, priority, actions and review.\n- Announced maintenance, fire alarms, inspections, and advice about crowding and power.\n- Flights, and the aircraft that stand at the gates between them.\n\nThe records of incidents and actions can only be added to, never changed. The gate chart on the overview shows the events of gates over time."
+      },
+      "data_sources": {
+        "title": "Data sources",
+        "text": "ACO learns about the airport from readings. In the simulation, the IT components and MEC equipment answer over eleven protocols, as real ones do. A reading travels in four steps:\n\n- A controller answers on the network: a switch, a server, a baggage or building controller, a database or a message broker. Applications that send by themselves send to an address of ACO.\n- A measuring-point file, one for each controller, states the protocol, the network address, and for each point where its value lies, its scale, its valid range and how often it is read.\n- A collection point asks the controllers every 5 seconds for the points that are due. It only reads: every other request is refused and recorded. It multiplies each raw value by the scale, takes the growth per second of a counter, and marks a value outside the valid range as bad.\n- ACO stores the reading with its resource, metric, time, value, unit and quality. While ACO cannot be reached, the collection point keeps the readings for up to 72 hours and delivers them later.\n\nFrom then on it makes no difference which protocol a reading came by. The maintenance page lists the loaded measuring-point files by protocol. For the run it shows, each file has the last question of ACO, the answer and the readings made of them; logins are replaced by stars. Only scenarios that read through measuring points, such as protocols-quiet, and collect in real time read over the network. The other scenarios hand their data to ACO directly.\n\nEach protocol is explained below."
       },
       "model_actions": {
         "title": "Actions and work orders",
@@ -2109,6 +2137,63 @@
       "plans": {
         "title": "Plans of the airport",
         "text": "The overview shows plans of the airport. Each shape is a place or device in the colour of its state, and a place shows the worst state of everything in it.\n\nClick a place to open its plan; the small site plan beside it shows where you are. Click a device to see its details."
+      }
+    },
+    "protocol": {
+      "modbus": {
+        "what": "An old and simple protocol of industrial controllers, over TCP. It reads the first baggage hall controller, power, airfield lighting, boarding bridges and fence controllers. There is no login.",
+        "wire": "A question has 12 bytes: a header of 7 (number of the question, protocol 0, length, unit), the function (1 coils, 2 discrete inputs, 3 holding registers, 4 input registers), the first register and how many. The answer repeats header and function, gives the number of bytes, and then 2 bytes for each register, the higher byte first. Neighbouring points are read in one question. A register holds a whole number; the scale makes it a measure, for example 200 × 0.1 = 20 bags/min.",
+        "example": "input:2"
+      },
+      "opcua": {
+        "what": "The newer protocol of industrial equipment, binary over TCP. It reads the second baggage hall controller. ACO logs in with name and password, without encryption.",
+        "wire": "ACO first says hello, opens a channel and a session, and logs in. Each question is then a message that begins with MSGF and asks for the value of up to 25 nodes. The answer gives each node its value with its type and a status. OPC UA is the only protocol here that states the quality of a value: good, uncertain or bad.",
+        "example": "ns=2;s=cv-t3-005.vibration"
+      },
+      "bacnet": {
+        "what": "The protocol of building equipment, over UDP. It reads chillers, air handlers, escalators, fire alarms, terminal lighting and staff doors. There is no login.",
+        "wire": "A question of 17 bytes asks for the present value of one object: 4 bytes of BACnet/IP (81 0a and the length), 2 of the network layer, then a confirmed request with its number, service 12 (read a property), the object with its type and number, and property 85 (present value). The answer repeats the number and gives the value with its type, such as a real number, or on and off.",
+        "example": "analog-input:1"
+      },
+      "snmp": {
+        "what": "The protocol of network and power devices, over UDP, version 2c. It reads the switches and the UPS of the server rooms. The community, a word that both sides know, serves as the login.",
+        "wire": "Question and answer are written in BER: each part is a type, a length and its content. The question (GetRequest) holds the version, the community and up to 20 object identifiers; the answer (GetResponse) holds the same identifiers with their values. Traffic and port errors are counters that only grow, so ACO stores how much they grew per second.",
+        "example": "1.3.6.1.2.1.2.2.1.14.1"
+      },
+      "ipmi": {
+        "what": "The older protocol of server hardware, over UDP, version 1.5. It reads the hardware of server b-03. ACO logs in with name and password; each packet carries an MD5 code made with the password, not the password itself.",
+        "wire": "After the login, each question is a packet that begins with 06 00 ff 07 (RMCP), with the session, a counted sequence, the MD5 code and the command Get Sensor Reading with the number of the sensor. The answer gives one byte as the raw value; the scale turns it into a measure, for example 149 × 40 = 5,960 turns per minute.",
+        "example": "sensor:48"
+      },
+      "redfish": {
+        "what": "The successor of IPMI for server hardware: JSON documents over HTTPS. It reads the hardware of server a-03, with name and password.",
+        "wire": "The question is an HTTP GET of a document under /redfish/v1/. The answer is the HTTP header and the JSON document. The address of a point is the path, #, and the place of the number in the document. The page shows the bytes before encryption; on the network they are encrypted.",
+        "example": "/redfish/v1/Chassis/1/Thermal#/Temperatures/0/ReadingCelsius"
+      },
+      "prometheus": {
+        "what": "Software offers its metrics as text, and ACO fetches them. It reads the servers a-01, a-03, b-01 and b-03 and the flight information gateway.",
+        "wire": "The question is an HTTP GET of /metrics. The answer is text with one value on each line: the name, labels in braces and the number; lines that begin with # describe the metrics. A point is the name with as many labels as find exactly one line.",
+        "example": "http_requests_total{state=\"completed\"}"
+      },
+      "otlp": {
+        "what": "OpenTelemetry: applications send their metrics by themselves. Seven applications send them to an address of ACO, as JSON over HTTP.",
+        "wire": "ACO sends nothing, so the question is empty. The answer shown is what arrived since the last look: for each application (service.name) its metrics, each with data points that have a time and a value. A point is the name of the service, /, and the name of the metric.",
+        "example": "fids-core/http.server.requests"
+      },
+      "postgresql": {
+        "what": "Databases are read with the protocol that JDBC drivers use for PostgreSQL (protocol 3). It reads the databases airport and fids-01. ACO logs in to a session that cannot write.",
+        "wire": "After the login, the question is a message Q with one SELECT from a view that has one row. The answer is messages of one letter each: T names the columns, D gives the row with its values as text, C says that the query is complete, and Z that the database is ready. A point is the view, a dot, and the column.",
+        "example": "aco_load.connections_used"
+      },
+      "rest": {
+        "what": "JSON over HTTPS for any purpose, here the airport message service, with a token.",
+        "wire": "As with Redfish, the question is an HTTP GET with the token, and the answer is a JSON document. A point is the path, #, and the place of the number.",
+        "example": "/api/overview#/messages/delivered"
+      },
+      "mqtt": {
+        "what": "Devices publish messages to a broker, which keeps the last message of each topic. It reads the displays of the east pier, with name and password. Version 3.1.1, over TCP.",
+        "wire": "After the login (CONNECT), the question subscribes to the topics (SUBSCRIBE) and asks for an answer (PINGREQ). The broker confirms (SUBACK), sends the kept message of each topic (PUBLISH, with the topic and its JSON content), and answers the ping. A point is the topic, #, and the place of the number in the message.",
+        "example": "airport/displays/east-01/state#/data_age_s"
       }
     },
     "term": {

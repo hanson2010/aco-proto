@@ -69,7 +69,13 @@ class Collection:
         ways = [send(table) for table in tables] if send else self._ways(tables)
         readers = [Reader(table, way, self._refused) for table, way in zip(tables, ways)]
         return CollectionPoint(readers, self.signals.known, hand_over or self.signals.take, self.buffer, run, start,
-                               at_once=send is None)
+                               at_once=send is None, show=self._show)
+
+    def _show(self, exchanges):
+        self.store.keep_exchanges(exchanges)
+
+    def exchanges(self, run):
+        return self.store.exchanges(run)
 
     def _ways(self, tables):
         """The way over the network to each controller. What sends by itself gets an address to send to."""

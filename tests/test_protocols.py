@@ -8,7 +8,7 @@ import time
 from aco.collection import ipmi, mqtt, opcua, otlp, prometheus, snmp, sql, web
 from aco.collection.answers import BadAnswer, Denied, NoValue, Stated
 from aco.collection.network import Inbox, Network
-from aco.collection.point import CollectionPoint, Reader, reading
+from aco.collection.point import CollectionPoint, Reader, exchange, reading
 from aco.collection.rest import REDFISH, REST
 from aco.collection.tables import PROTOCOLS
 from aco.simulation.equipment import Controller
@@ -311,6 +311,18 @@ class Counters(Case):
                                     lambda run, events: received.extend(events), None, 1, 0)
         return collector, received
 
+    def test_last_exchange_without_login(self):
+        """The community is replaced by as many stars; a counter shows only its raw value."""
+        collector, _ = self.read(100)
+        collector.readers[0].table["file"], shown = "x.json", []
+        collector.show = shown.extend
+        collector.step(0)
+        (found,) = shown
+        question = bytes.fromhex(found["question"]["hex"])
+        self.assertNotIn(b"secret", question)
+        self.assertIn(b"\x04\x06******", question)
+        self.assertEqual((found["file"], found["run"], found["readings"][0]["raw"], found["readings"][0]["value"]), ("x.json", 1, 100, None))
+
     def test_growth(self):
         collector, received = self.read(100, 130, 130, 5, 35)
         for at in range(0, 75, 15):
@@ -463,6 +475,11 @@ class Scenarios(Airport):
     @slow
     def test_quiet(self):
         run = self.check("protocols-quiet")
+        kept = self.collection.exchanges(run)
+        protocols = {table["protocol"] for table in self.collection.tables() if table["file"] in kept}
+        self.assertEqual(len(protocols), 11)
+        self.assertTrue(all(item["run"] == run and item["readings"] for item in kept.values()))
+        self.assertNotIn(b"simulated", b"".join(bytes.fromhex(item["question"]["hex"]) for item in kept.values()))  # logins
         for resource, metrics in self.signals.expected(run).items():
             for name, metric in metrics.items():
                 self.assertEqual(len(self.values(run, resource, name)), 25 * 60 // metric.interval + 1, (resource, name))

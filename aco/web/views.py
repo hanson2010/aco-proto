@@ -510,7 +510,7 @@ class Views:
                 "settings": self._actions(areas, [item for item in areas.actions.list(number) if not item["incident"]], person)[::-1],
                 "alarms": areas.actions.alarms(number),
                 "inspections": [{**item, "name": t.content(item["name"])} for item in areas.actions.inspections(number)],
-                "maintenance": areas.incidents.maintenance()[::-1],
+                "maintenance": areas.incidents.maintenance()[::-1], "sources": self._sources(areas, number),
                 "overlaps": sorted({item for advice in areas.incidents.crowding.list(number) for item in advice["overlaps"]})}
 
     # --- learning from incidents
@@ -544,6 +544,16 @@ class Views:
                       "role": t(f"people.role_{RIGHTS[right]}")} for command, on, right in DECISIONS]
         return {"run": self._run(areas, values), "runbooks": sorted(runbooks, key=lambda item: (item["tier"], item["name"])),
                 "decisions": decisions}
+
+    @staticmethod
+    def _sources(areas, run):
+        """The measuring-point files with the last exchange of each in the run, without logins."""
+        names, exchanges = areas.signals.resources, areas.collection.exchanges(run)
+        name = lambda resource: areas.t.content(names[resource]["name"]) if resource in names else resource
+        return [{"file": table["file"], "protocol": table["protocol"], "controller": table["controller"],
+                 "name": name(table["controller"]), "by": name(table["collected_by"]), "address": table["address"],
+                 "points": len(table["points"]), "exchange": exchanges.get(table["file"])}
+                for table in areas.collection.tables()]
 
     def _simulation(self, areas, values, person):
         t, titles = areas.t, areas.simulation.scenarios()

@@ -3,6 +3,15 @@ import json
 
 from ..pkg.db import Database
 
+EXCHANGE = """
+CREATE TABLE collection_exchange (
+    run INTEGER NOT NULL,
+    file TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    content TEXT NOT NULL CHECK (json_valid(content)),
+    PRIMARY KEY (run, file)
+) STRICT, WITHOUT ROWID;
+"""
 SCHEMA = """
 CREATE TABLE collection_table (
     file TEXT PRIMARY KEY,
@@ -16,7 +25,7 @@ CREATE TABLE collection_refusal (
     controller TEXT NOT NULL,
     request TEXT NOT NULL
 ) STRICT;
-"""
+""" + EXCHANGE
 BUFFER = """
 CREATE TABLE buffer_reading (
     run INTEGER NOT NULL,
@@ -33,7 +42,8 @@ CREATE TABLE buffer_reading (
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="collection", version=1, schema=SCHEMA, create=create, wait=wait)
+        super().__init__(path, area="collection", version=3, schema=SCHEMA, create=create, wait=wait,
+                         upgrades={2: EXCHANGE, 3: "DROP TABLE collection_exchange;" + EXCHANGE})  # 3: for each run
 
     def replace(self, tables, person, loaded):
         with self.change():
@@ -43,6 +53,15 @@ class Store(Database):
 
     def tables(self):
         return [json.loads(row["content"]) for row in self.rows("SELECT * FROM collection_table ORDER BY file")]
+
+    def keep_exchanges(self, exchanges):
+        with self.change():
+            self.db.executemany("INSERT OR REPLACE INTO collection_exchange VALUES (?, ?, ?, ?)", [
+                (item["run"], item["file"], item["at"], json.dumps(item, ensure_ascii=False)) for item in exchanges])
+
+    def exchanges(self, run):
+        """file -> the last exchange of the run with its controller."""
+        return {row["file"]: json.loads(row["content"]) for row in self.rows("SELECT * FROM collection_exchange WHERE run = ?", run)}
 
     def refuse(self, at, controller, request):
         self.db.execute("INSERT INTO collection_refusal (at, controller, request) VALUES (?, ?, ?)",

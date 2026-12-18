@@ -224,11 +224,11 @@ function maintenance(data) {
     item.ended_by ? `${comma()}${T('ended_by', {person: item.ended_by})}` : ''}${postponed(item)}</span></span>${overlaps(item) && work && latest ? doing(['maintenance', '--postpone', `${item.number}`], t('postpone'), '') : ''}${!item.ended_by && work ? doing(['maintenance', '--end', `${item.number}`], t('end'), 'x') : ''}</div>`).join('')
   const plan = work ? fold('maintenance', t('maintenance_add'), form(['maintenance', '@resource', '--from=@from', '--until=@until', '--note=@note'],
     [`<label><span>${T('head_resource')}</span><input name="resource" list="resources" required></label>`, field('from', t('from'), {kind: 'datetime-local', required: true, value: now}), field('until', t('to'), {kind: 'datetime-local', required: true, value: later}), field('note', t('note'))], t('maintenance_add'))) : ''
-  // Left: what the equipment does, to read. Right: safety and work, to act on; a fire alarm first, because it blocks actions.
+  // Left: what the equipment does, to read, and last where its readings come from. Right: safety and work, to act on; a fire alarm first, because it blocks actions.
   return title(t('maintenance'), '', 'page_maintenance') + data.settings.filter(item => item.waits).map(item => action(item)).join('') + `<div class="halves"><div class="col">
     ${cardOf('condition', condition || none('condition_none'), {aside: `<div class="row">${reading(['failures'], t('failures'))}${reading(['learned'], t('learned'))}</div>`})}
     ${cardOf('limits', limits(data.limits, true))}${data.cooling ? cardOf('cooling', embed(['cooling', ...run]), {aside: reading(['cooling', '--results', ...run], t('cooling_results'))}) : ''}
-    ${data.settings.filter(item => !item.waits).map(item => action(item)).join('')}</div>
+    ${data.settings.filter(item => !item.waits).map(item => action(item)).join('')}${cardOf('data_sources', sources(data.sources))}</div>
     <div class="col">${cardOf('alarms', alarms || none('alarms_none'))}${cardOf('maintenance_windows', (planned || none('maintenance_none')) + plan)}${
     cardOf('inspections', rounds || none('inspections_none'))}</div></div>${resourceList()}`
 }
@@ -370,11 +370,61 @@ function help(data, id) {
   } else {
     // the places in the pages that lead here, with what their mark says
     const places = Object.keys(HELP).filter(place => HELP[place] == chosen && explain(`tip.${place}`))
-    main = card(explain(`topic.${chosen}.title`), `<div class="prose">${prose(explain(`topic.${chosen}.text`))}</div>`) + (MODEL[chosen]?.(data) ? card(t('ontology_loaded'), MODEL[chosen](data)) : '') + (places.length
+    main = card(explain(`topic.${chosen}.title`), `<div class="prose">${prose(explain(`topic.${chosen}.text`))}</div>`) + (MODEL[chosen]?.(data) ? card(t('ontology_loaded'), MODEL[chosen](data)) : '')
+      + (chosen == 'data_sources' ? protocols() : '') + (places.length
       ? card(t('help_places'), `<dl class="terms">${places.map(place => `<dt>${T(PLACES[place] || place)}</dt><dd>${esc(explain(`tip.${place}`))}</dd>`).join('')}</dl>`) : '')
   }
   return title(t('help')) + `<div class="grid"><div class="col">${side}</div><div class="col">${main}</div></div>`
 }
+
+// --- the data sources, for their help topic
+
+// in the order of the help text: industrial, building, network, servers, software, general
+const PROTOCOLS = [['Modbus TCP', 'modbus'], ['OPC UA', 'opcua'], ['BACnet/IP', 'bacnet'], ['SNMP', 'snmp'], ['IPMI', 'ipmi'],
+  ['Redfish', 'redfish'], ['Prometheus', 'prometheus'], ['OTLP', 'otlp'], ['JDBC/PostgreSQL', 'postgresql'], ['REST', 'rest'], ['MQTT', 'mqtt']]
+
+/** Bytes as they went over the network: as text when they are text, otherwise 16 to a line with their place and their characters. */
+function wire(found) {
+  const codes = new Uint8Array((found.hex.match(/../g) || []).map(pair => parseInt(pair, 16)))
+  if (!codes.length) return `<p class="sub small">${T('source_empty')}</p>`
+  const cut = found.size > codes.length ? `<p class="sub small">${T('source_cut', {count: found.size - codes.length})}</p>` : ''
+  let text = null
+  try { text = new TextDecoder('utf-8', {fatal: true}).decode(codes) } catch { /* not text */ }
+  if (text != null && !/[\x00-\x08\x0e-\x1f]/.test(text)) return `<pre class="wire">${esc(text)}</pre>${cut}`
+  const rows = []
+  for (let at = 0; at < codes.length; at += 16) {
+    const part = [...codes.slice(at, at + 16)]
+    rows.push(`${at.toString(16).padStart(4, '0')}  ${part.map(code => code.toString(16).padStart(2, '0')).join(' ').padEnd(47)}  ${
+      part.map(code => code >= 32 && code < 127 ? String.fromCharCode(code) : '·').join('')}`)
+  }
+  return `<pre class="wire">${esc(rows.join('\n'))}</pre>${cut}`
+}
+
+/** The last exchange with a controller in the run: question, answer, and how each reading was made of them. */
+function exchange(item) {
+  const found = item.exchange
+  if (!found) return `<p class="sub small">${T('source_not_read')}</p>`
+  const rows = found.readings.map(one => [`${esc(nm(one.resource))} · ${esc(metric(one.resource, one.metric)[0])}`, `<code>${esc(one.address)}</code>`,
+    `<span class="num">${nf(one.raw)}</span>`, `<span class="num">× ${Number(one.scale).toLocaleString('en', {maximumSignificantDigits: 6})}</span>`,
+    one.counter ? `<span class="sub">${T('source_counter')}</span>` : `<span class="num">${nf(one.value)}</span>${esc(unit(one.unit))}${one.quality == 'good' ? '' : ` <b class="warn-text">${T(`quality_${one.quality}`)}</b>`}`])
+  return `<p class="sub small">${T('source_file', {file: item.file, by: item.by})} ${T('source_when', {time: clock(found.at, true)})}</p>
+    <h4>${T('source_question', {count: found.question.size})}</h4>${wire(found.question)}
+    <h4>${T('source_answer', {count: found.answer.size})}</h4>${wire(found.answer)}
+    ${rows.length ? table([t('source_point'), t('source_address'), t('source_raw'), t('source_scale'), t('source_value')], rows) : `<p class="sub small">${T('source_no_values')}</p>`}`
+}
+
+/** The loaded measuring-point files by protocol, each with its last exchange in the run. The help topic explains the protocols. */
+function sources(files) {
+  const read = files.filter(item => item.exchange).length
+  const groups = PROTOCOLS.map(([name]) => [name, files.filter(item => item.protocol == name)]).filter(([, own]) => own.length)
+  return (read ? '' : `<p class="note">${T('source_none_read')}</p>`) + groups.map(([name, own]) =>
+    fold(`sources ${name}`, `${name} · ${T('source_group', {count: own.length, read: own.filter(item => item.exchange).length})}`, own.map(item =>
+      fold(`source ${item.file}`, `${item.name} · ${item.address} · ${T('source_points', {count: item.points})}`, exchange(item))).join(''))).join('')
+}
+
+/** What each protocol is and how it looks on the wire: the same for every run. */
+const protocols = () => PROTOCOLS.map(([name, key]) => card(name, `<div class="prose"><p>${esc(explain(`protocol.${key}.what`))}</p><p>${esc(explain(`protocol.${key}.wire`))}</p></div>
+  <p class="small">${T('source_example')}${colon()}<code>${esc(explain(`protocol.${key}.example`))}</code></p>`)).join('')
 
 export const PAGES = {overview, incidents, incident, maintenance, reviews, simulation, settings, help}
 

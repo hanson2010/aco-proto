@@ -10,7 +10,7 @@ from .pkg.errors import Refused, problem
 
 # Every table belongs to one of the two groups.
 REMOVED = ("actions_alarm", "actions_block", "actions_finished", "actions_inspection", "actions_mode", "actions_proposal",
-           "actions_request", "actions_step", "actions_without", "actions_work_order", "assistant_draft", "assistant_use",
+           "actions_request", "actions_step", "actions_without", "actions_work_order", "assistant_draft", "assistant_use", "collection_exchange",
            "incidents_alert", "incidents_analysis", "incidents_availability", "incidents_crowding", "incidents_event",
            "incidents_evidence", "incidents_failure_mode", "incidents_finding", "incidents_fixed", "incidents_incident",
            "incidents_maintenance", "incidents_match", "incidents_normal", "incidents_replacement", "incidents_supply",

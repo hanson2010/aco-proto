@@ -65,11 +65,11 @@ so does a new start. Choose your name at the top right: there are no passwords h
 |---|---|
 | Overview | What needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, flights and a plan colored by services. The technical view shows IT components, MEC equipment and places, and a plan colored by equipment |
 | Simulation | Start, continue or end a run, change its speed, and let ACO act or only advise |
-| Maintenance | Condition and wear, load against limits, cooling, fire alarms, inspections and maintenance windows |
+| Maintenance | Condition and wear, load against limits, cooling, fire alarms, inspections and maintenance windows, and the data sources by protocol with the last question and answer of each controller in the run |
 | Incidents | For each incident: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
 | Reviews | Reviews, preventive records, figures, comparisons and drafts of the LLM |
 | Settings | Your view and messages; people and roles for admins |
-| Help | Getting started, the model of the airport with its types, relations, runbooks and decisions, how operations work, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
+| Help | Getting started, the model of the airport with its types, relations, runbooks and decisions, the data sources and their protocols, how operations work, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
 
 Before the first run, only Simulation, Reviews and Settings are shown.
 
