@@ -12,7 +12,7 @@ export function meter(id, text, value, high, more = '') {
   const widest = 1.25, at = share => `${Math.min(share / widest, 1) * 100}%`
   const state = value >= 1 ? 'bad' : Math.max(value || 0, high || 0) >= NEAR ? 'warn' : ''
   return `<div class="meter"><button class="plain" data-r="${esc(id)}">${esc(nm(id))}</button><span class="num">${text}</span>
-    <div class="track"><i class="${state}" style="width:${at(value || 0)}"></i><u class="lim" style="left:${at(1)}"></u>${
+    <div class="track" data-tip="${esc(t('limits_tip'))}"><i class="${state}" style="width:${at(value || 0)}"></i><u class="lim" style="left:${at(1)}"></u>${
     high == null ? '' : `<u style="left:${at(high)}"></u>`}</div>${more}</div>`
 }
 
@@ -172,9 +172,22 @@ export function diagram(data) {
 
 // --- charts
 
+/** Seconds between two readings, as words. */
+const every = seconds => seconds % 60 ? t('every_s', {count: seconds}) : t('every_min', {count: seconds / 60})
+
+/** What a chart shows, from the definition of its metric: for its tip. */
+function chartTip(item) {
+  const [name, measure, interval, abnormal, wear, calculated] = metric(item.resource, item.metric), [at, last] = item.points.at(-1)
+  const amount = value => nf(value) + unit(measure)
+  return [t('chart_tip', {value: amount(last), time: clock(at, true), every: every(interval)}), calculated ? t('chart_tip_calculated') : '',
+    t(`chart_tip_${abnormal}`), item.limit == null ? '' : t(`chart_limit_${abnormal}`, {value: amount(item.limit)}),
+    item.low != null || item.high != null && item.high !== item.limit ? t('chart_tip_usual') : '', item.change ? t('chart_tip_change') : '',
+    wear ? t('chart_tip_wear') : '', t('chart_tip_point')].filter(Boolean).join(' ')
+}
+
 export const chart = (item, place) => {
   const [name, measure] = metric(item.resource, item.metric), value = nf(item.points.at(-1)[1]) + unit(measure)
-  return `<div class="chart"><h3>${esc(`${place == 'drawer' ? '' : nm(item.resource) + colon()}${name}`)} <span class="num">${esc(value)}</span></h3>
+  return `<div class="chart"><h3><span class="tipped" data-tip="${esc(chartTip(item))}">${esc(`${place == 'drawer' ? '' : nm(item.resource) + colon()}${name}`)}</span> <span class="num">${esc(value)}</span></h3>
     <div class="plot" data-place="${place}" data-chart="${esc(`${item.resource}|${item.metric}`)}" role="img" aria-label="${esc(`${name}: ${value}`)}"></div></div>`
 }
 

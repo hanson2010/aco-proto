@@ -202,14 +202,21 @@ const uses = found => found.slice(0, 12).map(item => `<div class="line"><button 
 
 // --- maintenance
 
+const GOOD = 0.9 // a condition from here on needs no look
+/** A short bar of a condition from 0 to 1: amber below 0.5, red below 0.25. */
+const bar = value => `<div class="track short" data-tip="${esc(t('condition_tip'))}">${value == null ? '' : `<i class="${value < 0.25 ? 'bad' : value < 0.5 ? 'warn' : ''}" style="width:${value * 100}%"></i>`}</div>`
+
 function maintenance(data) {
   if (!data.run) return simulated(data)
   const run = ['--run', `${data.run.number}`], latest = S.run == null, work = may('work')
-  const condition = data.condition.map(item => {
-    const bar = item.value == null ? '' : `<div class="track"><i class="${item.value < 0.25 ? 'bad' : item.value < 0.5 ? 'warn' : ''}" style="width:${item.value * 100}%"></i></div>`
-    return `<div class="meter"><button class="plain" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button><span class="num">${item.value == null ? T('unknown') : T('condition_of', {value: nf(item.value)})}</span>${bar}
-      <div class="small sub wide">${esc(item.reason || item.left || '')} <button class="plain link" data-sheet="${esc(JSON.stringify(['condition', item.resource, ...run]))}" data-title="${esc(nm(item.resource))}">${T('details')}</button></div></div>`
-  }).join('')
+  // one line for each machine; those that need a look first, the others in a fold. A standby machine that stood still needs none.
+  const look = item => item.value == null ? item.why != 'standing' : item.value < GOOD || item.left || item.incidents.length
+  const conditionLine = item => `<div class="cond"><button class="plain grow" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button>${bar(item.value)}<span class="num" data-tip="${esc(t('condition_tip'))}">${
+    item.value == null ? T('unknown') : nf(item.value)}</span><span class="small">${incidentLinks(item.incidents)}</span>${
+    item.reason || item.left ? `<div class="small sub wide">${esc(item.reason || item.left)}</div>` : ''}</div>`
+  const needed = data.condition.filter(look), rest = data.condition.filter(item => !look(item))
+  const condition = data.condition.length ? (needed.length ? needed.map(conditionLine).join('') : `<p class="sub small">${T('condition_all_good', {count: rest.length})}</p>`)
+    + (rest.length ? fold('condition good', t('condition_good', {count: rest.length}), rest.map(conditionLine).join('')) : '') : ''
   const alarms = data.alarms.map(item => `<div class="line">${cell(item.state == 'alarm' ? 'abnormal' : item.blocked ? 'reached' : item.state == 'normal' ? 'normal' : 'unknown')}<span class="grow">${esc(nm(item.area))}</span><span class="sub small">${
     T(item.state == 'alarm' ? 'alarm_now' : item.blocked ? 'alarm_waits' : item.state == 'normal' ? 'alarm_none' : 'unknown')}${item.since ? comma() + when(item.since) : ''}</span></div>${
     item.blocked && item.state != 'alarm' && latest && may('decide') ? form(['alarm-over', item.area, '--note=@note'], [area('note', t('alarm_note'), {required: true})], t('alarm_over')) : ''}`).join('')
@@ -383,6 +390,9 @@ function help(data, id) {
 const PROTOCOLS = [['Modbus TCP', 'modbus'], ['OPC UA', 'opcua'], ['BACnet/IP', 'bacnet'], ['SNMP', 'snmp'], ['IPMI', 'ipmi'],
   ['Redfish', 'redfish'], ['Prometheus', 'prometheus'], ['OTLP', 'otlp'], ['JDBC/PostgreSQL', 'postgresql'], ['REST', 'rest'], ['MQTT', 'mqtt']]
 
+/** Text with a hover tip, marked as such. */
+const tipped = (text, tip) => `<span class="tipped" data-tip="${esc(tip)}">${text}</span>`
+
 /** Bytes as they went over the network: as text when they are text, otherwise 16 to a line with their place and their characters. */
 function wire(found) {
   const codes = new Uint8Array((found.hex.match(/../g) || []).map(pair => parseInt(pair, 16)))
@@ -390,36 +400,42 @@ function wire(found) {
   const cut = found.size > codes.length ? `<p class="sub small">${T('source_cut', {count: found.size - codes.length})}</p>` : ''
   let text = null
   try { text = new TextDecoder('utf-8', {fatal: true}).decode(codes) } catch { /* not text */ }
-  if (text != null && !/[\x00-\x08\x0e-\x1f]/.test(text)) return `<pre class="wire">${esc(text)}</pre>${cut}`
+  if (text != null && !/[\x00-\x08\x0e-\x1f]/.test(text)) return `<pre class="wire" data-tip="${esc(t('source_tip_text'))}">${esc(text)}</pre>${cut}`
   const rows = []
   for (let at = 0; at < codes.length; at += 16) {
     const part = [...codes.slice(at, at + 16)]
     rows.push(`${at.toString(16).padStart(4, '0')}  ${part.map(code => code.toString(16).padStart(2, '0')).join(' ').padEnd(47)}  ${
       part.map(code => code >= 32 && code < 127 ? String.fromCharCode(code) : '·').join('')}`)
   }
-  return `<pre class="wire">${esc(rows.join('\n'))}</pre>${cut}`
+  return `<pre class="wire" data-tip="${esc(t('source_tip_hex'))}">${esc(rows.join('\n'))}</pre>${cut}`
 }
 
 /** The last exchange with a controller in the run: question, answer, and how each reading was made of them. */
 function exchange(item) {
   const found = item.exchange
-  if (!found) return `<p class="sub small">${T('source_not_read')}</p>`
+  const heads = ['point', 'address', 'raw', 'scale', 'value'].map(key => tipped(T(`source_${key}`), t(`source_tip_${key}`)))
   const rows = found.readings.map(one => [`${esc(nm(one.resource))} · ${esc(metric(one.resource, one.metric)[0])}`, `<code>${esc(one.address)}</code>`,
     `<span class="num">${nf(one.raw)}</span>`, `<span class="num">× ${Number(one.scale).toLocaleString('en', {maximumSignificantDigits: 6})}</span>`,
-    one.counter ? `<span class="sub">${T('source_counter')}</span>` : `<span class="num">${nf(one.value)}</span>${esc(unit(one.unit))}${one.quality == 'good' ? '' : ` <b class="warn-text">${T(`quality_${one.quality}`)}</b>`}`])
+    one.counter ? tipped(T('source_counter'), t('source_tip_counter')) : `<span class="num">${nf(one.value)}</span>${esc(unit(one.unit))}${
+      one.quality == 'good' ? '' : ` ${tipped(`<b class="warn-text">${T(`quality_${one.quality}`)}</b>`, t('source_tip_quality'))}`}`])
   return `<p class="sub small">${T('source_file', {file: item.file, by: item.by})} ${T('source_when', {time: clock(found.at, true)})}</p>
-    <h4>${T('source_question', {count: found.question.size})}</h4>${wire(found.question)}
-    <h4>${T('source_answer', {count: found.answer.size})}</h4>${wire(found.answer)}
-    ${rows.length ? table([t('source_point'), t('source_address'), t('source_raw'), t('source_scale'), t('source_value')], rows) : `<p class="sub small">${T('source_no_values')}</p>`}`
+    <h4>${tipped(T('source_question', {count: found.question.size}), t('source_tip_question'))}</h4>${wire(found.question)}
+    <h4>${tipped(T('source_answer', {count: found.answer.size}), t('source_tip_answer'))}</h4>${wire(found.answer)}
+    ${rows.length ? `<div class="scroll"><table><thead><tr>${heads.map(head => `<th>${head}</th>`).join('')}</tr></thead><tbody>${
+      rows.map(row => `<tr>${row.map(part => `<td>${part}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="sub small">${T('source_no_values')}</p>`}`
 }
 
-/** The loaded measuring-point files by protocol, each with its last exchange in the run. The help topic explains the protocols. */
+/** The measuring-point files that were read in the run, by protocol, each with its last exchange; the others are only counted. */
 function sources(files) {
-  const read = files.filter(item => item.exchange).length
-  const groups = PROTOCOLS.map(([name]) => [name, files.filter(item => item.protocol == name)]).filter(([, own]) => own.length)
-  return (read ? '' : `<p class="note">${T('source_none_read')}</p>`) + groups.map(([name, own]) =>
-    fold(`sources ${name}`, `${name} · ${T('source_group', {count: own.length, read: own.filter(item => item.exchange).length})}`, own.map(item =>
-      fold(`source ${item.file}`, `${item.name} · ${item.address} · ${T('source_points', {count: item.points})}`, exchange(item))).join(''))).join('')
+  const read = files.filter(item => item.exchange)
+  if (!read.length) return `<p class="note">${T('source_none_read')}</p>`
+  const groups = PROTOCOLS.map(([name, key]) => [name, key, read.filter(item => item.protocol == name)]).filter(([, , own]) => own.length)
+  const unread = files.length - read.length
+  // the files of a protocol stand indented under it, so that they are not taken for protocols
+  return groups.map(([name, key, own]) => fold(`sources ${name}`, `${name} · ${T('source_group', {count: own.length})}`, `<div class="files">${own.map(item =>
+    fold(`source ${item.file}`, `${item.name} · ${item.address} · ${T('source_points', {count: item.points})}`, exchange(item),
+      t('source_tip_file', {id: item.controller, by: item.by}))).join('')}</div>`, explain(`protocol.${key}.what`))).join('')
+    + (unread ? `<p class="sub small">${T('source_unread', {count: unread, all: files.length})}</p>` : '')
 }
 
 /** What each protocol is and how it looks on the wire: the same for every run. */
@@ -446,6 +462,8 @@ export function panel() {
     `<button class="inc slim" data-r="${esc(one)}">${S.data?.states ? cell(stateOf(one, all)) : ''}<span><span class="sub small">${esc(relation)}</span> ${esc(nm(one))}</span></button>`).join('')}${found.length > 8 ? `<p class="sub small">${T('and_more', {count: found.length - 8})}</p>` : ''}` : ''
   return head(nm(id), `<p>${cell(state)} <b>${data.service ? T(data.service) : T(state)}</b> <span class="sub">${esc(level || '')}</span></p>
     <p class="sub small">${[S.names.types[kind]?.[0] || kind, place && nm(place), data.team, data.status].filter(Boolean).map(esc).join(comma())}<br>${esc(id)}</p>${data.incidents.length ? `<p>${incidentLinks(data.incidents)}</p>` : ''}
+    ${data.condition === false ? '' : `<h3>${T('condition')}</h3><div class="cond">${bar(data.condition)}<span class="num" data-tip="${esc(t('condition_tip'))}">${data.condition == null ? T('unknown') : nf(data.condition)}</span></div>${
+      embed(['condition', id, ...(S.data?.run ? ['--run', `${S.data.run.number}`] : [])], {title: false})}`}
     ${data.charts.length ? data.charts.map(item => chart(item, 'drawer')).join('') : data.state == 'unknown' || !data.state ? `<p class="note">${T('no_readings')}</p>` : ''}${list('needs', data.needs)}${list('used', data.used)}${list('linked', data.linked)}
     <div class="row more">${reading(['impact', id], t('impact', {count: data.behind}), 'arrows-split-2')}${reading(['history', id], t('history'))}</div>
     ${type(id)[2] && may('work') && S.run == null ? fold(`report ${id}`, t('report'), form(['report', id, '--text=@text'], [area('text', t('report_text'), {required: true})], t('report'), {icon: 'flag'})) : ''}`, 'resource')

@@ -38,6 +38,8 @@ FAMILIES = {  # texts whose names are put together from a value
     "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "lane": ("services", "IT", "MEC", "places"),
     "was": ("failing", "at_risk", "unknown"), "agreement": ("first", "other", "outside"),
     "origin": ("agreed", "against", "confirmed", "unconfirmed"), "quality": ("uncertain", "bad"),
+    "source": ("point", "address", "raw", "scale", "value"),
+    "source_tip": ("point", "address", "raw", "scale", "value"), "chart_tip": ("high", "low", "both"), "chart_limit": ("high", "low", "both"),
     "check": ("incidents", "crowded", "supplies", "cause", "kind", "trigger", "priority", "failure", "not_allowed"), "inspection": ("done", "due", "later"),
     "head": ("service", "level", "state", "target", "downtime", "incidents", "run", "scenario", "span", "result", "empty")}
 # A browser for the pages: ACO_CHROME, or Chrome, Chromium or Edge where they usually are. Without one the browser test is skipped.
@@ -572,6 +574,25 @@ class DataSources(Client, WithModel):
         sources = {item["file"]: item["exchange"] for item in self.get("maintenance")["sources"]}
         self.assertEqual((sources["power.json"]["answer"]["hex"], sources["ups-a.json"]), ("01", None))  # only of this run
         self.assertNotIn("sources", self.get("help"))
+
+
+class Condition(Client, WithModel):
+    begin, wait = Work.begin, Client.wait
+
+    def open(self, *arguments):
+        WithModel.open(self, *arguments)
+
+    def test_card_and_side_panel(self):
+        self.collection.load("Li")
+        Client.open(self)
+        self.begin("protocols-quiet")  # four conveyors and two escalators, nothing wears
+        page = self.get("maintenance")
+        found, run = page["condition"], page["run"]["number"]
+        self.assertEqual(len(found), 6)
+        self.assertTrue(all(item["value"] >= 0.9 and item["why"] is None and item["incidents"] == [] for item in found))
+        values = {item["resource"]: item["value"] for item in found}
+        self.assertEqual(self.get("resource", id="mec:conveyor:cv-t3-009", run=run)["condition"], values["mec:conveyor:cv-t3-009"])
+        self.assertIs(self.get("resource", id="it:switch:core-a", run=run)["condition"], False)  # wear not watched
 
 
 class FailurePath(Client, WithModel):

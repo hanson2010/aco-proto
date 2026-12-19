@@ -33,7 +33,8 @@ export const tick = (name, label, value, checked, help) => `<label class="tick">
 const mark = place => hint(place)
 
 /** Something that opens, and stays open when the page is drawn again. */
-export const fold = (key, label, content) => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary>${esc(label)}</summary>${content}</details>`
+/** tip: shown when the pointer rests on the label. */
+export const fold = (key, label, content, tip = '') => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary${tip ? ` data-tip="${esc(tip)}"` : ''}>${esc(label)}</summary>${content}</details>`
 
 /** help: the place, for an ⓘ mark with its explanation (see HELP). */
 export const card = (title, content, {aside = '', kind = '', help} = {}) =>

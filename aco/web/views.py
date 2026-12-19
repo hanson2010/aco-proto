@@ -160,7 +160,9 @@ class Views:
                 # relation types: their name from the source, from the target, and which side a failure affects
                 "relations": {name: [t.content(item["name"]), t.content(item["reverse"]), item["affected"]]
                               for name, item in areas.graph.types.relations.items()},
-                "metrics": {kind: {name: [t.content(item["name"]), item["unit"]] for name, item in found.items()}
+                # name, unit, seconds between readings, which side is abnormal, whether wear is watched, whether ACO calculates it
+                "metrics": {kind: {name: [t.content(item["name"]), item["unit"], item["interval_s"], item["abnormal"], "wear" in item,
+                                          bool(item.get("calculated"))] for name, item in found.items()}
                             for kind, found in areas.signals.metrics.types.items()},
                 "plans": plans, "plans_refused": refused,
                 "served_by": {name: areas.graph.serving(name) for name, item in areas.signals.resources.items()  # for the business plan
@@ -472,7 +474,7 @@ class Views:
                   if used and types.relations[kind]["affected"] == "none"]  # relations along which no failure spreads
         result = {"id": name, "team": t.content(item["team"]) if item.get("team") else None, "status": t(f"status.{item['status']}"),
                   "needs": named(False), "used": named(True), "linked": linked, "behind": len(paths.affected(name)),
-                  "state": None, "service": None, "charts": [], "incidents": []}
+                  "state": None, "service": None, "charts": [], "incidents": [], "condition": False}
         if run is None:
             return result
         number, now = run["number"], run["at"]
@@ -483,6 +485,8 @@ class Views:
             result["service"] = "failing" if result["service"] == "failing" else services.get(name, result["service"])
             if name in services or name in {one["resource"] for one in found["affected"]}:
                 result["incidents"].append(found["number"])
+        if name in areas.incidents.wearing and name in areas.signals.expected(number):
+            result["condition"] = areas.incidents.condition(number, name)[0]["value"]  # the rest comes as lines of `condition`
         if name in areas.signals.expected(number):
             active = {alert["metric"]: alert for found in shown for alert in found["alerts"] if alert["resource"] == name and not alert["ended"]}
             for metric, about in areas.signals.known[name].items():
@@ -500,7 +504,11 @@ class Views:
         if run is None:
             return {"run": None}
         number = run["number"]
-        condition = [{"resource": item["resource"], "value": item["value"],
+        opened = {}  # resource -> its open incidents, by the alerts of the resource in them
+        for found in self._open(areas, number):
+            for alert in found["alerts"]:
+                opened.setdefault(alert["resource"], set()).add(found["number"])
+        condition = [{"resource": item["resource"], "value": item["value"], "incidents": sorted(opened.get(item["resource"], ())), "why": item["reason"],
                       "reason": t(f"condition.{item['reason']}") if item["reason"] else None,
                       "left": areas.words.left(item["resource"], item["left"]) if item["left"] else None,
                       "parts": [{name: part[name] for name in ("metric", "value", "normal", "limit", "share")} for part in item["parts"]]}
