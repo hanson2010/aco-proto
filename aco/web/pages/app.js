@@ -1,7 +1,7 @@
 // Keeps the page up to date: asks the server, draws, and carries out what a person clicks.
-import {S, api, keep, t, T, esc, ic, nm, clock, moment, colon, comma, may, stateOf} from './core.js'
+import {S, api, keep, showRun, ownLanguage, t, T, esc, ic, nm, clock, moment, colon, comma, may, stateOf} from './core.js'
 import {mount, nameOf, tip} from './draw.js'
-import {PAGES, SPEEDS, panel} from './pages.js'
+import {PAGES, SPEEDS, panel, fitWall, wallAge} from './pages.js'
 import {blank, notice, hint} from './parts.js'
 
 const $ = selector => document.querySelector(selector)
@@ -17,6 +17,9 @@ const routeOf = () => {
   return early() && LATER.has(found) ? {page: 'simulation'} : {page: found, id}
 }
 const known = () => S.people.some(item => item.name == S.person)
+// the wall can name its language in the address, #/wall/zh-CN, for a screen that keeps it whatever the browser chose
+const LANGUAGES = ['en', 'zh-CN']
+const languageOf = route => route.page == 'wall' && LANGUAGES.includes(route.id) ? route.id : ownLanguage()
 
 // --- get
 
@@ -31,8 +34,12 @@ async function fetched() {
   try {
     if (S.ran == null && known()) await sense()
     route = routeOf()
+    if (languageOf(route) != S.lang) {
+      S.lang = languageOf(route)
+      await texts()
+    }
     if (location.hash.split('/')[1] != route.page) history.replaceState(null, '', `#/${[route.page, route.id].filter(Boolean).join('/')}`)
-    data = await api(route.page, {run: S.run, number: route.page == 'incident' ? route.id : null,
+    data = await api(route.page, {run: S.run, number: ['incident', 'review'].includes(route.page) ? route.id : null,
       ...(route.page == 'overview' ? {chart_from: S.chart.from, chart_span: S.chart.span} : {})})
     if (data.chart) S.chart.from = data.chart.from  // the server keeps the chart within the flight plan
   } catch (problem) {
@@ -86,6 +93,7 @@ async function embedded() {
 /** Asks for the state of the database and the runs. Returns whether it moved. */
 async function sense() {
   const {change, run, ran, unread} = await api('state')
+  S.answered = Date.now()  // the wall shows how old its data is
   const moved = change != S.change || ran != S.ran || JSON.stringify(run) != JSON.stringify(S.live)
   if (unread != S.unread) { S.unread = unread; header() }
   Object.assign(S, {change, ran, live: run})
@@ -115,8 +123,10 @@ function draw() {
   const active = document.activeElement
   if (active?.tagName == 'SELECT' && active.closest('main')) return void active.addEventListener('blur', draw, {once: true}) // it may be open
   const mark = active && active != document.body ? sign(active) : null, caret = mark && [active.selectionStart, active.selectionEnd]
-  document.documentElement.dataset.theme = S.theme
+  const walled = S.route?.page == 'wall'
+  document.documentElement.dataset.theme = walled ? 'dark' : S.theme  // a wall is read in a dim room
   document.documentElement.lang = S.lang
+  document.body.classList.toggle('walled', walled)  // without menu and strip (app.css)
   header()
   strip()
   if (!known()) put('#page', welcome())
@@ -141,6 +151,7 @@ function draw() {
     try { if (caret[0] != null) again.setSelectionRange(...caret) } catch { /* fields such as dates have no caret */ }
   }
   mount()
+  if (walled) fitWall()
   embedded()
 }
 
@@ -157,7 +168,7 @@ function restore() {
 }
 
 function header() {
-  const page = routeOf().page, here = page == 'incident' ? 'incidents' : page, run = S.data?.run
+  const page = routeOf().page, here = {incident: 'incidents', review: 'reviews'}[page] || page, run = S.data?.run
   put('#top', `<a class="mark" href="#/${home()}">ACO</a><nav>${known() ? NAV.filter(([name]) => !early() || !LATER.has(name)).map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
     <div class="tools">${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
     <span class="seg"><button data-lang="en" aria-pressed="${S.lang == 'en'}">EN</button><button data-lang="zh-CN" aria-pressed="${S.lang == 'zh-CN'}">中文</button></span>
@@ -167,6 +178,7 @@ function header() {
 
 /** What concerns the whole page: the connection, the active run, and which run is shown. */
 function strip() {
+  if (S.lost == 'restarted' && routeOf().page == 'wall') return location.reload()  // nobody stands at the wall to click
   const {live, data} = S, run = data?.run, parts = []
   if (S.lost) parts.push(`<span>${T(S.lost)}</span>${S.lost == 'restarted' ? `<button class="btn lite" data-reload>${ic('refresh')}${T('reload')}</button>` : ''}`)
   if (live.active) {
@@ -300,7 +312,8 @@ const ACTIONS = {
     draw()
   },
   close: () => { Object.assign(S, {open: null, sheet: null, detail: null}); draw() },
-  help: topic => { location.hash = `#/help/${topic}` },  // an ⓘ mark leads to its topic
+  help: topic => { location.hash = `#/help/${topic}` },
+  compare: value => { S.typed.pair = value.split(','); location.hash = '#/reviews' },  // a run and the newest one like it, on the reviews page  // an ⓘ mark leads to its topic
   filter: value => { S.filter = S.filter == value ? null : value; draw() },
   view: value => { S.view = value; draw() },
   plan: value => { S.plan = value; draw() },
@@ -313,7 +326,7 @@ const ACTIONS = {
   },
   themeTo: () => { keep('theme', S.theme == 'light' ? 'dark' : 'light'); draw() },
   be: become,
-  look: value => { S.run = value ? Number(value) : null; Object.assign(S.chart, {from: 0, left: null}); load() },
+  look: value => { showRun(value ? Number(value) : null); Object.assign(S.chart, {from: 0, left: null}); load() },
   chart: value => { S.chart.from = value == 'now' ? 0 : S.chart.from + Number(value); S.chart.left = null; load() },  // the gate chart's time
   continue: value => background({do: 'continue', run: Number(value), speed: S.live.speed}),
   stop: () => background({do: 'stop'}),
@@ -323,7 +336,7 @@ const ACTIONS = {
 }
 
 document.addEventListener('click', event => {
-  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload],[data-help],[data-chart]'); element;) {
+  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload],[data-help],[data-chart],[data-compare]'); element;) {
     const name = Object.keys(ACTIONS).find(name => name in element.dataset)
     return void ACTIONS[name](element.dataset[name], element.dataset)
   }
@@ -332,7 +345,7 @@ document.addEventListener('submit', async event => {
   event.preventDefault()
   const form = event.target, values = new FormData(form)
   if ('pair' in form.dataset) {
-    S.typed.pair = [values.get('first'), values.get('second')]
+    S.typed.pair = values.get('pair').split(',')
     return draw()
   }
   const done = 'run' in form.dataset
@@ -343,7 +356,7 @@ document.addEventListener('submit', async event => {
   for (const fold of [...S.opened]) if (form.closest(`[data-fold="${CSS.escape(fold)}"]`)) S.opened.delete(fold)
   form.reset()
   if ('run' in form.dataset) {
-    S.run = null
+    showRun(null)
     location.hash = '#/overview'
   } else draw()
 })
@@ -388,15 +401,22 @@ document.addEventListener('focusin', event => {
 })
 document.addEventListener('focusout', event => { if (event.target.closest?.('.hint')) tip('', event) })
 document.addEventListener('scroll', event => { if (event.target.classList?.contains('gantt-body')) S.chart.left = event.target.scrollLeft }, true)
-addEventListener('resize', () => mount())
+addEventListener('resize', () => { mount(); if (S.route?.page == 'wall') fitWall() })
 addEventListener('hashchange', () => { Object.assign(S, {open: null, sheet: null, detail: null}); scrollTo(0, 0)
   header()
   const late = setTimeout(() => $('#page').classList.add('late'), 250)
   load().finally(() => { clearTimeout(late); $('#page').classList.remove('late') })
 })
 document.addEventListener('visibilitychange', ask)
+addEventListener('storage', event => {  // another page of the browser shows another run: so does this one
+  if (event.key != 'aco.run') return
+  S.run = Number(event.newValue) || null
+  Object.assign(S.chart, {from: 0, left: null})
+  load()
+})
 
 document.documentElement.dataset.theme = S.theme
+S.lang = languageOf(routeOf())
 try {
   await texts()
   if (!known()) draw()
@@ -406,3 +426,7 @@ try {
   }
 } catch (problem) { say('refused', problem.refused || [String(problem)]) }
 setInterval(ask, EVERY)
+setInterval(() => {  // the age of the data on the wall grows also when ACO does not answer
+  const age = document.getElementById('wall-age')
+  if (age) [age.className, age.textContent] = wallAge()
+}, 1000)

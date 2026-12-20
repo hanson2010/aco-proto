@@ -120,3 +120,101 @@ in the same way.
 #### Scenario: Belt speed in the side panel
 - **WHEN** a person rests the pointer on the title "belt speed" of a conveyor
 - **THEN** a tip says how often it is read, that lower is worse, and that below its limit of 1.6 m/s an alert starts
+
+### Requirement: Business view of the overview
+The business view of the overview SHALL show the airport services, then the plan colored by services, then the chart
+"Gates and passengers": the flights at each gate and below them, on the same time, a bar of the passengers departing
+and arriving in each quarter hour, with their figures and the total. The services without readings in the run SHALL always be shown, after the others, under a line that counts them.
+
+#### Scenario: Services without readings
+- **WHEN** 3 airport services have no readings in the run
+- **THEN** the business view shows "3 services without readings in this run" with the 3 services below it, unfolded
+
+#### Scenario: Passengers below the gate chart
+- **WHEN** the gate chart shows six hours
+- **THEN** below the gates there are 24 bars, one for each quarter hour, stacking departing and arriving passengers, each with its figure and the total above the bar
+
+### Requirement: Plan colored by services
+On the plan of the business view, equipment SHALL show the state of the services it serves only where a service in trouble
+is hurt through it; the rest of what serves that service SHALL show normal.
+
+#### Scenario: One side of the fence
+- **WHEN** perimeter protection is at risk because the north fence controller stopped sending
+- **THEN** the business view shows the north fence sections at risk and the other sections normal
+
+### Requirement: Explained services and incidents
+In the business view each incident SHALL name its cause, and each service SHALL name the incidents that put it at risk or
+make it fail, with their causes in its tip. A service without readings in the run SHALL say that it is not measured,
+not show its whole allowance as left.
+
+#### Scenario: Service at risk
+- **WHEN** incident 11, caused by the east pier distribution switch, puts the east pier flight displays at risk
+- **THEN** the incident says "Cause: Distribution switch east pier" and the service says "Incident 11"
+
+### Requirement: Proposed work on the maintenance page
+The maintenance page SHALL list the work that reviews propose (every record that is not a failure mode) while it waits
+for a decision, with "Create the work" taking an owner and due date and "Not needed" taking a reason, followed by the
+follow-up work already created.
+
+#### Scenario: Create the work
+- **WHEN** an operator creates proposed work with an owner
+- **THEN** it leaves the proposed list and appears in the follow-up work with that owner
+
+#### Scenario: Not needed
+- **WHEN** an operator marks proposed work as not needed with a reason
+- **THEN** it leaves the proposed list and the reason is kept
+
+### Requirement: Fire alarm stops on the maintenance page
+The maintenance page SHALL show the areas where a fire alarm stops ACO's actions, each with the open incidents that its
+alarm panels raised, and list areas without an alarm in a fold. Its right column SHALL show, in this order, fire alarm
+stops, inspections, follow-up work and maintenance windows.
+
+#### Scenario: Alarm in an area
+- **WHEN** a fire alarm panel reports an alarm
+- **THEN** the card shows the area with the incident of the alarm, and the overview banner links to that incident
+
+#### Scenario: No alarm
+- **WHEN** no area has an alarm or waits for an admin
+- **THEN** the card says that ACO may act in every area and lists the watched areas in a fold
+
+### Requirement: Lines that open a page
+A line in a list that opens the page of an incident or a review SHALL end with › and be highlighted on pointing. The line
+of an open incident SHALL say what waits inside it: actions to decide, the cause to confirm, open work orders, or that it
+is ready to close.
+
+#### Scenario: Action waits
+- **WHEN** an open incident has an action that waits for a decision and an unconfirmed cause
+- **THEN** its line says that one action waits for a decision and that the cause is to be confirmed
+
+#### Scenario: Ready to close
+- **WHEN** an open incident has no waiting action, no open work order and no active alert
+- **THEN** its line says that it is ready to close
+
+#### Scenario: One open incident
+- **WHEN** exactly one incident is open
+- **THEN** the list says that its page shows how the failure spreads, the evidence, the possible causes and what to decide
+
+### Requirement: Comparison runs apart from what ACO may do
+The simulation page SHALL group fixed limits and no actions as a comparison run at its start, name comparison runs in the
+list of runs, and say where they are compared. The card of what ACO may do SHALL say that the choice applies to every
+run, and, when the run shown is a comparison run, that ACO proposes nothing there whatever is chosen.
+
+#### Scenario: Comparison run shown
+- **WHEN** the run shown was started without actions
+- **THEN** the card of what ACO may do says that this run is a comparison run in which ACO proposes nothing
+
+#### Scenario: Usual run shown
+- **WHEN** the run shown was started with actions
+- **THEN** the card says only what the chosen mode does and that it applies to every run
+
+### Requirement: Only comparable runs offered
+"Compare two runs" SHALL offer only pairs of finished runs of the same scenario, seed and content whose settings differ,
+each with the settings that differ. A finished run that has such a partner SHALL offer to compare with the newest one.
+
+#### Scenario: Comparison run finished
+- **WHEN** a comparison run of the same scenario and seed as a finished usual run has finished
+- **THEN** both runs offer "Compare with run N", and the pair is offered under "Compare two runs"
+
+#### Scenario: No pair
+- **WHEN** no two finished runs can be compared
+- **THEN** the card says so and points to starting a comparison run

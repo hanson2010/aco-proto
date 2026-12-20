@@ -1,6 +1,6 @@
 // The plans of the airport, drawn like a technical drawing: ground, runways, buildings and rooms, and the resources on
 // them in the colors of their state. A shape looks like its type unless it names a look; shapes without a resource are scenery.
-import {T, esc, nm, resource, type as typeOf} from './core.js'
+import {S, T, esc, nm, resource, type as typeOf} from './core.js'
 
 const f = value => Math.round(value * 10) / 10
 const rect = (x, y, w, h, rx, cls, more = '') => `<rect class="${cls}" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}"${more}/>`
@@ -368,13 +368,57 @@ function extent(shapes, opened) {
  * a picture of a gate is shown only while its gate is among them. */
 /* own: the states of the resources themselves. A place whose worst state comes from what is inside it shows that state by its
    outline only (inside): it is filled for its own problems. */
-export function plan(found, states, dim, {mini = false, here = [], parked = null, own = null} = {}) {
+/** The middle of a shape on its plan. */
+function middle(item) {
+  if (item.box) return [item.box[0] + item.box[2] / 2, item.box[1] + item.box[3] / 2]
+  if (item.dot) return item.dot
+  const points = (item.area || item.line).flat(), xs = points.filter((_, at) => at % 2 == 0), ys = points.filter((_, at) => at % 2)
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]
+}
+
+/** A mark for each incident where its cause is, or on the place that contains it: [{number, priority, cause}]. */
+function marked(found, marks) {
+  const [width] = found.size, r = width / 45, placed = {}, out = []
+  for (const item of marks) {
+    let id = item.cause, shape = null
+    for (let depth = 0; id && !shape && depth < 12; id = resource(id)?.[3], depth++) shape = found.shapes.find(one => one.r == id)
+    if (!shape) continue
+    const [x, y] = middle(shape), key = `${f(x)} ${f(y)}`, shift = (placed[key] = (placed[key] ?? -1) + 1) * r * 2.3
+    out.push(`<g class="wmark ${esc(item.priority || '')}" transform="translate(${f(x + shift)} ${f(y)})"><circle r="${f(r)}"/><text style="font-size:${f(r * 0.8)}px">#${esc(String(item.number))}</text></g>`)
+  }
+  return out.join('')
+}
+
+/** The places of a plan whose contents are all on it too. */
+function shownWhole(found) {
+  const drawn = new Set(found.shapes.map(item => item.r)), whole = new Set(), missing = new Set()
+  for (const id of Object.keys(S.names.resources)) (drawn.has(id) ? whole : missing).add(resource(id)[3])
+  return new Set([...whole].filter(place => place && !missing.has(place) && drawn.has(place)))
+}
+
+export function plan(found, states, dim, {mini = false, here = [], parked = null, own = null, marks = null, aircraft = {}} = {}) {
+  // a place whose contents are all drawn on the same plan, like the perimeter with its fence, leaves their states to them
+  const whole = own ? shownWhole(found) : new Set()
+  states = whole.size ? Object.fromEntries(Object.entries(states).map(([id, state]) => [id, whole.has(id) ? own[id] || 'unknown' : state])) : states
   const inside = id => own && states[id] != (own[id] || 'unknown') && ['abnormal', 'reached'].includes(states[id]) ? 'inside' : ''
+  // place -> type -> how many in it are in trouble, for the tip of a place whose state comes from what is inside it
+  const troubled = {}
+  for (const [id, state] of Object.entries(own || {})) {
+    if (!['abnormal', 'reached'].includes(state) || typeOf(id)[2]) continue
+    for (let place = resource(id)[3], depth = 0; place && depth < 12; place = resource(place)[3], depth++) {
+      const kinds = troubled[place] ??= {}
+      kinds[resource(id)[1]] = (kinds[resource(id)[1]] || 0) + 1
+    }
+  }
+  const within = id => Object.entries(troubled[id] || {}).sort((a, b) => b[1] - a[1])
+    .map(([kind, count]) => `${S.names.types[kind]?.[0] || kind} ×${count}`).join(', ')
   const [width, height] = found.size
   const shapes = found.shapes.filter(item => !item.gate || !parked || parked.includes(item.gate)).map(item => {
+    // an aircraft at a gate tells which flights it is
+    if (!item.r && item.gate && aircraft[item.gate] && !mini) return `<g class="ground aircraft" data-tip="${esc(aircraft[item.gate])}" tabindex="0" aria-label="${esc(aircraft[item.gate])}">${scenery(item)}</g>`
     if (!item.r) return item.plan ? `<g class="ground opens" data-plan="${esc(item.plan)}">${scenery(item)}</g>` : `<g class="ground">${scenery(item)}</g>`
     const type = resource(item.r)[1], look = item.look || LOOK_OF[type] || (item.box || item.area ? 'unit' : item.line ? 'plain' : 'badge')
-    const state = states[item.r] || 'unknown', about = `${nm(item.r)}: ${T(state)}`
+    const state = states[item.r] || 'unknown', about = `${nm(item.r)}: ${T(state)}${inside(item.r) && within(item.r) ? ` · ${T('plan_inside', {things: within(item.r)})}` : ''}`
     let drawn
     if (item.box) {
       const [x, y, w, h] = item.box
@@ -399,7 +443,7 @@ export function plan(found, states, dim, {mini = false, here = [], parked = null
   const defs = `<defs><pattern id="pl-slab" width="40" height="40" patternUnits="userSpaceOnUse"><path class="slabline" d="M40 0H0V40"/></pattern>
     <pattern id="pl-tile" width="20" height="20" patternUnits="userSpaceOnUse"><path class="tileline" d="M20 0H0V20"/></pattern>
     <pattern id="pl-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatchline" d="M0 0V10"/></pattern></defs>`
-  if (!mini) return `<div class="scroll"><svg class="plan" viewBox="0 0 ${width} ${height}">${defs}${shapes.join('')}</svg></div>`
+  if (!mini) return `<div class="scroll"><svg class="plan" viewBox="0 0 ${width} ${height}">${defs}${shapes.join('')}${marks ? marked(found, marks) : ''}</svg></div>`
   const shown = [...here].reverse().find(id => id != found.id && found.shapes.some(item => item.plan == id))
   let frame = ''
   // alarms stay bright above the veil

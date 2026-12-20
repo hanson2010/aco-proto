@@ -1,7 +1,9 @@
 """The data of every page. Names and sentences are in the language of the reader; what people and systems wrote stays as it is."""
 import contextlib
+import json
 import sqlite3
 import threading
+import time
 
 from ..actions.service import OPEN, Actions
 from ..assistant.service import Assistant
@@ -21,6 +23,9 @@ from .plans import read_plans
 from .timeline import steps, timeline
 
 AHEAD, BEFORE = 90 * 60, 15 * 60  # seconds of flights in the overview
+DAY, QUARTER = 24 * 3600, 15 * 60
+WALL_CONDITION_S = 300  # the wall finds the condition of machines again after this many seconds: it can take seconds
+GOOD = 0.9  # a condition from here on needs no look, as on the maintenance page
 SPANS = (360, 1440, 4320)  # minutes that the gate chart holds, scrolled; it begins two hours before the time it is moved to
 EARLIER_S = 2 * 3600
 POINTS = 400  # of a line in a chart
@@ -70,10 +75,11 @@ class Views:
         self.place, self.runs, self.lock = (database, catalogue), runs, threading.Lock()
         # One connection stays open: it sees every change that others make.
         self.conditions = None, []  # what it was found for, and the result: after some days of readings it takes seconds
+        self.wall_conditions = None, 0, []  # for the wall: its run, when, and the result; found again after WALL_CONDITION_S
         self.watch = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
         self.pages = {"names": self._names, "overview": self._overview, "incidents": self._incidents, "incident": self._incident,
-                      "resource": self._resource, "maintenance": self._maintenance,
-                      "reviews": self._reviews, "simulation": self._simulation, "settings": self._settings,
+                      "resource": self._resource, "maintenance": self._maintenance, "wall": self._wall,
+                      "reviews": self._reviews, "review": self._review, "simulation": self._simulation, "settings": self._settings,
                       "help": self._help}
 
     def close(self):
@@ -175,6 +181,17 @@ class Views:
         return [areas.incidents.show(item["number"]) for item in areas.incidents.list(run) if item["state"] == "open"]
 
     @staticmethod
+    def _alarms(areas, run, found):
+        """The fire alarm state of every watched area, with the open incidents that its alarm panels raised."""
+        panels = {}
+        for incident in found:
+            for alert in incident["alerts"]:
+                if alert["kind"] != "missing" and areas.incidents.alarms(alert["resource"]):
+                    panels.setdefault(alert["resource"], set()).add(incident["number"])
+        return [{**item, "incidents": sorted({number for panel, numbers in panels.items() if areas.incidents.inside(panel, item["area"]) for number in numbers})}
+                for item in areas.actions.alarms(run)]
+
+    @staticmethod
     def _states(areas, run, found):
         """Resource -> abnormal, normal or unknown; service -> failing or at_risk; everything behind a known cause."""
         services, behind = {}, set()
@@ -223,15 +240,16 @@ class Views:
             own = [item for item in found_flights if item["effect"] == "affected"]
             each[incident["number"]] = {"flights": len(own), "passengers": sum(item["passengers"] for item in own)}
             for item in found_flights:
-                if item["number"] not in effect or item["effect"] == "affected":
-                    effect[item["number"]] = item
+                if item["number"] not in effect or item["effect"] == "affected" and effect[item["number"]]["effect"] != "affected":
+                    effect[item["number"]] = {**item, "incident": incident["number"]}
         turns, chart = [], None
         plan = areas.signals.flights.plan(number)
         if plan:
             chart = self._chart(values, run["at"], plan)
             for item in areas.signals.flights.between(number, run["at"] - BEFORE, run["at"] + AHEAD):
                 flights.append({**areas.signals.flights.shown(item, run["at"]), "pier": areas.signals.resources[item["gate"]]["location"],
-                                "effect": effect.get(item["number"], {}).get("effect")})
+                                "effect": effect.get(item["number"], {}).get("effect"), "incident": effect.get(item["number"], {}).get("incident"),
+                                "needs": effect.get(item["number"], {}).get("needs", [])})
             # where aircraft stand: one bar each on the gate chart, from arrival to departure, with the time that each
             # flight works at the gate (deboarding, boarding), as the flights need the gate
             working = {need["flight"]: (need["from_minute"] * 60, need["until_minute"] * 60)
@@ -253,11 +271,104 @@ class Views:
         return {"run": run, "incidents": incidents, "waiting": self._waiting(areas, number), "states": states,
                 "services": services, "availability": availability, "behind": behind, "limits": self._limits(areas, number), "flights": flights, "turns": turns,
                 "chart": chart and {**chart, "since": times.text(chart["since"]), "until": times.text(chart["until"]),
-                                    "closed": self._closed(areas, chart, run["at"]), "events": self._events(areas, chart, run)},
+                                    "closed": self._closed(areas, chart, run["at"]), "events": self._events(areas, chart, run),
+                                    "traffic": self._traffic(areas, number, chart["since"], -(-(chart["until"] - chart["since"]) // QUARTER))},
                 "parked": areas.signals.flights.parked(number, run["at"]) if areas.signals.flights.plan(number) else None,
                 "affected": {"flights": len(affected), "passengers": sum(item["passengers"] for item in affected), "all": len(effect)},
-                "alarms": [item["area"] for item in areas.actions.alarms(number) if item["blocked"] or item["state"] == "alarm"],
+                "alarms": [item for item in self._alarms(areas, number, found) if item["blocked"] or item["state"] == "alarm"],
                 "mode": areas.actions.mode()["mode"]}
+
+    # --- wall
+
+    def _wall(self, areas, values, person):
+        """The overview for the wall of the operations centre, with the last changes of the run."""
+        found = self._overview(areas, values, person)
+        if found["run"] is not None:
+            run, now = found["run"]["number"], found["run"]["at"]
+            found["changes"] = self._changes(areas, run)
+            found["orders"] = [{name: item[name] for name in ("number", "incident", "resource", "overdue", "due")}
+                               for item in areas.actions.work_orders(run) if item["state"] == "open"]
+            found["maintenance"] = [{"resources": json.loads(row["resources"]), "until": times.text(row["until"])}
+                                    for row in areas.incidents.store.rows(
+                                        "SELECT * FROM incidents_maintenance WHERE since <= ? AND until > ? AND ended_by IS NULL"
+                                        " ORDER BY until", now, now)]
+            found["last"] = next(iter(areas.incidents.store.rows(
+                "SELECT number, closed_at FROM incidents_incident WHERE run = ? AND state = 'closed' AND closed_at <= ?"
+                " ORDER BY closed_at DESC LIMIT 1", run, now)), None)
+            found["last"] = found["last"] and {"number": found["last"]["number"], "closed": times.text(found["last"]["closed_at"])}
+            found["coming"] = self._coming(areas, run, now)
+            found["traffic"] = self._traffic(areas, run, now)
+            # what each incident puts at risk: the equipment behind its cause, so that the wall can say which
+            behind, causes = set(found["behind"]), {}
+            for own in self._open(areas, run):
+                if own["result"] != "unknown" or own["confirmed"]:
+                    causes[own["number"]] = (own["confirmed"] or own)["cause"]
+            for item in found["incidents"]:
+                item["behind"] = sorted(behind & set(areas.signals.paths.affected(causes[item["number"]]))) if item["number"] in causes else []
+            # stopped: expected in the run but without a state, as its readings stopped or what carries them is silent
+            expected = areas.signals.expected(run)
+            found["silent"] = sorted(name for name, state in found["states"].items() if state == "unknown" and name in expected)
+        return found
+
+    @staticmethod
+    def _traffic(areas, run, since, slots=12):
+        """Passengers who depart and arrive in each quarter hour from the one of since, by the expected times of their flights."""
+        begin = since // QUARTER * QUARTER
+        found = [{"at": times.text(begin + slot * QUARTER), "departures": 0, "arrivals": 0} for slot in range(slots)]
+        for item in areas.signals.flights.between(run, begin, begin + slots * QUARTER):
+            slot = (item["expected"] - begin) // QUARTER
+            if 0 <= slot < slots:
+                found[slot]["departures" if item["kind"] == "departure" else "arrivals"] += item["passengers"] or 0
+        return found
+
+    def _coming(self, areas, run, now):
+        """What the technical team has to do in the next day: maintenance, inspections, and worn machines to look at."""
+        found = [{"kind": "maintenance", "at": row["since"], "resources": json.loads(row["resources"])}
+                 for row in areas.incidents.store.rows("SELECT * FROM incidents_maintenance WHERE since > ? AND since <= ?"
+                                                       " AND ended_by IS NULL", now, now + DAY)]
+        for item in areas.actions.inspections(run):
+            since, until = (times.parse(item[name]).timestamp() for name in ("since", "until"))
+            if item["state"] == "due" or item["state"] == "later" and since <= now + DAY:
+                found.append({"kind": "inspection", "at": round(until if item["state"] == "due" else since), "due": item["state"] == "due",
+                              "resource": item["resource"], "missed": len(item["missed"])})
+        if self.wall_conditions[0] != run or time.monotonic() - self.wall_conditions[1] > WALL_CONDITION_S:
+            self.wall_conditions = run, time.monotonic(), self._condition(areas, run)
+        found += [{"kind": "wear", "at": None, "resource": item["resource"], "value": item["value"]}
+                  for item in self.wall_conditions[2] if item["value"] is not None and (item["value"] < GOOD or item["left"])]
+        found.sort(key=lambda item: (item["at"] is None, item["at"] or 0, item.get("value") or 0))
+        return [{**item, "at": item["at"] and times.text(item["at"])} for item in found]
+
+    @staticmethod
+    def _changes(areas, run, count=10):
+        """The newest changes of the run: what people and ACO did about incidents, fire alarms, maintenance and flights."""
+        about, t, found = areas.signals.run(run), areas.t, []
+        now = about["now"]
+
+        def clock(at):
+            return areas.words.screen.time(times.text(at)).strftime("%H:%M")
+
+        def add(at, kind, text, incident=None):
+            found.append({"at": at, "kind": kind, "text": text, "incident": incident})
+
+        for row in areas.incidents.store.rows(
+                "SELECT event.* FROM incidents_event AS event JOIN incidents_incident AS incident ON incident.number = event.incident"
+                " WHERE incident.run = ? AND event.at <= ? ORDER BY event.at DESC, event.number DESC LIMIT ?", run, now, count):
+            item = {**json.loads(row["detail"]), **dict(row)}
+            add(item["at"], "incident", areas.words.event(item), item["incident"])
+        for row in areas.actions.store.rows("SELECT * FROM actions_alarm WHERE run = ? AND at <= ? ORDER BY at DESC LIMIT ?",
+                                            run, now, count):
+            add(row["at"], "alarm", t(f"web.change_alarm_{row['state']}", area=areas.words.name(row["area"])))
+        for row in areas.incidents.store.rows("SELECT * FROM incidents_maintenance WHERE since <= ? AND until >= ?", now, about["started"]):
+            names = ", ".join(map(areas.words.name, json.loads(row["resources"])))
+            for side, at in (("begins", row["since"]), ("ends", row["until"])):
+                if about["started"] <= at <= now:
+                    add(at, "maintenance", t(f"web.change_maintenance_{side}", resources=names))
+        for row in areas.signals.store.rows(
+                "SELECT * FROM signals_flight_change WHERE run = ? AND at <= ? AND field = 'expected' ORDER BY at DESC LIMIT ?",
+                run, now, count):
+            add(row["at"], "flight", t("web.change_flight", flight=row["number"], before=clock(row["before"]), after=clock(row["after"])))
+        found.sort(key=lambda item: -item["at"])
+        return [{**item, "at": times.text(item["at"])} for item in found[:count]]
 
     @staticmethod
     def _short(areas, found):
@@ -277,9 +388,16 @@ class Views:
         run = self._run(areas, values)
         if run is None:
             return {"run": None}
-        return {"run": run, "incidents": self._short(areas, areas.incidents.list(run["number"])),
-                "orders": self._orders(areas, areas.actions.work_orders(run["number"])),
-                "actions": self._actions(areas, areas.actions.list(run["number"]), person)}
+        incidents = self._short(areas, areas.incidents.list(run["number"]))
+        orders = self._orders(areas, areas.actions.work_orders(run["number"]))
+        actions = self._actions(areas, areas.actions.list(run["number"]), person)
+        for item in incidents:  # what waits inside an open incident, so that its line says why to open it
+            if item["state"] == "open":
+                waiting = sum(bool(one["waits"]) and one["incident"] == item["number"] for one in actions)
+                open_orders = sum(one["state"] == "open" and one["incident"] == item["number"] for one in orders)
+                item["next"] = {"actions": waiting, "orders": open_orders, "confirm": not item["confirmed"],
+                                "close": not waiting and not open_orders and not areas.incidents.why_not_close(item["number"])}
+        return {"run": run, "incidents": incidents, "orders": orders, "actions": actions}
 
     @staticmethod
     def _orders(areas, found):
@@ -504,10 +622,10 @@ class Views:
         if run is None:
             return {"run": None}
         number = run["number"]
-        opened = {}  # resource -> its open incidents, by the alerts of the resource in them
-        for found in self._open(areas, number):
-            for alert in found["alerts"]:
-                opened.setdefault(alert["resource"], set()).add(found["number"])
+        opened, found = {}, self._open(areas, number)  # resource -> its open incidents, by the alerts of the resource in them
+        for one in found:
+            for alert in one["alerts"]:
+                opened.setdefault(alert["resource"], set()).add(one["number"])
         condition = [{"resource": item["resource"], "value": item["value"], "incidents": sorted(opened.get(item["resource"], ())), "why": item["reason"],
                       "reason": t(f"condition.{item['reason']}") if item["reason"] else None,
                       "left": areas.words.left(item["resource"], item["left"]) if item["left"] else None,
@@ -516,31 +634,68 @@ class Views:
         return {"run": run, "condition": sorted(condition, key=lambda item: 2 if item["value"] is None else item["value"]), "limits": self._limits(areas, number),
                 "cooling": bool(areas.actions.cooling.view(number)),
                 "settings": self._actions(areas, [item for item in areas.actions.list(number) if not item["incident"]], person)[::-1],
-                "alarms": areas.actions.alarms(number),
+                "alarms": self._alarms(areas, number, found),
                 "inspections": [{**item, "name": t.content(item["name"])} for item in areas.actions.inspections(number)],
                 "maintenance": areas.incidents.maintenance()[::-1], "sources": self._sources(areas, number),
-                "overlaps": sorted({item for advice in areas.incidents.crowding.list(number) for item in advice["overlaps"]})}
+                "overlaps": sorted({item for advice in areas.incidents.crowding.list(number) for item in advice["overlaps"]}),
+                **dict(zip(("proposed", "follow_ups"), self._work(areas)))}
 
     # --- learning from incidents
 
-    def _reviews(self, areas, values, person):
+    @staticmethod
+    def _records(areas):
+        """What the reviews proposed, newest first: failure modes, which teach ACO, and work for people (type: the kind)."""
         t, records = areas.t, {}
-        reviews = [{**item, "kind": t(f"cause.{item['kind']}"), "state_name": t(f"review.state_{item['state']}")} for item in areas.reviews.list()]
-        for review in reviews:
+        for review in areas.reviews.list():
             for item in areas.reviews.records(review["incident"]):
                 records[item["number"]] = {
                     **{name: item[name] for name in ("number", "state", "incidents", "reason", "came_back")}, "kind": t(f"prevention.{item['kind']}"),
-                    "text": t.content(item["text"]), "state_name": t(f"review.record_state_{item['state']}"),
+                    "type": item["kind"], "text": t.content(item["text"]), "state_name": t(f"review.record_state_{item['state']}"),
                     "ready": item["kind"] != "failure_mode" or bool(item["confirmed"])}
+        return [records[number] for number in sorted(records, reverse=True)]
+
+    @staticmethod
+    def _work(areas):
+        """Work that reviews proposed and that waits for a decision, and the follow-up work made of it: for the maintenance page."""
+        t = areas.t
+        proposed = [item for item in Views._records(areas)
+                    if item["type"] != "failure_mode" and (item["state"] == "proposed" or item["came_back"])]
         follow_ups = [{**{name: item[name] for name in ("number", "record", "owner", "due", "state", "overdue", "record_state")},
-                       "text": t.content(item["text"])} for item in areas.reviews.follow_ups()]
-        return {"reviews": reviews[::-1], "records": [records[number] for number in sorted(records, reverse=True)], "follow_ups": follow_ups[::-1],
+                       "text": t.content(item["text"])} for item in areas.reviews.follow_ups() if item["kind"] != "failure_mode"]
+        return proposed, follow_ups[::-1]
+
+    def _reviews(self, areas, values, person):
+        t = areas.t
+        waits = lambda incident: sum(item["kind"] == "failure_mode" and (item["state"] == "proposed" or bool(item["came_back"]))
+                                     for item in areas.reviews.records(incident))
+        reviews = [{**item, "kind": t(f"cause.{item['kind']}"), "state_name": t(f"review.state_{item['state']}"), "lessons": waits(item["incident"])}
+                   for item in areas.reviews.list()]
+        return {"reviews": reviews[::-1],
                 "assistant": areas.assistant.state() == "on", "uses": self._uses(areas),
                 "drafts": [{"number": item["number"], "kind": t(f"assistant.draft_{item['kind']}"), "lesson": item["kind"] == "lesson",
                             "report": item["kind"] == "report", "state": item["state"], "state_name": t(f"review.record_state_{item['state']}")}
                            for item in areas.assistant.drafts()[::-1]],
                 "figures": [[name, t(f"figures.name_{name}")] for name in FIGURES],
-                "runs": [item["run"] for item in areas.simulation.runs()]}
+                "pairs": [{"runs": item["runs"], "settings": [self._setting(t, name) for name in item["settings"]]} for item in areas.reviews.pairs()]}
+
+    @staticmethod
+    def _setting(t, name):
+        """The name of a setting in which runs can differ; the analysis settings keep their own."""
+        return t(f"figures.setting_{name}") if name in ("limits", "actions", "mode", "learned") else name
+
+    def _review(self, areas, values, person):
+        """One review: what the document says comes as a reading; here its facts, its lessons and how much work it proposes."""
+        number = str(values.get("number"))
+        if not number.isdecimal():
+            raise Refused(problem("refused.unknown_incident", number=number))
+        number, t = int(number), areas.t
+        found = areas.reviews.show(number)  # refused while the incident is not closed
+        own = {item["number"]: item for item in areas.reviews.records(number)}
+        lessons = [item for item in self._records(areas) if item["number"] in own and item["type"] == "failure_mode"]
+        work = [item for item in own.values() if item["kind"] != "failure_mode" and (item["state"] == "proposed" or item["came_back"])]
+        return {"number": number, "cause": found["cause"]["resource"], "kind": t(f"cause.{found['cause']['kind']}"),
+                "state_name": t(f"review.state_{found['state']}"), "closed_at": areas.incidents.show(number)["closed_at"],
+                "records": lessons, "work": len(work)}
 
     def _help(self, areas, values, person):
         """The actions of the model, for its help topic; the help texts came with the page texts. The clock gets its run."""
@@ -555,13 +710,25 @@ class Views:
 
     @staticmethod
     def _sources(areas, run):
-        """The measuring-point files with the last exchange of each in the run, without logins."""
-        names, exchanges = areas.signals.resources, areas.collection.exchanges(run)
+        """The measuring-point files with the last exchange of each in the run, without logins. What is wrong is marked: a
+        controller that has not answered for three of its intervals (at least a minute), and values with an alarm that has
+        not ended."""
+        names, exchanges, now = areas.signals.resources, areas.collection.exchanges(run), areas.signals.run(run)["now"]
         name = lambda resource: areas.t.content(names[resource]["name"]) if resource in names else resource
-        return [{"file": table["file"], "protocol": table["protocol"], "controller": table["controller"],
-                 "name": name(table["controller"]), "by": name(table["collected_by"]), "address": table["address"],
-                 "points": len(table["points"]), "exchange": exchanges.get(table["file"])}
-                for table in areas.collection.tables()]
+        alarms = {(row["resource"], row["metric"]) for row in areas.incidents.store.rows(
+            "SELECT resource, metric FROM incidents_alert WHERE run = ? AND ended IS NULL AND kind != 'missing'", run)}
+        found = []
+        for table in areas.collection.tables():
+            exchange = exchanges.get(table["file"])
+            if exchange:
+                exchange = {**exchange, "readings": [{**one, "alarm": (one["resource"], one["metric"]) in alarms
+                                                      or (one["resource"], None) in alarms} for one in exchange["readings"]]}
+            wait = max(60, 3 * min((point.get("interval_s", 60) for point in table["points"]), default=60))
+            found.append({"file": table["file"], "protocol": table["protocol"], "controller": table["controller"],
+                          "name": name(table["controller"]), "by": name(table["collected_by"]), "address": table["address"],
+                          "points": len(table["points"]), "exchange": exchange,
+                          "silent": bool(exchange) and now - exchange["at"] > wait})
+        return found
 
     def _simulation(self, areas, values, person):
         t, titles = areas.t, areas.simulation.scenarios()
@@ -572,6 +739,11 @@ class Views:
              t("scenario.line", title=t.content(item["title"]), time=simulated_time(t, item["minutes"]))]
             for item in group["scenarios"]]] for group in areas.simulation.scenario_groups()]
         shown = self._run(areas, values)  # for the clock, as on the other pages
+        partner = {}  # run -> the newest run with which it can be compared
+        for item in areas.reviews.pairs():
+            for one, other in (item["runs"], item["runs"][::-1]):
+                partner[one] = max(partner.get(one, 0), other)
+        runs = [{**item, "compare_with": partner.get(item["run"])} for item in runs]
         return {"run": shown, "scenarios": groups, "runs": runs[::-1],
                 "mode": areas.actions.mode()["mode"], "waiting": self._waiting(areas, shown["number"]) if shown else []}
 

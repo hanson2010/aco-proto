@@ -27,6 +27,28 @@ class Words:
                  kind=t(f"flights.{item['kind']}"), gate=self.name(item["gate"]), state=t(f"flights.{item['state']}"),
                  passengers=item["passengers"])
 
+    def event(self, item):
+        """What an event of an incident says, without its time."""
+        t, values = self.t, {"person": item["person"]}
+        if item["kind"] == "priority":
+            values |= {"before": item["before"] or "–", "after": item["after"]}
+        elif item["kind"] == "escalated":
+            values["minutes"] = item["minutes"]
+        elif item["kind"] == "reported":
+            values |= {"service": self.name(item["service"]), "text": item["text"]}
+        elif item["kind"] == "refused":
+            values["name"] = item["runbook"]
+        elif item["kind"] == "action":
+            values |= {"number": item["action"], "name": t.content(item["name"]), "did": t(f"action.did_{item['did']}")}
+            if item["person"]:
+                values["did"] = t("action.by", text=values["did"], person=item["person"])
+        elif item["kind"] == "closed" and item.get("note"):
+            values["text"] = item["note"]
+        key = item["kind"]
+        if key == "closed" and item["person"]:
+            key = "closed_note" if item.get("note") else "closed_by"
+        return t(f"event.{key}", **values)
+
     def left(self, resource, left):
         """The estimated time until a worn resource reaches its limit."""
         return self.t("condition.left" if left["latest"] else "condition.left_open",

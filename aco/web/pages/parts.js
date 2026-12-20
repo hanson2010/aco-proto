@@ -34,7 +34,8 @@ const mark = place => hint(place)
 
 /** Something that opens, and stays open when the page is drawn again. */
 /** tip: shown when the pointer rests on the label. */
-export const fold = (key, label, content, tip = '') => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary${tip ? ` data-tip="${esc(tip)}"` : ''}>${esc(label)}</summary>${content}</details>`
+/** mark: HTML after the label, such as what is wrong in what folds. */
+export const fold = (key, label, content, tip = '', mark = '') => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary${tip ? ` data-tip="${esc(tip)}"` : ''}>${esc(label)}${mark}</summary>${content}</details>`
 
 /** help: the place, for an ⓘ mark with its explanation (see HELP). */
 export const card = (title, content, {aside = '', kind = '', help} = {}) =>
@@ -51,17 +52,17 @@ export const HELP_GROUPS = {
 }
 export const TOPICS = ['start', ...Object.values(HELP_GROUPS).flat()]
 export const HELP = {
-  open_incidents: 'incidents', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', flights: 'crowding', alarms: 'safety',
+  open_incidents: 'incidents', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', gate_chart: 'crowding', alarms: 'safety',
   lane_services: 'model_resources', near_limits: 'crowding', data_sources: 'data_sources', path: 'incidents', evidence: 'incidents', timeline: 'loop',
   possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', orders: 'model_actions',
   maintenance_windows: 'maintenance', limits: 'crowding', condition: 'maintenance', inspections: 'safety', cooling: 'crowding',
-  reviews: 'reviews', records: 'reviews', follow_ups: 'reviews', figures: 'reviews', compare: 'reviews', run_new: 'simulation',
+  reviews: 'reviews', review: 'reviews', records: 'reviews', follow_ups: 'reviews', figures: 'reviews', compare: 'reviews', run_new: 'simulation',
   runs: 'simulation', mode: 'model_actions', own: 'views', choice: 'priority', messages: 'priority', people: 'model_decisions', steps: 'loop',
   action: 'model_actions', order: 'model_actions', simulated: 'simulation', scenario: 'simulation', speed: 'simulation', seed: 'simulation',
   fixed: 'simulation', without: 'simulation',
   // what of the model each page shows, beside its title, and the resource panel
   page_overview: 'ontology', page_simulation: 'ontology', page_maintenance: 'ontology', page_incidents: 'ontology',
-  page_incident: 'ontology', page_reviews: 'ontology', page_settings: 'ontology', resource: 'model_resources',
+  page_incident: 'ontology', page_reviews: 'ontology', page_review: 'ontology', page_settings: 'ontology', resource: 'model_resources',
 }
 /** The ⓘ mark of a place: its explanation on pointing or focus, its topic on a click. */
 export function hint(place) {
@@ -105,17 +106,26 @@ export function embed(args, options) {
 
 export const priority = (name, big) => name ? `<span class="p ${esc(name)} ${big ? 'big' : ''}">${esc(name)}</span>` : ''
 
+/** What waits inside an open incident: the reason to open it. */
+const nextOf = item => {
+  const found = item.next, parts = found ? [found.actions && t('next_actions', {count: found.actions}), found.confirm && t('next_confirm'),
+    found.orders && t('next_orders', {count: found.orders}), found.close && t('next_close')].filter(Boolean) : []
+  return parts.length ? `<br><span class="next small">${parts.map(esc).join(comma())}</span>` : ''
+}
+/** An entry of a list that opens a page: the whole line is the link, with › at its end. */
+export const GO = '<span class="go" aria-hidden="true">›</span>'
+
 /** business: what the incident means for the airport instead of its cause. */
 export function incidentLine(item, business = false) {
   if (business && item.services) {
     const named = item.services.length ? item.services.slice(0, 2).map(one => `${nm(one.service)}${colon()}${t(one.state)}`).join(comma()) + (item.services.length > 2 ? ` +${item.services.length - 2}` : '') : t('no_service_affected')
     const now = item.state == 'open' && item.services.some(one => one.state == 'failing')  // as on the page of the incident
-    const facts = [`${t('incident')} ${item.number}`, item.flights ? t(now ? 'flights_affected' : 'flights_depended', {flights: nf(item.flights), passengers: nf(item.passengers)}) : '', item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody')].filter(Boolean)
-    return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${esc(named)}</b><br><span class="sub">${facts.map(esc).join(t('stop'))}</span></span></a>`
+    const facts = [`${t('incident')} ${item.number}`, item.cause ? t('inc_cause', {cause: nm(item.cause)}) : '', item.flights ? t(now ? 'flights_affected' : 'flights_depended', {flights: nf(item.flights), passengers: nf(item.passengers)}) : '', item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody')].filter(Boolean)
+    return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${esc(named)}</b><br><span class="sub">${facts.map(esc).join(t('stop'))}</span>${nextOf(item)}</span>${GO}</a>`
   }
   const facts = [t('opened', {time: when(item.opened)}), t('alerts', {count: item.alerts}), item.state == 'open' ? item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody') : t(`incident_${item.state}`, {number: item.merged_into})]
   return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${item.cause ? `${esc(nm(item.cause))}: ${esc(item.kind)}` : T('cause_unknown')}</b><br>
-    <span class="sub">${[`${t('incident')} ${item.number}`, ...facts].map(esc).join(t('stop'))}</span></span></a>`
+    <span class="sub">${[`${t('incident')} ${item.number}`, ...facts].map(esc).join(t('stop'))}</span>${nextOf(item)}</span>${GO}</a>`
 }
 
 /** What ACO proposes, with everything that a decision needs. */
@@ -127,7 +137,7 @@ export function action(item, withIncident) {
   if (item.risk?.interrupts.length) facts.push([t('interrupts'), item.risk.interrupts.map(nm)])
   if (item.approvals.length) facts.push([t('approved_by'), [item.approvals.map(one => one.person || one).join(comma())]])
   const decide = item.waits && may('decide')
-  return `<section class="card ${item.waits ? 'decision' : ''}"><div class="sub small">${withIncident && item.incident ? `<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>${comma()}` : ''}${T('action')} ${item.number}${comma()}${esc(item.state_name)}${hint('action')}</div>
+  return `<section class="card ${item.waits ? 'decision' : ''}"><div class="sub small">${withIncident && item.incident ? `<a class="to-inc" href="#/incident/${item.incident}">${T('incident')} ${item.incident} ›</a>${comma()}` : ''}${T('action')} ${item.number}${comma()}${esc(item.state_name)}${hint('action')}</div>
     <h2 class="name">${esc(item.name)}</h2><dl>${facts.map(([name, found]) => `<dt>${esc(name)}</dt><dd>${found.map(esc).join('<br>')}</dd>`).join('')}</dl>
     ${item.state == 'advised' ? `<p class="note">${T('only_advice')}</p>` : ''}${item.waits && !decide ? `<p class="note">${T('admins_decide')}</p>` : decide && item.against ? `<p class="note">${esc(item.against)}</p>` : ''}
     ${decide ? `<div class="row">${item.against ? '' : doing(['approve', `${item.number}`], t('approve'), 'check', {main: true})}</div>${
@@ -141,7 +151,7 @@ export function order(item, withIncident) {
   const fields = [area('note', t('order_note'), {required: true})]
   if (item.failures.length) fields.push(pick('found', t('order_found'), item.failures, '', {empty: item.must_find ? null : t('not_stated')}))
   fields.push(field('replaced', t('order_replaced')))
-  return `<section class="card order ${item.overdue ? 'late' : ''}"><div class="sub small">${withIncident && item.incident ? `<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>${comma()}` : ''}${T('order')} ${number}${comma()}${
+  return `<section class="card order ${item.overdue ? 'late' : ''}"><div class="sub small">${withIncident && item.incident ? `<a class="to-inc" href="#/incident/${item.incident}">${T('incident')} ${item.incident} ›</a>${comma()}` : ''}${T('order')} ${number}${comma()}${
     open ? T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)}) : T('order_closed', {person: item.closed_by, time: when(item.closed_at)})}${hint('order')}</div>
     <h2 class="name">${esc(nm(item.resource))}</h2><p>${esc(item.reason)}</p>${item.team ? `<p class="sub small">${esc(item.team)}</p>` : ''}
     ${item.steps.length ? `<ol class="small">${item.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}

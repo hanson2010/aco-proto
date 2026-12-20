@@ -1,8 +1,8 @@
 // The pages. Each one gets its data and returns HTML; nothing here changes anything.
-import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
-import {limits, near, flights, diagram, chart} from './draw.js'
+import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, seconds, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
+import {limits, near, flights, diagram, chart, aircraftTips} from './draw.js'
 import {plan} from './plan.js'
-import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, cardOf, hint, HELP, HELP_GROUPS, TOPICS, none, blank, lines, embed, priority, incidentLine, action, order, service, notice} from './parts.js'
+import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, cardOf, hint, HELP, HELP_GROUPS, TOPICS, none, blank, lines, embed, priority, incidentLine, GO, action, order, service, notice} from './parts.js'
 
 const stateText = (id, data) => data.services?.[id] ? T(data.services[id]) : T(stateOf(id, data))
 /** help: the place of an ⓘ beside the title, such as what of the model the page shows. */
@@ -51,11 +51,19 @@ function board(data, states) {
   const lane = name => Object.entries(shown[name] || {}).sort(([a], [b]) => placeOf(a) - placeOf(b) || natural(S.names.types[a][0], S.names.types[b][0])).map(([kind, found]) =>
     `<div class="group"><span>${esc(S.names.types[kind][0])} ×${found.length}</span><div class="cells">${found.sort(natural).map(id =>
       `<button class="cell ${states[id]} ${dim(id)}" data-r="${esc(id)}" data-tip="${esc(`${nm(id)}: `)}${stateText(id, data)}" aria-label="${esc(`${nm(id)}: `)}${stateText(id, data)}"></button>`).join('')}</div></div>`).join('')
-  const tile = id => service(id, states[id], `${esc(resource(id)[2])}${comma()}${stateText(id, data)}${available(data.availability[id])}`, allowed(data.availability[id]))
+  const behind = id => data.incidents.filter(item => item.services?.some(one => one.service == id))
+  const why = id => behind(id).map(item => `${t('incident')} ${item.number}${item.cause ? colon() + nm(item.cause) : ''}`)
+  const tile = id => {
+    const found = data.availability[id], unmeasured = states[id] == 'unknown'
+    const sub = [esc(resource(id)[2]), unmeasured ? '' : stateText(id, data), ...behind(id).map(item => `${T('incident')} ${item.number}`),
+      unmeasured && found ? T('svc_unmeasured') : ''].filter(Boolean).join(comma()) + (unmeasured ? '' : available(found))
+    const tip = [...why(id), unmeasured && found ? t('svc_tip_unmeasured', {all: nf(found.allowance), target: found.target}) : allowed(found)].filter(Boolean).join(t('stop'))
+    return service(id, states[id], sub, tip)
+  }
   const sorted = ids.filter(id => type(id)[2]).sort((a, b) => rank(a) - rank(b) || (resource(a)[2] || '').localeCompare(resource(b)[2] || ''))
-  const silent = sorted.filter(id => states[id] == 'unknown')  // without readings in this run: folded, so that the others stand out
+  const silent = sorted.filter(id => states[id] == 'unknown')  // without readings in this run: after the others, under a line that counts them
   const services = `<div class="svcs">${sorted.filter(id => states[id] != 'unknown').map(tile).join('')}</div>${
-    silent.length ? fold('silent services', t('services_silent', {count: silent.length}), `<div class="svcs">${silent.map(tile).join('')}</div>`) : ''}`
+    silent.length ? `<p class="sub small silent-head">${T('services_silent', {count: silent.length})}</p><div class="svcs">${silent.map(tile).join('')}</div>` : ''}`
   const legend = `<div class="legend">${ORDER.map(state => `<button data-filter="${state}" aria-pressed="${S.filter == state}">${cell(state)}${T(state)} <b class="num">${
     ids.filter(id => !type(id)[2] && states[id] == state).length}</b></button>`).join('')}</div>`
   const row = (name, content) => `<div class="lane"><h3>${T(name)}</h3>${content}</div>`
@@ -86,14 +94,18 @@ function within(states) {
 
 /** For the business view: each resource has the worst state of the airport services that it serves. */
 function byServices(states) {
-  const found = {}, rank = state => ORDER.indexOf(state ?? 'unknown')
+  // a service in trouble shows on the equipment through which it is hurt; the rest of what serves it shows normal
+  const found = {}, rank = state => ORDER.indexOf(state ?? 'unknown'), hurt = state => ['abnormal', 'reached'].includes(state)
   for (const [service, serving] of Object.entries(S.names.served_by)) {
-    for (const id of serving) if (rank(states[service]) < rank(found[id])) found[id] = states[service]
+    for (const id of serving) {
+      const state = hurt(states[service]) && !hurt(states[id]) ? 'normal' : states[service]
+      if (rank(state) < rank(found[id])) found[id] = state
+    }
   }
   return found
 }
 
-function plans(states, parked) {
+function plans(states, parked, aircraft) {
   const all = S.names.plans, shown = all.find(item => item.id == S.plan) || all[0], above = {}
   if (S.names.plans_refused.length) return cardOf('plan', notice(t('not_shown'), S.names.plans_refused))
   if (!shown) return ''
@@ -107,7 +119,7 @@ function plans(states, parked) {
     up && up != top.id ? go(up, 'arrow-left', title(up)) : ''}${shown != top ? go(top.id, 'building-airport', top.title) : ''}</div>`
   const dim = id => S.filter && S.filter != worst[id] ? 'dim' : ''
   const map = `<div class="minimap">${plan(top, worst, dim, {mini: true, here: trail, parked, own: states})}</div>`
-  return card(`${t('plan')}${colon()}${shown.title}`, `<div class="plans">${plan(shown, worst, dim, {parked, own: states})}${map}</div>`, {aside, kind: 'plan', help: 'plan'})
+  return card(`${t('plan')}${colon()}${shown.title}`, `<div class="plans">${plan(shown, worst, dim, {parked, own: states, aircraft})}${map}</div>`, {aside, kind: 'plan', help: 'plan'})
 }
 
 function overview(data) {
@@ -121,14 +133,14 @@ function overview(data) {
   const views = `<span class="seg">${['technical', 'business'].map(name => `<button data-view="${name}" aria-pressed="${view == name}">${T(`view_${name}`)}</button>`).join('')}</span>`
   const failing = Object.values(data.services).includes('failing')
   const air = !failing ? data.affected.all ? T('flights_risk', {count: nf(data.affected.all)}) : '' : data.affected.flights ? T('flights_affected', {flights: nf(data.affected.flights), passengers: nf(data.affected.passengers)}) : ''
-  const alarms = data.alarms.length ? `<div class="alarm">${ic('alert-triangle')}<b>${T('fire_alarm')}</b> ${data.alarms.map(nm).map(esc).join(comma())} <a href="#/maintenance">${T('details')}</a></div>` : ''
-  const flying = cardOf('flights', flights(data), {aside: `<span class="sub">${air}</span>`, kind: 'flights'})
+  const alarms = data.alarms.length ? `<div class="alarm">${ic('alert-triangle')}<b>${T('fire_alarm')}</b> ${data.alarms.map(item => esc(nm(item.area)) + (item.incidents.length ? ` ${incidentLinks(item.incidents)}` : '')).join(comma())}${comma()}${T('alarm_stops')} <a href="#/maintenance">${T('details')}</a></div>` : ''
+  const flying = cardOf('gate_chart', flights(data), {aside: `<span class="sub">${air}</span>`, kind: 'flights'})
   // only areas and circuits near their limit, in both views: the maintenance page shows all of them with the measures
   const close = data.limits.filter(near)
   const limited = close.length ? cardOf('near_limits', limits(close, false), {aside: `<a class="btn lite" href="#/maintenance">${T('details')}</a>`}) : ''
   return `${alarms}<div class="state"><div><h1>${esc(headline(data, states, view))}${hint('page_overview')}</h1><div class="under">${views}${data.mode == 'advice' ? `<span class="sub">${T('mode_advice_now')}</span>` : ''}</div></div>${decide}</div>
     <div class="grid"><div class="col">${cardOf('open_incidents', data.incidents.length ? data.incidents.map(item => incidentLine(item, business)).join('') : none('incidents_none'))}${limited}</div>
-    <div class="col">${business ? services + flying + plans(byServices(states), data.parked) : all + plans(states, data.parked)}</div></div>`
+    <div class="col">${business ? services + plans(byServices(states), data.parked, aircraftTips(data)) + flying : all + plans(states, data.parked, aircraftTips(data))}</div></div>`
 }
 
 // --- incidents
@@ -137,8 +149,10 @@ function incidents(data) {
   if (!data.run) return simulated(data)
   const open = data.incidents.filter(item => item.state == 'open'), rest = data.incidents.filter(item => item.state != 'open')
   const waiting = data.actions.filter(item => item.waits), orders = data.orders.filter(item => item.state == 'open'), closed = data.orders.filter(item => item.state != 'open')
-  return title(t('incidents'), '', 'page_incidents') + `<div class="halves"><div class="col">${cardOf('open_incidents', open.length ? open.map(incidentLine).join('') : none('incidents_none'))}
-    ${rest.length ? cardOf('earlier_incidents', rest.map(incidentLine).join('')) : ''}</div>
+  // one open incident: say what its page holds, since the line is the only way in
+  const about = open.length == 1 ? `<p class="sub small">${T('incident_open_about')}</p>` : ''
+  return title(t('incidents'), '', 'page_incidents') + `<div class="halves"><div class="col">${cardOf('open_incidents', open.length ? open.map(item => incidentLine(item)).join('') + about : none('incidents_none'))}
+    ${rest.length ? cardOf('earlier_incidents', rest.map(item => incidentLine(item)).join('')) : ''}</div>
     <div class="col">${waiting.map(item => action(item, true)).join('')}${orders.length ? orders.map(item => order(item, true)).join('') : cardOf('orders', none('orders_none'))}
     ${closed.length ? fold('closed orders', t('orders_closed', {count: closed.length}), `<div class="col">${closed.map(item => order(item, true)).join('')}</div>`) : ''}</div></div>`
 }
@@ -188,7 +202,7 @@ function incident(data) {
   const air = data.flights.affected ? `<p class="note">${T(data.services.some(item => item.state == 'failing') && open ? 'flights_affected' : 'flights_depended', {flights: nf(data.flights.affected), passengers: nf(data.flights.passengers)})}</p>` : open && data.flights.at_risk ? `<p class="note">${T('flights_risk', {count: nf(data.flights.at_risk)})}</p>` : ''
   return `<a class="btn lite back" href="#/incidents">${ic('arrow-left')}${T('incidents')}</a>
     <div class="state top"><div><h1>${priority(data.priority, true)}${esc(name)}${hint('page_incident')}</h1><p class="sub">${facts.map(esc).join(t('stop'))}${hint('steps')}</p></div><div class="row">${work && data.taken_by != S.person ? doing(['take', `${number}`], t('take'), 'user-check') : ''}
-    ${reading(['incident', `${number}`], t('full_text'))}${data.review && data.state == 'closed' ? `<a class="btn" href="#/reviews/${number}">${ic('clipboard-check')}${T('review')}</a>` : ''}</div></div>${steps}
+    ${reading(['incident', `${number}`], t('full_text'))}${data.review && data.state == 'closed' ? `<a class="btn" href="#/review/${number}">${ic('clipboard-check')}${T('review')}</a>` : ''}</div></div>${steps}
     <div class="inpage"><div class="col">${cardOf('path', diagram(data) + extra + apart, {aside: `<span class="sub small">${T('path_about')}</span>`})}
     ${cardOf('evidence', data.charts.length ? `<div class="charts">${data.charts.map(item => chart(item, 'page')).join('')}</div>` : none('charts_none'))}${cardOf('timeline', timeline(data.timeline))}</div>
     <div class="col">${data.actions.slice().reverse().map(item => action(item)).join('') || cardOf('proposal', none('proposal_none'))}${data.orders.map(item => order(item)).join('')}
@@ -217,9 +231,13 @@ function maintenance(data) {
   const needed = data.condition.filter(look), rest = data.condition.filter(item => !look(item))
   const condition = data.condition.length ? (needed.length ? needed.map(conditionLine).join('') : `<p class="sub small">${T('condition_all_good', {count: rest.length})}</p>`)
     + (rest.length ? fold('condition good', t('condition_good', {count: rest.length}), rest.map(conditionLine).join('')) : '') : ''
-  const alarms = data.alarms.map(item => `<div class="line">${cell(item.state == 'alarm' ? 'abnormal' : item.blocked ? 'reached' : item.state == 'normal' ? 'normal' : 'unknown')}<span class="grow">${esc(nm(item.area))}</span><span class="sub small">${
-    T(item.state == 'alarm' ? 'alarm_now' : item.blocked ? 'alarm_waits' : item.state == 'normal' ? 'alarm_none' : 'unknown')}${item.since ? comma() + when(item.since) : ''}</span></div>${
-    item.blocked && item.state != 'alarm' && latest && may('decide') ? form(['alarm-over', item.area, '--note=@note'], [area('note', t('alarm_note'), {required: true})], t('alarm_over')) : ''}`).join('')
+  // A fire alarm is an alert with its incident; here: the areas where it stops ACO's actions, and the word of an admin that ends the stop
+  const alarmLine = item => `<div class="line">${cell(item.state == 'alarm' ? 'abnormal' : item.blocked ? 'reached' : item.state == 'normal' ? 'normal' : 'unknown')}<span class="grow">${esc(nm(item.area))}</span><span class="sub small">${
+    T(item.state == 'alarm' ? 'alarm_now' : item.blocked ? 'alarm_waits' : item.state == 'normal' ? 'alarm_none' : 'unknown')}${item.since ? comma() + when(item.since) : ''}${item.incidents.length ? ` ${incidentLinks(item.incidents)}` : ''}</span></div>${
+    item.blocked && item.state != 'alarm' && latest && may('decide') ? form(['alarm-over', item.area, '--note=@note'], [area('note', t('alarm_note'), {required: true})], t('alarm_over')) : ''}`
+  const stopped = data.alarms.filter(item => item.state != 'normal' || item.blocked), quiet = data.alarms.filter(item => !stopped.includes(item))
+  const alarms = data.alarms.length ? (stopped.map(alarmLine).join('') || `<p class="sub small">${T('alarms_quiet')}</p>`)
+    + (quiet.length ? fold('alarms quiet', t('alarms_watched', {count: quiet.length}), quiet.map(alarmLine).join('')) : '') : ''
   const rounds = data.inspections.map(item => `<div class="line">${cell({done: 'normal', due: 'reached'}[item.state] || 'unknown')}<span class="grow">${esc(nm(item.resource))}<br><span class="sub small">${esc(item.name)}${comma()}${T(`inspection_${item.state}`, {time: when(item.state == 'due' ? item.until : item.since)})}${item.missed.length ? comma() + T('inspection_missed', {count: item.missed.length}) : ''}${
     item.last ? `${comma()}${T('last_by', {person: item.last.person, time: when(item.last.at)})}` : ''}</span></span></div>${item.state == 'due' && work && latest ? fold(`inspected ${item.resource}`, t('inspected'), form(['inspected', item.resource, '--note=@note'], [area('note', t('inspected_note'), {required: true})], t('inspected'))) : ''}`).join('')
   const now = new Date((data.run.at + S.names.offset) * 1000).toISOString().slice(0, 16), later = new Date((data.run.at + S.names.offset + 7200) * 1000).toISOString().slice(0, 16)
@@ -231,40 +249,71 @@ function maintenance(data) {
     item.ended_by ? `${comma()}${T('ended_by', {person: item.ended_by})}` : ''}${postponed(item)}</span></span>${overlaps(item) && work && latest ? doing(['maintenance', '--postpone', `${item.number}`], t('postpone'), '') : ''}${!item.ended_by && work ? doing(['maintenance', '--end', `${item.number}`], t('end'), 'x') : ''}</div>`).join('')
   const plan = work ? fold('maintenance', t('maintenance_add'), form(['maintenance', '@resource', '--from=@from', '--until=@until', '--note=@note'],
     [`<label><span>${T('head_resource')}</span><input name="resource" list="resources" required></label>`, field('from', t('from'), {kind: 'datetime-local', required: true, value: now}), field('until', t('to'), {kind: 'datetime-local', required: true, value: later}), field('note', t('note'))], t('maintenance_add'))) : ''
-  // Left: what the equipment does, to read, and last where its readings come from. Right: safety and work, to act on; a fire alarm first, because it blocks actions.
+  // Left: what the equipment does, to read, and last where its readings come from. Right: to act on, most urgent first: where a fire alarm
+  // stops ACO, the inspections that are due, the work to decide and to do, then the maintenance planned ahead.
   return title(t('maintenance'), '', 'page_maintenance') + data.settings.filter(item => item.waits).map(item => action(item)).join('') + `<div class="halves"><div class="col">
     ${cardOf('condition', condition || none('condition_none'), {aside: `<div class="row">${reading(['failures'], t('failures'))}${reading(['learned'], t('learned'))}</div>`})}
     ${cardOf('limits', limits(data.limits, true))}${data.cooling ? cardOf('cooling', embed(['cooling', ...run]), {aside: reading(['cooling', '--results', ...run], t('cooling_results'))}) : ''}
-    ${data.settings.filter(item => !item.waits).map(item => action(item)).join('')}${cardOf('data_sources', sources(data.sources))}</div>
-    <div class="col">${cardOf('alarms', alarms || none('alarms_none'))}${cardOf('maintenance_windows', (planned || none('maintenance_none')) + plan)}${
-    cardOf('inspections', rounds || none('inspections_none'))}</div></div>${resourceList()}`
+    ${data.settings.filter(item => !item.waits).map(item => action(item)).join('')}${cardOf('data_sources', sources(data.sources, data.run?.at))}</div>
+    <div class="col">${cardOf('alarms', alarms || none('alarms_none'))}${cardOf('inspections', rounds || none('inspections_none'))}${followUps(data)}${
+    cardOf('maintenance_windows', (planned || none('maintenance_none')) + plan)}</div></div>${resourceList()}`
 }
 const resourceList = () => `<datalist id="resources">${Object.entries(S.names.resources).map(([id, item]) => `<option value="${esc(id)}">${esc(item[0])}</option>`).join('')}</datalist>`
 
 // --- reviews
 
+/** A lesson: a failure mode that a review proposes for ACO to learn. Accepting it is the only decision of a review that changes ACO. */
 function record(item) {
   const open = item.state == 'proposed' || item.came_back.length > 0, number = `${item.number}`
-  const forms = open && may('decide') ? `<div class="pair">${item.ready ? fold(`accept ${number}`, t('accept'), form(['accept', number, '--owner=@owner', '--due=@due'], [field('owner', t('owner')), field('due', t('due'), {kind: 'date'})], t('accept'))) : ''}${
+  const effect = open ? `<p class="sub small">${item.came_back.length ? T('record_again') : `${T('record_effect')} ${T('record_watch')}`} ${T('record_decline_about')}</p>` : ''
+  const forms = open && may('decide') ? `<div class="pair">${item.ready ? `<div class="row">${doing(['accept', number], t('accept'), 'check')}</div>` : ''}${
     fold(`decline ${number}`, t('decline'), form(['decline', number, '--reason=@reason'], [area('reason', t('reason'), {required: true})], t('decline'), {icon: 'x'}))}</div>` : ''
-  return `<div class="item"><div class="sub small">${T('record')} ${number}${comma()}${esc(item.kind)}${comma()}${esc(item.state_name)}${comma()}${incidentLinks(item.incidents)}</div><p>${esc(item.text)}</p>${
-    item.came_back.length ? `<p class="note">${T('came_back')} ${incidentLinks(item.came_back)}</p>` : ''}${item.ready ? '' : `<p class="note">${T('not_ready')}</p>`}${item.reason ? `<p class="small sub original">${esc(item.reason)}</p>` : ''}${forms}</div>`
+  return `<div class="item"><div class="sub small">${T('record')} ${number}${comma()}${esc(item.state_name)}${comma()}${incidentLinks(item.incidents)}</div><p>${esc(item.text)}</p>${
+    item.came_back.length ? `<p class="note">${T('came_back')} ${incidentLinks(item.came_back)}</p>` : ''}${item.ready ? '' : `<p class="note">${T('not_ready')}</p>`}${item.reason ? `<p class="small sub original">${esc(item.reason)}</p>` : ''}${effect}${forms}</div>`
 }
 
-function reviews(data, chosen) {
-  const list = data.reviews.map(item => `<a class="inc ${chosen == item.incident ? 'chosen' : ''}" href="#/reviews/${item.incident}"><span>${ic('clipboard-check')}</span><span><b>${T('review_of', {number: item.incident})}</b><br><span class="sub">${
-    item.cause ? esc(nm(item.cause)) + colon() + esc(item.kind) + comma() : ''}${esc(item.state_name)}</span></span></a>`).join('')
+/** Work that a review proposed, such as checks of equipment of the same type or a drill: people decide whether it is done. */
+function proposedWork(item) {
+  const number = `${item.number}`
+  const forms = may('decide') ? `<div class="pair">${fold(`accept ${number}`, t('work_create'), form(['accept', number, '--owner=@owner', '--due=@due'],
+    [field('owner', t('owner')), field('due', t('due'), {kind: 'date'})], t('work_create')))}${
+    fold(`decline ${number}`, t('work_not_needed'), form(['decline', number, '--reason=@reason'], [area('reason', t('reason'), {required: true})], t('work_not_needed'), {icon: 'x'}))}</div>` : ''
+  return `<div class="item"><div class="sub small">${esc(item.kind)}${comma()}${T('work_from')} ${incidentLinks(item.incidents)}</div><p>${esc(item.text)}</p>${
+    item.came_back.length ? `<p class="note">${T('came_back')} ${incidentLinks(item.came_back)}</p>` : ''}<p class="sub small">${T(item.came_back.length ? 'work_again' : 'work_about')}</p>${forms}</div>`
+}
+
+/** The follow-up work: proposed work that waits for a decision, then the work that was created, with owner and due date. */
+function followUps(data) {
   const follow = data.follow_ups.map(item => `<div class="item"><div class="sub small">${T('follow_up')} ${item.number}${comma()}${T(item.state == 'done' ? 'follow_done' : item.overdue ? 'follow_late' : 'follow_open')}${comma()}${esc(item.owner || t('no_owner'))}${item.due ? comma() + esc(item.due) : ''}</div><p>${esc(item.text)}</p>${
     item.state != 'done' && may('work') ? `<div class="row">${doing(['follow-up', `${item.number}`, '--done'], t('done'), 'check')}</div>${fold(`follow ${item.number}`, t('follow_change'), form(['follow-up', `${item.number}`, '--owner=@owner', '--due=@due'], [field('owner', t('owner'), {value: item.owner}), field('due', t('due'), {kind: 'date', value: item.due})], t('save')))}` : ''}</div>`).join('')
-  const shown = chosen ? card(t('review_of', {number: chosen}), embed(['review', `${chosen}`], {title: false}), {aside: exporting(['review', `${chosen}`])}) : ''
+  const proposed = data.proposed.map(proposedWork).join('')
+  return proposed || follow ? cardOf('follow_ups', proposed + follow) : ''
+}
+
+function reviews(data) {
+  const list = data.reviews.map(item => `<a class="inc" href="#/review/${item.incident}"><span>${ic('clipboard-check')}</span><span><b>${T('review_of', {number: item.incident})}</b><br><span class="sub">${
+    item.cause ? esc(nm(item.cause)) + colon() + esc(item.kind) + comma() : ''}${esc(item.state_name)}</span>${item.lessons ? `<br><span class="next small">${T('lessons_wait', {count: item.lessons})}</span>` : ''}</span>${GO}</a>`).join('')
   const one = S.typed.figure?.name || '', asked = one ? ['figures', '--show', one] : ['figures']
   const figures = cardOf('figures', `<div class="form inline">${pick('figure', t('figures_show'), data.figures, one, {empty: t('figures_all')}).replace('<select', '<select data-figure')}</div>${embed(asked, {title: false})}`, {aside: exporting(asked)})
-  const runs = data.runs.map(number => [number, `${t('run')} ${number}`]), pair = S.typed.pair
-  const compare = data.runs.length > 1 ? cardOf('compare', `<form class="form inline" data-pair>${pick('first', t('run_first'), runs, pair?.[0] || data.runs[0])}${pick('second', t('run_second'), runs, pair?.[1] || data.runs[1])}<button class="btn">${T('compare_do')}</button></form>${
-    pair ? embed(['compare', ...pair], {title: false}) : ''}`, {aside: pair ? exporting(['compare', ...pair]) : ''}) : ''
-  // Left: from a review to its preventive records to the work they ask for. Right: to read, then what the LLM drafts from it.
-  return title(t('reviews'), '', 'page_reviews') + `<div class="grid"><div class="col">${cardOf('reviews', list || none('reviews_none'))}${cardOf('records', data.records.map(record).join('') || none('records_none'))}
-    ${follow ? cardOf('follow_ups', follow) : ''}</div><div class="col">${shown}${figures}${compare}${llm(data)}</div></div>`
+  // only pairs that can be compared: finished runs of the same scenario and seed with other settings, the newest first
+  const pairs = data.pairs.map(item => [item.runs.join(','), `${t('run')} ${item.runs[0]} – ${t('run')} ${item.runs[1]}${colon()}${item.settings.join(comma())}`]), pair = S.typed.pair
+  const compare = cardOf('compare', pairs.length ? `<form class="form inline" data-pair>${pick('pair', t('compare_pair'), pairs, pair ? pair.join(',') : pairs[0][0])}<button class="btn">${T('compare_do')}</button></form>${
+    pair ? embed(['compare', ...pair], {title: false}) : ''}` : none('compare_none'), {aside: pair ? exporting(['compare', ...pair]) : ''})
+  // Left: the reviews, each opens on its own page. Right: what the LLM drafts from them, then figures and comparisons over whole runs.
+  return title(t('reviews'), '', 'page_reviews') + `<div class="halves"><div class="col">${cardOf('reviews', list || none('reviews_none'))}
+    </div><div class="col">${llm(data)}${figures}${compare}</div></div>`
+}
+
+/** One review, like an incident on its own page: the document on the left, its lessons to decide on the right. */
+function review(data) {
+  const {number} = data, name = data.cause ? `${nm(data.cause)}${colon()}${data.kind}` : t('cause_unknown')
+  const facts = [t('review_of', {number}), data.state_name, data.closed_at && t('closed_itself', {time: when(data.closed_at)})].filter(Boolean)
+  const work = data.work ? `<p class="sub small">${T('review_work', {count: data.work})} <a href="#/maintenance">${T('maintenance')}</a></p>` : ''
+  return `<a class="btn lite back" href="#/reviews">${ic('arrow-left')}${T('reviews')}</a>
+    <div class="state top review-top"><div><h1>${esc(name)}${hint('page_review')}</h1><p class="sub">${facts.map(esc).join(' · ')}</p></div><div class="row">
+    <a class="btn" href="#/incident/${number}">${ic('alert-triangle')}${T('incident')} ${number}</a>${exporting(['review', `${number}`])}</div></div>
+    <div class="inpage"><div class="col">${cardOf('review', embed(['review', `${number}`], {title: false}))}</div>
+    <div class="col">${cardOf('records', (data.records.map(record).join('') || none('records_none')) + work)}</div></div>`
 }
 
 function llm(data) {
@@ -287,17 +336,27 @@ function checks(found) {
     check.right ? '' : ` <span class="sub">(${T('check_expected', {value: value(check.expected)})})</span>`}</li>`).join('')}</ul>`
 }
 
+/** What makes a run a comparison run: fixed limits, no actions or both. */
+const apartOf = item => {
+  const what = [item.limits == 'fixed' && t('run_kind_fixed'), !item.actions && t('run_kind_without')].filter(Boolean)
+  return what.length ? `<br><span class="small sub">${T('run_kind', {what: what.join(comma())})}</span>` : ''
+}
+
 function simulation(data) {
   const run = may('run'), busy = S.live.active
   const chosen = S.typed.start?.scenario?.[0] || 'flight-peak-change'
   const whole = data.scenarios.flatMap(([, items]) => items).find(([name]) => name == chosen)?.[1] || ''
   const begin = form(['start'], [pick('scenario', t('scenario'), data.scenarios, 'flight-peak-change', {groups: true, help: 'scenario'}), `<p class="small sub" data-whole="scenario">${esc(whole)}</p>`,
-    pick('speed', t('speed'), SPEEDS.map(([value, key]) => [value, t(key)]), 30, {help: 'speed'}), field('seed', t('seed'), {kind: 'number', value: 1, required: true, help: 'seed'}), tick('fixed', t('run_fixed'), '1', false, 'fixed'), tick('without_actions', t('run_without'), '1', false, 'without')], t('run_start'), {icon: 'player-play', main: true, run: true})
-  const rows = data.runs.map(item => [`<span class="num">${item.run}</span>`, `${esc(item.title)}${item.limits == 'fixed' ? `<br><span class="small sub">${T('run_fixed')}</span>` : ''}${item.actions ? '' : `<br><span class="small sub">${T('run_without')}</span>`}`,
+    pick('speed', t('speed'), SPEEDS.map(([value, key]) => [value, t(key)]), 30, {help: 'speed'}), field('seed', t('seed'), {kind: 'number', value: 1, required: true, help: 'seed'}), `<div class="group"><b class="small">${T('run_comparison')}</b>${tick('fixed', t('run_fixed'), '1', false, 'fixed')}${tick('without_actions', t('run_without'), '1', false, 'without')}<p class="small sub">${T('run_comparison_about')}</p></div>`], t('run_start'), {icon: 'player-play', main: true, run: true})
+  const rows = data.runs.map(item => [`<span class="num">${item.run}</span>`, `${esc(item.title)}${apartOf(item)}`,
     T(`run_${item.state}`), `<span class="whole">${moment(item.started)} –</span><br><span class="whole">${moment(item.now)}</span>`, item.right == null ? '–' : fold(`checks ${item.run}`, t(item.right ? 'run_right' : 'run_wrong'), checks(item.checks)),
     `<div class="row">${(S.run ?? data.runs[0].run) == item.run ? `<span class="sub">${T('run_shown')}</span>` : `<button class="btn lite" data-look="${item.run == data.runs[0].run ? '' : item.run}">${T('run_look')}</button>`}${
+      item.compare_with && item.state == 'finished' ? `<button class="btn lite" data-compare="${Math.max(item.run, item.compare_with)},${Math.min(item.run, item.compare_with)}">${T('run_compare_with', {run: item.compare_with})}</button>` : ''}${
       item.state == 'waiting' && run && !busy ? `<button class="btn lite" data-continue="${item.run}">${ic('player-play')}${T('continue')}</button>` : ''}</div>`])
-  const mode = `<p class="sub">${T(`mode_${data.mode}_about`)}</p>${may('decide') ? `<span class="seg">${['act', 'advice'].map(name => `<button data-do="${esc(JSON.stringify(['mode', name]))}" aria-pressed="${data.mode == name}">${T(`mode_${name}`)}</button>`).join('')}</span>` : ''}`
+  // the mode belongs to ACO, not to a run; a comparison run (without actions) ignores it
+  const shown = data.runs.find(item => item.run == (S.run ?? data.runs[0]?.run))
+  const apart = shown && !shown.actions ? `<p class="note">${T('mode_comparison', {run: shown.run})}</p>` : ''
+  const mode = `<p class="sub">${T(`mode_${data.mode}_about`)} ${T('mode_all')}</p>${apart}${may('decide') ? `<span class="seg">${['act', 'advice'].map(name => `<button data-do="${esc(JSON.stringify(['mode', name]))}" aria-pressed="${data.mode == name}">${T(`mode_${name}`)}</button>`).join('')}</span>` : ''}`
   return title(t('simulation'), '', 'page_simulation') + `<div class="grid"><div class="col">${cardOf('run_new', !run ? none('run_needs_role') : busy ? none('run_busy') : begin)}${cardOf('mode', mode)}</div>
     <div class="col">${cardOf('runs', `<p class="sub small">${T('runs_about')}</p>` + (rows.length ? table(['run', 'scenario', 'state', 'span', 'result', 'empty'].map(key => t(`head_${key}`)), rows) : none('runs_none')))}</div></div>`
 }
@@ -326,7 +385,7 @@ function settings(data) {
 const PLACES = {steps: 'step_detected', action: 'action', order: 'order', simulated: 'simulated', scenario: 'scenario', speed: 'speed',
   seed: 'seed', fixed: 'run_fixed', without: 'run_without',
   page_overview: 'overview', page_simulation: 'simulation', page_maintenance: 'maintenance', page_incidents: 'incidents',
-  page_incident: 'incident', page_reviews: 'reviews', page_settings: 'settings', resource: 'resource_panel'}
+  page_incident: 'incident', page_reviews: 'reviews', page_review: 'review', page_settings: 'settings', resource: 'resource_panel'}
 const explain = key => S.texts[`explain.${key}`] || ''
 
 /** Paragraphs separated by an empty line. Lines that start with "- " are a list, after the lines that lead into it. */
@@ -416,25 +475,36 @@ function exchange(item) {
   const heads = ['point', 'address', 'raw', 'scale', 'value'].map(key => tipped(T(`source_${key}`), t(`source_tip_${key}`)))
   const rows = found.readings.map(one => [`${esc(nm(one.resource))} · ${esc(metric(one.resource, one.metric)[0])}`, `<code>${esc(one.address)}</code>`,
     `<span class="num">${nf(one.raw)}</span>`, `<span class="num">× ${Number(one.scale).toLocaleString('en', {maximumSignificantDigits: 6})}</span>`,
-    one.counter ? tipped(T('source_counter'), t('source_tip_counter')) : `<span class="num">${nf(one.value)}</span>${esc(unit(one.unit))}${
-      one.quality == 'good' ? '' : ` ${tipped(`<b class="warn-text">${T(`quality_${one.quality}`)}</b>`, t('source_tip_quality'))}`}`])
-  return `<p class="sub small">${T('source_file', {file: item.file, by: item.by})} ${T('source_when', {time: clock(found.at, true)})}</p>
+    one.counter ? tipped(T('source_counter'), t('source_tip_counter')) : `<span class="num ${one.alarm ? 'bad-text' : ''}">${nf(one.value)}</span>${esc(unit(one.unit))}${
+      one.quality == 'good' ? '' : ` ${tipped(`<b class="warn-text">${T(`quality_${one.quality}`)}</b>`, t('source_tip_quality'))}`}${
+      one.alarm ? ` ${tipped(`<b class="bad-text">${T('source_alarm')}</b>`, t('source_tip_alarm'))}` : ''}`])
+  return `<p class="sub small">${T('source_file', {file: item.file, by: item.by})} ${T('source_when', {time: clock(found.at, true)})}${
+    item.silent ? ` <b class="bad-text">${T('source_since')}</b>` : ''}</p>
     <h4>${tipped(T('source_question', {count: found.question.size}), t('source_tip_question'))}</h4>${wire(found.question)}
     <h4>${tipped(T('source_answer', {count: found.answer.size}), t('source_tip_answer'))}</h4>${wire(found.answer)}
-    ${rows.length ? `<div class="scroll"><table><thead><tr>${heads.map(head => `<th>${head}</th>`).join('')}</tr></thead><tbody>${
+    ${rows.length ? `<div class="scroll"><table class="readings"><thead><tr>${heads.map(head => `<th>${head}</th>`).join('')}</tr></thead><tbody>${
       rows.map(row => `<tr>${row.map(part => `<td>${part}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="sub small">${T('source_no_values')}</p>`}`
 }
 
-/** The measuring-point files that were read in the run, by protocol, each with its last exchange; the others are only counted. */
-function sources(files) {
+/** The measuring-point files that were read in the run, by protocol, each with its last exchange; the others are only counted.
+ * What is wrong shows without opening anything: controllers that stopped answering and values in alarm, on the card, the
+ * protocol and the file. now: the time of the run. */
+function sources(files, now) {
   const read = files.filter(item => item.exchange)
   if (!read.length) return `<p class="note">${T('source_none_read')}</p>`
   const groups = PROTOCOLS.map(([name, key]) => [name, key, read.filter(item => item.protocol == name)]).filter(([, , own]) => own.length)
-  const unread = files.length - read.length
+  const unread = files.length - read.length, alarms = item => item.exchange.readings.filter(one => one.alarm).length
+  const wrong = item => item.silent || alarms(item) > 0
+  const mark = item => [item.silent ? tipped(T('source_silent', {count: Math.round((now - item.exchange.at) / 60)}), t('source_tip_silent')) : '',
+    alarms(item) ? tipped(T('source_alarms', {count: alarms(item)}), t('source_tip_alarm')) : ''].filter(Boolean).map(part => ` · <b class="bad-text">${part}</b>`).join('')
+  const silent = read.filter(item => item.silent), alarmed = read.filter(item => alarms(item))
+  const summary = silent.length || alarmed.length ? `<p class="bad-text">${[silent.length ? T('source_stopped', {names: silent.map(item => item.name).join(comma())}) : '',
+    alarmed.length ? T('source_alarmed', {names: alarmed.map(item => item.name).join(comma())}) : ''].filter(Boolean).join('<br>')}</p>` : ''
   // the files of a protocol stand indented under it, so that they are not taken for protocols
-  return groups.map(([name, key, own]) => fold(`sources ${name}`, `${name} · ${T('source_group', {count: own.length})}`, `<div class="files">${own.map(item =>
+  return summary + groups.map(([name, key, own]) => fold(`sources ${name}`, `${name} · ${T('source_group', {count: own.length})}`, `<div class="files">${own.slice().sort((a, b) => wrong(b) - wrong(a)).map(item =>
     fold(`source ${item.file}`, `${item.name} · ${item.address} · ${T('source_points', {count: item.points})}`, exchange(item),
-      t('source_tip_file', {id: item.controller, by: item.by}))).join('')}</div>`, explain(`protocol.${key}.what`))).join('')
+      t('source_tip_file', {id: item.controller, by: item.by}), mark(item))).join('')}</div>`, explain(`protocol.${key}.what`),
+    own.some(wrong) ? ` · <b class="bad-text">${T('source_wrong', {count: own.filter(wrong).length})}</b>` : '')).join('')
     + (unread ? `<p class="sub small">${T('source_unread', {count: unread, all: files.length})}</p>` : '')
 }
 
@@ -442,7 +512,164 @@ function sources(files) {
 const protocols = () => PROTOCOLS.map(([name, key]) => card(name, `<div class="prose"><p>${esc(explain(`protocol.${key}.what`))}</p><p>${esc(explain(`protocol.${key}.wire`))}</p></div>
   <p class="small">${T('source_example')}${colon()}<code>${esc(explain(`protocol.${key}.example`))}</code></p>`)).join('')
 
-export const PAGES = {overview, incidents, incident, maintenance, reviews, simulation, settings, help}
+// --- wall
+
+/** Seconds since ACO last answered, and how that looks: amber after 10 s, red after 30 s. */
+export function wallAge() {
+  const seconds = Math.max(0, Math.round((Date.now() - (S.answered || Date.now())) / 1000))
+  // ACO is asked every 2 seconds: the wall stays quiet until 10 seconds have passed without an answer
+  return seconds < 10 ? ['', ''] : [seconds >= 30 ? 'stopped' : 'late', t('wall_age', {count: nf(seconds)})]
+}
+
+const SEP = '<span class="w-sep"> · </span>'  // between the parts of a line: they are not sentences
+const seen = new Map()  // change -> when the wall first showed it, to highlight what is new
+const SHOWN_NEW = 60000
+
+/** For the wall of the operations centre: one view for everyone, read from afar, used by nobody. */
+function wall(data) {
+  if (!data.run) return `<div class="wall"><div class="w-top">ACO${t('stop')}${T('no_run')}</div></div>`
+  data.reach = new Set(data.behind)
+  const states = Object.fromEntries(Object.keys(S.names.resources).map(id => [id, stateOf(id, data)]))
+  const now = seconds(data.run.now), open = data.incidents.filter(item => item.state == 'open')
+  const tag = number => `<span class="w-no ${esc(open.find(item => item.number == number)?.priority || '')}">#${number}</span>`
+  const [ageClass, age] = wallAge()
+  const top = `<div class="w-top"><b>ACO</b><span>${T('wall_time', {time: clock(data.run.now)})}</span><span${S.run != null ? ' class="warn-text"' : ''}>${T('run')} ${data.run.number}${S.run != null ? ` · ${T('wall_older')}` : ''}</span>
+    <span class="${data.mode == 'act' ? 'w-acts' : ''}">${data.mode == 'act' ? T('wall_mode_act') : T('wall_mode_advice')}</span><span id="wall-age" class="${ageClass}">${esc(age)}</span></div>`
+
+  // left: what is broken
+  const things = Object.keys(states).filter(id => !type(id)[2]), count = state => things.filter(id => states[id] == state).length
+  const power = data.limits.filter(item => item.unit != 'people' && near(item)).map(item => `<li class="w-row w-power"><b>${esc(nm(item.resource))}</b>
+    <span class="num ${item.value >= item.limit ? 'bad-text' : 'warn-text'}">${T('of_limit', {value: nf(item.value)})}</span>
+    <span class="track"><i class="${item.value >= item.limit ? 'bad' : 'warn'}" style="width:${Math.min(item.value / item.limit, 1) * 100}%"></i></span>
+    <span class="sub">${item.highest == null ? '' : T('wall_power_high', {value: nf(item.highest)})}</span></li>`)
+  const figure = (value, key, kind) => `<div class="w-fig ${value ? kind : ''}"><b>${nf(value)}</b><span>${T(key)}</span></div>`
+  const ago = at => {
+    const minutes = Math.max(0, Math.round((now - seconds(at)) / 60))
+    return minutes < 120 ? t('wall_ago', {count: nf(minutes)}) : t('wall_ago_h', {count: nf(Math.round(minutes / 60))})
+  }
+  // what an incident puts at risk, by type: a name when it is one, else the type and how many
+  const reach = item => {
+    const kinds = {}
+    for (const id of item.behind || []) if (!type(id)[2]) (kinds[resource(id)[1]] ??= []).push(id)
+    const all = Object.values(kinds).flat()
+    if (all.length <= 3) return all.sort(natural).map(id => esc(nm(id)))
+    return Object.entries(kinds).sort((a, b) => b[1].length - a[1].length)
+      .map(([kind, ids]) => ids.length == 1 ? esc(nm(ids[0])) : `${esc(S.names.types[kind]?.[0] || kind)} ×${ids.length}`)
+  }
+  const incident = item => `<li class="w-inc">${tag(item.number)}<div><b>${item.cause ? esc(nm(item.cause)) : T('cause_unknown')}</b>${item.cause ? `<span class="sub"> ${esc(item.kind)}</span>` : ''}
+    <div class="sub">${[item.taken_by ? T('in_charge', {person: item.taken_by}) : `<span class="warn-text">${T('nobody')}</span>`, T('wall_ago_at', {ago: ago(item.opened)}),
+      item.flights ? `<span class="bad-text">${T('wall_flights_hit', {count: item.flights})}</span>` : ''].filter(Boolean).join(SEP)}</div>
+    ${item.services.length ? `<div><span class="sub">${T('wall_inc_services')}${colon()}</span>${item.services.map(one => `<span class="${one.state == 'failing' ? 'bad-text' : 'warn-text'}">${esc(nm(one.service))}</span>`).join(SEP)}</div>` : ''}
+    ${reach(item).length ? `<div><span class="sub">${T('wall_reaches')}${colon()}</span>${reach(item).join(SEP)}</div>` : ''}</div></li>`
+  const waiting = data.waiting.map(item => `<li class="w-inc">${item.incident ? tag(item.incident) : '<span></span>'}<div><b>${esc(item.name)}</b>${
+    item.cause ? `<span class="sub"> ${esc(nm(item.cause))}</span>` : ''}${item.incident ? '' : `<span class="sub"> ${T('wall_setting')}</span>`}</div></li>`)
+  const work = [...data.orders.map(item => `<li class="w-inc">${item.incident ? tag(item.incident) : '<span></span>'}<div><b>${esc(nm(item.resource))}</b>
+    <span class="sub"> ${T('wall_order', {number: item.number})}</span>${SEP}${item.overdue ? `<span class="bad-text">${T('wall_overdue')}</span>` : `<span class="sub">${T('wall_due', {time: clock(item.due)})}</span>`}</div></li>`),
+    ...data.maintenance.map(item => `<li class="w-inc"><span></span><div><b>${item.resources.map(nm).map(esc).join(comma())}</b> <span class="sub">${T('wall_maintenance', {time: clock(item.until)})}</span></div></li>`)]
+  // when nothing is broken: how long it has been calm; always: what the next day brings
+  const calm = `<li><b>${count('abnormal') ? T('incidents_none') : T('wall_nothing')}</b><div class="sub">${data.last ? T('wall_last', {number: data.last.number, ago: ago(data.last.closed)}) : T('wall_no_incident')}</div></li>`
+  const nextDay = data.coming.map(item => {
+    const when = item.at ? `<span class="num sub">${clock(item.at)}</span>` : '<span></span>'
+    if (item.kind == 'maintenance') return `<li class="w-row w-next">${when}<span><b>${item.resources.map(nm).map(esc).join(comma())}</b> <span class="sub">${T('wall_c_maintenance')}</span></span></li>`
+    if (item.kind == 'inspection') return `<li class="w-row w-next">${when}<span><b>${esc(nm(item.resource))}</b> <span class="sub">${T('wall_c_inspection')}</span>${
+      item.due ? ` <span class="warn-text">${T('wall_c_due')}</span>` : ''}${item.missed ? ` <span class="bad-text">${T('wall_c_missed', {count: item.missed})}</span>` : ''}</span></li>`
+    return `<li class="w-row w-next">${when}<span><b>${esc(nm(item.resource))}</b> <span class="${item.value < 0.75 ? 'bad-text' : 'warn-text'}">${T('wall_c_wear', {value: nf(item.value)})}</span></span></li>`
+  })
+  const part = (key, rows) => rows.length ? `<div class="w-part"><h2>${T(key)}</h2><ul class="w-list">${rows.join('')}</ul></div>` : ''
+  const left = `<section class="w-col"><div class="w-part"><h2>${T('wall_broken')}</h2><div class="w-figs">${figure(count('abnormal'), 'wall_failing', 'bad')}${figure(count('reached'), 'wall_at_risk', 'warn')}${figure(data.silent.filter(id => !type(id)[2]).length, 'wall_silent', 'silent')}</div>
+    <ul class="w-list">${open.length ? open.map(incident).join('') : calm}</ul></div>
+    ${part('wall_power', power)}${part('wall_waiting', waiting)}${part('wall_work', work)}${part('wall_coming', nextDay.length ? nextDay : [`<li class="sub">${T('wall_nothing_planned')}</li>`])}</section>`
+
+  // middle: the plan, with a mark where each incident has its cause
+  const shown = S.names.plans[0]
+  // below the plan, in the room that it leaves: passengers who depart and arrive in each quarter hour of the next three hours
+  const slots = data.traffic, total = slot => slot.departures + slot.arrivals, most = Math.max(1, ...slots.map(total)) * 1.25  // room above the highest for its figure
+  const peak = slots.reduce((best, slot) => total(slot) > total(best) ? slot : best, slots[0])
+  const column = slot => `<div class="w-slot"><div class="w-stack" style="height:${total(slot) / most * 100}%">${
+    slot == peak && total(slot) ? `<b class="num">${nf(total(slot))}</b>` : ''}<i class="dep" style="flex:${slot.departures}"></i><i class="arr" style="flex:${slot.arrivals}"></i></div>${
+    (seconds(slot.at) + S.names.offset) % 1800 == 0 ? `<span class="num">${clock(slot.at)}</span>` : '<span></span>'}</div>`
+  const strip = slots.length ? `<div class="w-traffic"><h2>${T('wall_traffic')}<span class="w-note"><i class="dep"></i>${T('wall_departing')} <i class="arr"></i>${T('wall_arriving')}${
+    total(peak) ? `${SEP}${T('wall_peak', {count: nf(total(peak)), time: clock(peak.at)})}` : ''}</span></h2><div class="w-bars">${slots.map(column).join('')}</div></div>` : ''
+  const middle = `<section class="w-plan"><div class="w-map">${shown ? plan(shown, within(states), () => '', {parked: data.parked, own: states, marks: open, aircraft: aircraftTips(data)}) : ''}</div>
+    ${strip}</section>`
+
+  // right: services, flights, passengers; each fact once, linked by the number of the incident
+  const behind = id => open.filter(item => item.services.some(one => one.service == id)).map(item => tag(item.number)).join(' ')
+  const services = Object.keys(S.names.resources).filter(id => type(id)[2])
+  const used = id => data.availability[id]?.allowance ? data.availability[id].used / data.availability[id].allowance : 0
+  const sorted = services.slice().sort((a, b) => ORDER.indexOf(stateOf(a, data)) - ORDER.indexOf(stateOf(b, data))
+    || (resource(a)[2] || '').localeCompare(resource(b)[2] || '') || used(b) - used(a) || natural(nm(a), nm(b)))
+  const unmeasured = id => stateOf(id, data) == 'unknown'
+  const downtime = id => !data.availability[id] ? `<span class="sub">${T('wall_no_target')}</span>` : unmeasured(id) ? `<span class="sub">${T('wall_unmeasured')}</span>`
+    : T('minutes_of', {used: nf(data.availability[id].used), all: nf(data.availability[id].allowance)})
+  const bar = id => data.availability[id] && !unmeasured(id) ? `<span class="track"><i class="${used(id) >= 1 ? 'bad' : used(id) >= 0.75 ? 'warn' : ''}" style="width:${Math.min(used(id), 1) * 100}%"></i></span>` : '<span></span>'
+  const service = id => `<li class="w-row w-svc"><span class="w-tags">${behind(id)}</span><b>${esc(nm(id))}</b><span class="${data.services[id] == 'failing' ? 'bad-text' : 'warn-text'}">${data.services[id] ? T(data.services[id]) : ''}</span>
+    <span class="num ${used(id) >= 1 ? 'bad-text' : used(id) >= 0.75 ? 'warn-text' : 'sub'}">${downtime(id)}</span>${bar(id)}</li>`
+  const serviceCard = `<div class="w-card"><h2>${T('wall_services')}<span class="w-note">${T('wall_downtime')}</span></h2><ul class="w-list">${sorted.map(service).join('')}</ul></div>`
+  const need = name => name == 'gate' ? t('wall_gate') : name == 'belt' ? t('wall_belt') : nm(name)
+  const hit = data.flights.filter(item => item.effect && seconds(item.expected) >= now).sort((a, b) => seconds(a.expected) - seconds(b.expected))
+  const flight = item => `<li class="w-row w-flight"><span class="w-tags">${item.incident ? tag(item.incident) : ''}</span><span class="num">${clock(item.expected)}</span><b>${esc(item.number)}</b><span>${esc(nm(item.gate))}</span>
+    <span class="sub">${item.needs.map(need).map(esc).join(comma())}</span><span>${item.effect == 'affected' ? `<span class="bad-text">${T('wall_hit')}</span>` : ''}</span></li>`
+  const risk = data.affected.all - data.affected.flights
+  const counts = [data.affected.flights ? `<span class="bad-text">${T('wall_flights_hit', {count: data.affected.flights})}</span>` : '',
+    risk ? `<span class="warn-text">${T('wall_flights_risk', {count: nf(risk)})}</span>` : ''].filter(Boolean).join(SEP)
+  const coming = data.flights.filter(item => seconds(item.expected) >= now && seconds(item.expected) < now + 3600)
+  const many = kind => coming.filter(item => item.kind == kind).length, late = coming.filter(item => item.state == 'delayed').length
+  const traffic = `${T('wall_next_hour')}${colon()}${[T('wall_departures', {count: many('departure')}), T('wall_arrivals', {count: many('arrival')}),
+    late ? `<span class="warn-text">${T('wall_delayed', {count: late})}${late <= 3 ? colon() + coming.filter(item => item.state == 'delayed').map(item => esc(item.number)).join(comma()) : ''}</span>` : T('wall_none_delayed')].join(esc(comma()))}`
+  const passengers = coming.reduce((sum, item) => sum + (item.passengers || 0), 0)
+  const flightCard = `<div class="w-card"><h2>${T('flights')}</h2><div class="w-lead">${traffic}</div><ul class="w-list">${counts ? `<li><b>${counts}</b></li>${hit.map(flight).join('')}`
+    : `<li class="sub">${T('wall_flights_none')}</li>`}</ul></div>`
+  const crowd = data.limits.filter(item => item.unit == 'people' && item.value != null)
+  const share = item => item.value / item.limit
+  const area = item => `<li class="w-row w-crowd"><b>${esc(nm(item.resource))}</b><span class="num">${T('of_people', {value: nf(item.value), limit: nf(item.limit)})}</span>
+    <span class="track"><i class="${share(item) >= 1 ? 'bad' : near(item) ? 'warn' : ''}" style="width:${Math.min(share(item), 1) * 100}%"></i></span>
+    <span class="sub">${item.waiting == null ? '' : T('wall_queue', {count: nf(item.waiting)})}</span></li>`
+  const peopleCard = `<div class="w-card"><h2>${T('wall_passengers')}</h2><div class="w-lead">${T('wall_next_hour')}${colon()}${
+    T('wall_passengers_next', {count: passengers == 1 ? 1 : nf(passengers)})}</div><ul class="w-list">${crowd.length ? crowd.map(area).join('') : `<li class="sub">${T('limits_none')}</li>`}</ul></div>`
+  const right = `<section class="w-col w-right">${serviceCard}${flightCard}${peopleCard}</section>`
+
+  // bottom: the last changes, newest first
+  const at = Date.now(), first = !seen.size
+  const changes = (data.changes || []).map(item => {
+    const key = `${item.at}|${item.text}`
+    if (!seen.has(key)) seen.set(key, first ? 0 : at)  // what was there when the wall opened is not new
+    return `<span class="w-change ${at - seen.get(key) < SHOWN_NEW ? 'new' : ''}"><span class="num">${clock(item.at)}</span>${item.incident ? tag(item.incident) : ''}${esc(item.text)}</span>`
+  })
+  const news = `<div class="w-news"><b>${T('wall_latest')}</b><div class="w-band"><div class="w-track" data-count="${changes.length}">${changes.join('') || `<span class="sub">${T('wall_no_changes')}</span>`}</div></div></div>`
+  return `<div class="wall">${top}<div class="w-body">${left}${middle}${right}</div>${news}</div>`
+}
+
+/** After the wall was drawn: each list shows the rows that fit and counts the rest; the line of changes moves when it is too long. */
+export function fitWall() {
+  for (const list of document.querySelectorAll('.wall .w-list')) {
+    list.querySelector('.w-more')?.remove()
+    const rows = [...list.children]
+    rows.forEach(row => { row.hidden = false })
+    if (list.scrollHeight <= list.clientHeight + 1) continue
+    const more = document.createElement('li')
+    more.className = 'w-more sub'
+    list.append(more)
+    let hidden = 0
+    for (const row of rows.reverse()) {
+      if (list.scrollHeight <= list.clientHeight + 1) break
+      row.hidden = true
+      more.textContent = t('wall_more', {count: ++hidden})
+    }
+  }
+  const track = document.querySelector('.wall .w-track'), band = track?.parentElement
+  if (!track) return
+  track.querySelectorAll('.copy').forEach(one => one.remove())
+  const moves = track.scrollWidth > band.clientWidth && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  track.classList.toggle('moves', moves)
+  if (!moves) return
+  for (const one of [...track.children]) track.append(Object.assign(one.cloneNode(true), {className: one.className + ' copy'}))
+  const duration = Math.max(Number(track.dataset.count), 1) * 3  // about one change every 3 seconds
+  track.style.animationDuration = `${duration}s`
+  track.style.animationDelay = `-${(Date.now() / 1000) % duration}s`  // the same place after the wall is drawn again
+}
+
+export const PAGES = {overview, incidents, incident, maintenance, reviews, review, simulation, settings, help, wall}
 
 // --- the side panel
 

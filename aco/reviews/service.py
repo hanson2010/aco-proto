@@ -1,5 +1,6 @@
 """What the command line may use of the reviews."""
 import datetime
+import itertools
 import json
 
 from ..pkg import times
@@ -200,6 +201,17 @@ class Reviews:
                 "left_out": {"comparison": sum(item["special"] for item in chosen),
                              "unfinished": sum(not item["special"] and item["state"] != "finished" for item in chosen)},
                 "figures": found, "goals": goals}
+
+    def pairs(self):
+        """The runs that can be compared, newest pair first: finished, of the same scenario, seed and content, with other
+        settings. Each with the names of the settings that differ."""
+        runs, found = self.simulation.facts(), []
+        for one, other in itertools.combinations(sorted(runs), 2):
+            try:
+                found.append({"runs": [other, one], "settings": [item["setting"] for item in figures.differences(runs[one], runs[other])]})
+            except Refused:
+                continue
+        return sorted(found, key=lambda item: item["runs"], reverse=True)
 
     def compare(self, one, other):
         runs = self.simulation.facts()

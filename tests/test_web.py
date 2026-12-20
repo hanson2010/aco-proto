@@ -40,6 +40,7 @@ FAMILIES = {  # texts whose names are put together from a value
     "origin": ("agreed", "against", "confirmed", "unconfirmed"), "quality": ("uncertain", "bad"),
     "source": ("point", "address", "raw", "scale", "value"),
     "source_tip": ("point", "address", "raw", "scale", "value"), "chart_tip": ("high", "low", "both"), "chart_limit": ("high", "low", "both"),
+    "change_alarm": ("alarm", "over"), "change_maintenance": ("begins", "ends"),
     "check": ("incidents", "crowded", "supplies", "cause", "kind", "trigger", "priority", "failure", "not_allowed"), "inspection": ("done", "due", "later"),
     "head": ("service", "level", "state", "target", "downtime", "incidents", "run", "scenario", "span", "result", "empty")}
 # A browser for the pages: ACO_CHROME, or Chrome, Chromium or Edge where they usually are. Without one the browser test is skipped.
@@ -313,6 +314,8 @@ class Work(Client, WithModel):
         chart = shown["chart"]  # the gate chart: six hours from two hours before now, and moved within the flight plan
         length = moments.parse(chart["until"]) - moments.parse(chart["since"])
         self.assertEqual((chart["from"], chart["span"], length.total_seconds()), (0, 360, 21600))
+        self.assertEqual(len(chart["traffic"]), 24)  # passengers in each quarter hour of the chart
+        self.assertTrue(any(slot["departures"] + slot["arrivals"] for slot in chart["traffic"]))
         earliest = self.get("overview", chart_from=-10**9, chart_span=1440)["chart"]
         self.assertEqual(earliest["span"], 1440)
         self.assertLess(earliest["since"], chart["since"])
@@ -347,10 +350,15 @@ class Work(Client, WithModel):
         self.assertEqual({item["group"] for item in incident["timeline"]}, {"change", "alert", "log", "incident", "action", "review"})
         # 12 alerts of 5 resources: those of one resource that began together share a line
         self.assertEqual(len([item for item in incident["timeline"] if item["group"] == "alert"]), 5)
-        records = self.get("reviews")["records"]
-        self.assertTrue(records)
-        self.assertNotIn("refused", self.do("accept", str(records[0]["number"]), "--owner=Zhao"))
-        self.assertEqual(self.get("reviews")["follow_ups"][0]["owner"], "Zhao")
+        # lessons (failure modes) on the reviews page; the work that the review proposes on the maintenance page
+        self.assertEqual(self.get("reviews")["reviews"][0]["incident"], 1)
+        review = self.get("review", number=1)
+        self.assertTrue(review["records"] and all(item["type"] == "failure_mode" for item in review["records"]))
+        proposed = self.get("maintenance")["proposed"]
+        self.assertTrue(proposed and all(item["type"] != "failure_mode" for item in proposed))
+        self.assertNotIn("refused", self.do("accept", str(proposed[0]["number"]), "--owner=Zhao"))
+        self.assertEqual(self.get("maintenance")["follow_ups"][0]["owner"], "Zhao")
+        self.assertNotIn("follow_ups", self.get("reviews"))
         self.assertEqual(self.get("incident", number=1)["steps"][-1]["state"], "done")
 
         # What the commands say and what the pages show is the same.
@@ -507,7 +515,7 @@ class SampleAirport(Client, Case):
 class Browser(Client, WithModel):
     """Every page in a headless browser, in both languages: drawn, without refusals and without errors of its scripts."""
     PAGES = ("overview", "simulation", "maintenance", "incidents", "incident/1", "reviews", "settings", "help", "help/glossary",
-             "help/data_sources")
+             "help/data_sources", "wall")
     begin = Work.begin
 
     def setUp(self):
@@ -569,10 +577,14 @@ class DataSources(Client, WithModel):
         self.assertEqual(len({item["protocol"] for item in found["sources"]}), 11)
         self.assertTrue(all(item["exchange"] is None and item["points"] for item in found["sources"]))
         self.assertNotIn("simulated", json.dumps(found["sources"]))  # no logins
-        shown = {"file": "power.json", "at": 0, "question": {"hex": "00", "size": 1}, "answer": {"hex": "01", "size": 1}, "readings": []}
+        reading = {"resource": "mec:power-supply:supply-1", "metric": "load_percent"}
+        shown = {"file": "power.json", "at": 0, "question": {"hex": "00", "size": 1}, "answer": {"hex": "01", "size": 1}, "readings": [reading]}
         self.collection.store.keep_exchanges([{**shown, "run": found["run"]["number"]}, {**shown, "file": "ups-a.json", "run": 99}])
-        sources = {item["file"]: item["exchange"] for item in self.get("maintenance")["sources"]}
+        files = {item["file"]: item for item in self.get("maintenance")["sources"]}
+        sources = {name: item["exchange"] for name, item in files.items()}
         self.assertEqual((sources["power.json"]["answer"]["hex"], sources["ups-a.json"]), ("01", None))  # only of this run
+        self.assertEqual((files["power.json"]["silent"], files["ups-a.json"]["silent"]), (True, False))  # its last answer is long before the run's time
+        self.assertEqual(sources["power.json"]["readings"], [{**reading, "alarm": False}])
         self.assertNotIn("sources", self.get("help"))
 
 
@@ -593,6 +605,36 @@ class Condition(Client, WithModel):
         values = {item["resource"]: item["value"] for item in found}
         self.assertEqual(self.get("resource", id="mec:conveyor:cv-t3-009", run=run)["condition"], values["mec:conveyor:cv-t3-009"])
         self.assertIs(self.get("resource", id="it:switch:core-a", run=run)["condition"], False)  # wear not watched
+
+
+class Wall(Client, WithModel):
+    begin, wait = Work.begin, Client.wait
+
+    def open(self, *arguments):
+        WithModel.open(self, *arguments)
+
+    def test_overview_with_the_last_changes(self):
+        Client.open(self)
+        self.begin()
+        found = self.get("wall")
+        self.assertEqual(found["run"]["number"], self.get("overview")["run"]["number"])
+        changes = found["changes"]
+        self.assertTrue(0 < len(changes) <= 10)
+        self.assertEqual([item["at"] for item in changes], sorted((item["at"] for item in changes), reverse=True))
+        self.assertIn("Incident opened", [item["text"] for item in changes if item["incident"] == 1])
+        self.assertLessEqual(max(item["at"] for item in changes), found["run"]["now"])
+        hit = [item for item in found["flights"] if item["effect"]]
+        self.assertTrue(all(item["incident"] == 1 and item["needs"] for item in hit))
+        self.assertEqual([item["incident"] for item in found["waiting"]], [1])  # a decision to make
+        self.assertEqual((found["orders"], found["maintenance"]), ([], []))  # no work on site
+        self.assertIsNone(found["last"])  # no incident closed yet
+        unknown = {name for name, state in found["states"].items() if state == "unknown"}
+        self.assertTrue(set(found["silent"]) < unknown)  # what the scenario does not simulate has not stopped
+        slots = found["traffic"]  # passengers of the next three hours, by quarter hours
+        self.assertEqual(len(slots), 12)
+        self.assertEqual([moments.parse(item["at"]).minute % 15 for item in slots], [0] * 12)
+        self.assertGreater(sum(item["departures"] + item["arrivals"] for item in slots), 0)
+        self.assertTrue(all(item["kind"] in ("maintenance", "inspection", "wear") for item in found["coming"]))
 
 
 class FailurePath(Client, WithModel):

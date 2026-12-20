@@ -31,7 +31,7 @@ python -m aco person Zhao --role user
 |---|---|
 | `viewer` | See everything and change their own settings |
 | `user` | Also load data, run scenarios, work on incidents, and close work orders |
-| `admin` | Also approve and reject actions, change the mode, accept preventive records, remove old data, and give roles |
+| `admin` | Also approve and reject actions, change the mode, decide about lessons and proposed work, remove old data, and give roles |
 
 People without a role can use only `--help`, `lang` and `me`. `--by NAME` carries out one command as another
 person. ACO does not check passwords: everybody who can start it can use every name.
@@ -63,15 +63,23 @@ so does a new start. Choose your name at the top right: there are no passwords h
 
 | Page | Content |
 |---|---|
-| Overview | What needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, flights and a plan colored by services. The technical view shows IT components, MEC equipment and places, and a plan colored by equipment |
-| Simulation | Start, continue or end a run, change its speed, and let ACO act or only advise |
-| Maintenance | Condition and wear, load against limits, cooling, fire alarms, inspections and maintenance windows, and the data sources by protocol with the last question and answer of each controller in the run |
+| Overview | What needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, a plan colored by services, and Gates and passengers: the flights at each gate and, below them, the passengers departing and arriving each quarter hour. The technical view shows IT components, MEC equipment and places, and a plan colored by equipment |
+| Simulation | Start, continue or end a run, change its speed, and choose what ACO may do in every run: act, or only advise (propose and rehearse actions, carried out by people as work orders). A comparison run (fixed limits only, or ACO proposes no actions) does not count in the figures; the Reviews page compares it with a finished run of the same scenario and seed |
+| Maintenance | Condition and wear, load against limits, cooling, and the data sources by protocol with the last question and answer of each controller in the run; then the areas where a fire alarm stops ACO's actions (the alarm itself opens an incident), due inspections, the work that reviews propose and the follow-up work made of it, and maintenance windows |
 | Incidents | For each incident: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
-| Reviews | Reviews, preventive records, figures, comparisons and drafts of the LLM |
+| Reviews | Reviews of closed incidents, each on its own page with its lessons (failure modes for ACO to learn) to accept or decline; drafts of the LLM, figures and comparisons of runs |
 | Settings | Your view and messages; people and roles for admins |
 | Help | Getting started, the model of the airport with its types, relations, runbooks and decisions, the data sources and their protocols, how operations work, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
 
 Before the first run, only Simulation, Reviews and Settings are shown.
+
+http://127.0.0.1:8080/#/wall is a view for the video wall of an operations center, without menu, that fills the browser window:
+how much equipment is failing, at risk or stopped sending data, open incidents with what they put at risk, decisions waiting, work on site and the next 24 hours, the plan with a mark for each incident and the passengers of the next three hours, every service
+with its downtime this month, the flights and passengers of the next hour and those that incidents affect, whether ACO may act,
+a warning when ACO has not answered for 10 s (amber) or 30 s (red), and the last 10 changes as a moving line. Show it
+full screen (F11, or Chrome with `--kiosk`) on this computer; it loads itself again when ACO is started again.
+It shows the language chosen in the browser; #/wall/en and #/wall/zh-CN always show English or Chinese.
+It shows the run chosen on the other pages of the same browser, and says when that is an older run.
 
 Choose the speed "As fast as possible" for scenarios that simulate a week. One run at a time can be active on the pages. Export
 saves a review, figures, a comparison or a draft as one HTML file, which a browser can print or save as PDF.

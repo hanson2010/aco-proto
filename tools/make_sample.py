@@ -727,18 +727,22 @@ def trees(shapes, *places):
         scenery(shapes, "tree", x, y, size)
 
 
-def fence(shapes, width, height):
-    """Three sections on each side, clockwise from the north-west corner, and a controller in the middle of each side."""
+def fence(shapes, width, height, opens=None, controllers=None):
+    """Three sections on each side, clockwise from the north-west corner, and a controller in the middle of each side, or at
+    controllers: (side, x, y). With opens, each shape opens that plan."""
     right, bottom = width - 20, height - 20
     across, down = (right - 20) / 3, (bottom - 20) / 3
+    first = len(shapes)
     for number in range(3):
         line(shapes, f"mec:fence-section:north-{number + 1}", 20 + number * across, 20, 20 + (number + 1) * across, 20)
         line(shapes, f"mec:fence-section:east-{number + 1}", right, 20 + number * down, right, 20 + (number + 1) * down)
         line(shapes, f"mec:fence-section:south-{number + 1}", right - number * across, bottom, right - (number + 1) * across, bottom)
         line(shapes, f"mec:fence-section:west-{number + 1}", 20, bottom - number * down, 20, bottom - (number + 1) * down)
-    for side, x, y in (("north", width / 2, 56), ("east", right - 36, height / 2), ("south", width / 2, bottom - 36),
-                       ("west", 56, height / 2)):
+    for side, x, y in controllers or (("north", width / 2, 56), ("east", right - 36, height / 2), ("south", width / 2, bottom - 36),
+                                      ("west", 56, height / 2)):
         dot(shapes, f"mec:fence-controller:{side}", x, y)
+    for shape in shapes[first:] if opens else ():
+        shape["plan"] = opens
 
 
 def runway_numbers(shapes, x, y, width, height):
@@ -763,7 +767,9 @@ def site_plans():
     runway_numbers(shapes, 70, 54, 860, 48)
     box(shapes, "apt:taxiway:a", 80, 128, 840, 18, "airfield")
     shapes.append({"r": "apt:area:perimeter", "look": "fence", "line": [20, 20, 980, 20, 980, 620, 20, 620, 20, 20],
-                   "plan": "airfield"})  # the airfield plan shows the fence sections
+                   "plan": "airfield"})  # the airfield plan shows the fence closer
+    # the fence again over the perimeter, so that a section shows its own state and not the whole fence that of one
+    fence(shapes, 1000, 640, "airfield", (("north", 340, 37), ("east", 940, 220), ("south", 100, 590), ("west", 60, 220)))
     for left, gates in ((140, ("w06", "w05", "w04", "w03", "w02", "w01")), (530, ("e01", "e02", "e03", "e04", "e05", "e06"))):
         for number, gate in enumerate(gates):
             scenery(shapes, "plane", left + 27.5 + number * 55, 244, 52, 180, f"apt:gate:{gate}")
