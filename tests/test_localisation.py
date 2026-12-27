@@ -195,7 +195,7 @@ GRAPH_COMMANDS = ("load", "find", "show", "impact", "causes", "history", "pendin
                   "stale")
 RUN_COMMANDS = ("scenarios", "run", "runs", "incidents", "incident", "confirm-cause", "close", "receive", "evidence",
                 "quarantine", "expire", "continue", "mode", "actions", "action", "approve", "reject", "clear",
-                "work-orders", "work-order", "finish", "people", "person", "refusals", "messages", "take", "services",
+                "work-orders", "work-order", "finish", "people", "person", "password", "refusals", "messages", "take", "services",
                 "noise", "maintenance", "choices", "request", "report", "reviews", "review", "accept", "decline",
                 "follow-ups", "follow-up", "load-points", "points", "collect", "equipment", "condition",
                 "load-failures", "failures", "flights", "quiet", "alarms", "alarm-over", "inspections", "inspected",
@@ -353,7 +353,7 @@ class TextsOfRuns(Artificial, Airport):
         sources = ("logs", "traces", "changes", "alerts", "readings")
         scenarios = {"none", "Redfish"} | {word for path in (self.catalogue / "scenarios").glob("*.json") for word in path.stem.split("-")}
         simulated = ("running", "idle_timeout", "done", "LI", "WANG", "CHEN", "act", "advice", "line")  # log and change texts are data and are not translated
-        self.check(outputs, *sources, *scenarios, *simulated, "ms", "min", "ppm", "query_time", "quality")
+        self.check(outputs, *sources, *scenarios, *simulated, "ms", "min", "ppm", "Mbit", "query_time", "quality")
 
     def outputs_of_actions(self, by):
         """Runs 5 and later, with every outcome of an action that the commands can show."""

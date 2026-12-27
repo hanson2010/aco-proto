@@ -28,6 +28,13 @@ const options = (choices, value) => choices.map(([key, text]) => `<option value=
 /** groups: choices are pairs of a heading and its choices. */
 export const pick = (name, label, choices, value, {empty, groups, help} = {}) => `<label><span>${esc(label)}${help ? mark(help) : ''}</span><select name="${name}">${empty ? `<option value="">${esc(empty)}</option>` : ''}${
   groups ? choices.map(([heading, inside]) => `<optgroup label="${esc(heading)}">${options(inside, value)}</optgroup>`).join('') : options(choices, value)}</select></label>`
+/** A new password: the present one, and the new one twice. first: right after signing in with a one-time password. */
+export const passwordForm = (first = false) => `<form class="form" data-password>${first ? '' : `<p class="sub small">${T('password_change_about')}</p>`}
+  <label><span>${T('password_old')}</span><input name="old" type="password" autocomplete="current-password" required></label>
+  <label><span>${T('password_new')}</span><input name="new" type="password" autocomplete="new-password" minlength="10" required></label>
+  <label><span>${T('password_again')}</span><input name="again" type="password" autocomplete="new-password" minlength="10" required></label>
+  <div class="row"><button class="btn main">${ic('check')}${T('password_change')}</button></div></form>`
+
 export const tick = (name, label, value, checked, help) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}${help ? mark(help) : ''}</span></label>`
 // a mark inside a label: field() already has a parameter named hint, for the placeholder
 const mark = place => hint(place)
@@ -72,8 +79,9 @@ export function hint(place) {
 export const none = key => `<p class="sub">${T(key)}</p>`
 
 /** A whole page with nothing to show yet: a heading, a sentence, actions or a command. Short, so it is centered. */
+/** code: one command, or several to type one after the other. */
 export const blank = ({title, text, actions, code}) => `<div class="blank"><h1>${esc(title)}</h1>${text ? `<p class="sub">${esc(text)}</p>` : ''}${
-  actions ? `<div class="row">${actions}</div>` : ''}${code ? `<code>${esc(code)}</code>` : ''}</div>`
+  actions ? `<div class="row">${actions}</div>` : ''}${[code || []].flat().map(line => `<code>${esc(line)}</code>`).join('')}</div>`
 
 /** A whole page that could not be shown, with its reasons. They are read line by line, so they stay left-aligned.
  *  A command at the end of a reason is set apart, as it is typed. */

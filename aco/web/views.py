@@ -87,6 +87,11 @@ class Views:
 
     # --- who asks
 
+    @staticmethod
+    def texts(t):
+        """The texts of the pages, also before a sign-in: without the names of people."""
+        return {"texts": {**t.texts("web"), **t.texts("explain")}}
+
     def people(self, t):
         with People(self.place[0]) as people:
             return {"people": [{**item, "role_name": t(f"people.role_{item['role']}")} for item in people.list()],

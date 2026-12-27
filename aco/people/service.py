@@ -1,5 +1,9 @@
-"""What other areas and the command line may use: who may do what, and who is told about what."""
+"""What other areas and the command line may use: who may do what, who signs in, and who is told about what."""
+import hashlib
+import hmac
 import json
+import secrets
+import time
 
 from ..pkg import times
 from ..pkg.errors import Refused, problem
@@ -11,6 +15,10 @@ PRIORITIES = ("P0", "P1", "P2", "P3")
 # What people do, and the least role for it.
 RIGHTS = {"see": "viewer", "data": "user", "run": "user", "work": "user", "decide": "admin", "manage": "admin"}
 USUAL = {"admin": PRIORITIES[:3], "user": PRIORITIES[:3], "viewer": ()}  # notified about, without a choice
+SHORTEST, LONGEST = 10, 200  # characters of a password
+IDLE_S = 12 * 3600  # a sign-in ends after so long without use
+TRIES, WAIT_S = 5, 15 * 60  # wrong passwords within WAIT_S for a name or an address stop sign-ins from them for WAIT_S
+SCRYPT = {"n": 2 ** 14, "r": 8, "p": 1}
 
 
 class People:
@@ -65,7 +73,7 @@ class People:
 
     @staticmethod
     def _shown(item):
-        return {**{name: item[name] for name in ("name", "role", "language", "view")}, "choice": People._choice(item)}
+        return {**{name: item[name] for name in ("name", "role", "language", "view", "password_set")}, "choice": People._choice(item)}
 
     @staticmethod
     def _choice(item):
@@ -97,6 +105,7 @@ class People:
                 raise Refused(problem("refused.last_admin", person=name))
             if found:
                 self.store.update(name, role=role, changed_by=person, changed=now)
+                self._end_sessions(name)  # the new role counts from the next sign-in
             else:
                 self.store.db.execute("INSERT INTO people_person (name, role, changed_by, changed) VALUES (?, ?, ?, ?)",
                                       (name, role, person, now))
@@ -119,6 +128,84 @@ class People:
 
     def reset(self, person):
         self.store.update(self.need(person, "see", "choices"), choice=None)
+
+    # --- passwords and sign-ins, for ACO on a server
+
+    def set_password(self, name, password, person, one_time=False):
+        """Sets the password of a person and ends their sign-ins. Their own, or anyone's by an admin. one_time: it has to
+        be changed at the next sign-in."""
+        name = (name or "").strip()
+        self.need(person, "see" if person == name else "manage", "password", name)
+        if not any(item["name"] == name for item in self.store.people()):
+            raise Refused(problem("refused.unknown_person", person=name))
+        if not SHORTEST <= len(password or "") <= LONGEST:
+            raise Refused(problem("refused.password_length", least=SHORTEST, most=LONGEST))
+        with self.store.change():
+            self.store.update(name, password=_hash(password), must_change=int(one_time))
+            self._end_sessions(name)
+
+    def reset_password(self, name, person):
+        """An admin gives a person a one-time password, which is returned once."""
+        password = secrets.token_urlsafe(9)  # 12 characters
+        self.need(person, "manage", "password", name)
+        self.set_password(name, password, person, one_time=True)
+        return password
+
+    def change_password(self, person, old, new, address):
+        """A signed-in person chooses a new password. Returns a new sign-in for them, as the others end."""
+        if not _right(old or "", self.store.password(person)):
+            raise Refused(problem("refused.password_wrong"))
+        self.set_password(person, new, person)
+        return self._start_session(person, address)
+
+    def sign_in(self, name, password, address):
+        """A token for the person, if name and password are right and not too many were wrong lately."""
+        name, now = (name or "").strip(), int(time.time())
+        wrong = self.store.rows("SELECT count(*) AS n FROM people_signin WHERE ok = 0 AND at > ? AND (name = ? OR address = ?)",
+                                now - WAIT_S, name, address)[0]["n"]
+        if wrong >= TRIES:
+            self._signed(name, address, False)
+            raise Refused(problem("refused.signin_wait", minutes=WAIT_S // 60))
+        if not _right(password or "", self.store.password(name)):
+            self._signed(name, address, False)
+            raise Refused(problem("refused.signin_wrong"))
+        self._signed(name, address, True)
+        return self._start_session(name, address)
+
+    def session(self, token):
+        """The name and must_change of the person of a sign-in, or None when it has ended."""
+        if not token:
+            return None
+        now, key = int(time.time()), _token_hash(token)
+        found = self.store.rows("SELECT s.person, p.must_change FROM people_session s JOIN people_person p ON p.name = s.person"
+                                " WHERE s.token = ? AND s.used > ? AND p.role IS NOT NULL", key, now - IDLE_S)
+        if not found:
+            return None
+        if now - self.store.rows("SELECT used FROM people_session WHERE token = ?", key)[0]["used"] > 60:  # not at every request
+            self.store.db.execute("UPDATE people_session SET used = ? WHERE token = ?", (now, key))
+        return {"person": found[0]["person"], "must_change": bool(found[0]["must_change"])}
+
+    def sign_out(self, token):
+        if token:
+            self.store.db.execute("DELETE FROM people_session WHERE token = ?", (_token_hash(token),))
+
+    def _start_session(self, name, address):
+        token, now = secrets.token_urlsafe(32), int(time.time())
+        with self.store.change():
+            self.store.db.execute("DELETE FROM people_session WHERE used <= ?", (now - IDLE_S,))
+            self.store.db.execute("INSERT INTO people_session VALUES (?, ?, ?, ?, ?)", (_token_hash(token), name, address, now, now))
+        return token
+
+    def _end_sessions(self, name):
+        self.store.db.execute("DELETE FROM people_session WHERE person = ?", (name,))
+
+    def _signed(self, name, address, ok):
+        self.store.db.execute("INSERT INTO people_signin (at, name, address, ok) VALUES (?, ?, ?, ?)",
+                              (int(time.time()), name[:LONGEST], address, int(ok)))
+
+    def signins(self):
+        """Every sign-in and refused one, newest first."""
+        return [dict(row) for row in self.store.rows("SELECT * FROM people_signin ORDER BY number DESC")]
 
     # --- messages
 
@@ -160,3 +247,24 @@ class People:
         return [dict(row) for row in self.store.rows(
             "SELECT number, person, run, incident, reason, at FROM people_message WHERE (?1 IS NULL OR run = ?1)"
             " AND (?2 IS NULL OR incident = ?2) ORDER BY number", run, incident)]
+
+
+def _hash(password):
+    salt = secrets.token_bytes(16)
+    found = hashlib.scrypt(password.encode(), salt=salt, dklen=32, **SCRYPT)
+    return f"scrypt${SCRYPT['n']}${SCRYPT['r']}${SCRYPT['p']}${salt.hex()}${found.hex()}"
+
+
+def _right(password, stored):
+    """Whether a password fits its hash. Without a hash one is made all the same, so that the time tells nothing."""
+    try:
+        _, n, r, p, salt, wanted = (stored or "").split("$")
+        found = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), dklen=32, n=int(n), r=int(r), p=int(p))
+        return hmac.compare_digest(found.hex(), wanted)
+    except ValueError:
+        hashlib.scrypt(password.encode(), salt=b"0" * 16, dklen=32, **SCRYPT)
+        return False
+
+
+def _token_hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()

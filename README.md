@@ -57,7 +57,7 @@ python -m aco load-failures
 python -m aco serve
 ```
 
-Open http://127.0.0.1:8080 in a browser on this computer; other computers cannot open it. `--port N` uses another port. `--watch`
+Open http://127.0.0.1:8080 in a browser on this computer; other computers cannot open it (see [On a server](#on-a-server)). `--port N` uses another port. `--watch`
 starts ACO again when its Python code, texts or page files change, for development. Ctrl+C stops ACO and ends an active run;
 so does a new start. Choose your name at the top right: there are no passwords here either.
 
@@ -86,6 +86,49 @@ saves a review, figures, a comparison or a draft as one HTML file, which a brows
 
 Loading and confirming data, `learn` and `measure` are possible only with commands, except that an admin can load the sample
 airport on the Simulation page while no airport is loaded.
+
+## On a server
+
+```
+python -m aco password Li
+python -m aco serve --public https://aco.example.com
+```
+
+With `--public URL`, people open that address and sign in with their name and password; the person of every request is the
+one signed in. `aco password NAME` sets a password (at least 10 characters; it asks twice). `--one-time` instead shows a random
+one that has to be changed at the first sign-in; on the Settings page people change their own password and admins reset
+another's to such a one. A sign-in ends on sign-out, after 12 hours without use, or when the password or role changes. After 5
+wrong passwords within 15 minutes for a name or an address, sign-ins from them wait 15 minutes. The video wall needs a sign-in
+too, best with a viewer.
+
+ACO listens on 127.0.0.1:8080 (`--host`, `--port`); a front server on the same computer provides HTTPS and passes requests on,
+for example Caddy with this Caddyfile:
+
+```
+aco.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+Start ACO as a service that is started again after a restart (systemd on Linux, a task at startup on Windows). Stopping
+or starting it again ends the active run. On Debian with the code in /opt/aco, the files in [deploy](deploy/) run it as the
+user `aco` with the database and settings in /var/lib/aco and the log in /var/log/aco/aco.log. Set your address in
+`deploy/aco.service` first:
+
+```
+sudo useradd --system --home-dir /var/lib/aco --shell /usr/sbin/nologin aco
+sudo install -d -o aco -g aco /var/lib/aco /var/log/aco
+sudo chown aco:aco /opt/aco/catalogue/runbooks
+cd /opt/aco && sudo UV_PYTHON_INSTALL_DIR=/opt/python uv venv --python 3.14
+sudo install deploy/aco /usr/local/bin/aco
+sudo cp deploy/aco.service /etc/systemd/system/ && sudo cp deploy/aco.logrotate /etc/logrotate.d/aco
+aco person Li --role admin && aco password Li
+sudo systemctl enable --now aco
+```
+
+`aco COMMAND` runs a command as the service does. The environment variables `ACO_DB` and `ACO_HOME` set the database file
+and the settings folder. Unexpected errors go to the log with their traceback. Commands on the server need no password:
+whoever can use them there can act as any name with `--by`.
 
 ## Documentation
 

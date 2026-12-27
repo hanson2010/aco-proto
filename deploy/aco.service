@@ -1,0 +1,28 @@
+# ACO as a systemd service: code in /opt/aco, database and settings in /var/lib/aco, log in /var/log/aco/aco.log.
+# Change the address after --public to your own.
+[Unit]
+Description=ACO - Airport Cognitive Operations
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=aco
+Group=aco
+WorkingDirectory=/opt/aco
+Environment=ACO_HOME=/var/lib/aco ACO_DB=/var/lib/aco/aco.db
+ExecStart=/opt/aco/.venv/bin/python -m aco serve --public https://aco.example.com
+StandardOutput=append:/var/log/aco/aco.log
+StandardError=append:/var/log/aco/aco.log
+Restart=on-failure
+TimeoutStopSec=60
+StateDirectory=aco
+LogsDirectory=aco
+# Everything else stays read-only; accepted runbook drafts are saved in the catalogue.
+ProtectSystem=strict
+ReadWritePaths=/opt/aco/catalogue/runbooks
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

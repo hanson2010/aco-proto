@@ -120,7 +120,7 @@ class Database(Case):
         tables = {row[0] for row in self.graph().store.rows("SELECT name FROM sqlite_master WHERE type = 'table'")}
         self.assertEqual(tables, {"area_version", "graph_resource", "graph_relation", "graph_history",
                                   "graph_conflict",
-                                  "people_person", "people_message", "people_refusal"})
+                                  "people_person", "people_message", "people_refusal", "people_session", "people_signin"})
 
     def test_other_files_are_refused(self):
         other = self.folder / "other.db"

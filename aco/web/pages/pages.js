@@ -2,7 +2,7 @@
 import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, seconds, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
 import {limits, near, flights, diagram, chart, aircraftTips} from './draw.js'
 import {plan} from './plan.js'
-import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, cardOf, hint, HELP, HELP_GROUPS, TOPICS, none, blank, lines, embed, priority, incidentLine, GO, action, order, service, notice} from './parts.js'
+import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, cardOf, hint, HELP, HELP_GROUPS, TOPICS, none, blank, lines, embed, priority, incidentLine, GO, passwordForm, action, order, service, notice} from './parts.js'
 
 const stateText = (id, data) => data.services?.[id] ? T(data.services[id]) : T(stateOf(id, data))
 /** help: the place of an ⓘ beside the title, such as what of the model the page shows. */
@@ -369,14 +369,16 @@ function settings(data) {
   const choose = form(['choices', '--priority=@priority', '--service=@service', '--system=@system'], [`<fieldset><legend>${T('choice_priorities')}</legend><div class="ticks">${data.priorities.map(name => tick('priority', name, name, choice.priorities.includes(name))).join('')}</div></fieldset>`,
     `<fieldset><legend>${T('choice_services')}</legend><div class="ticks">${every.map(id => tick('service', nm(id), id, choice.services.includes(id))).join('')}</div></fieldset>`, field('system', t('choice_systems'), {value: choice.systems.join(', '), hint: 'IT, MEC'})], t('save'))
   const messages = data.messages.map(item => `<div class="item ${item.unread ? 'unread' : ''}"><div class="sub small">${moment(item.at)}${item.incident ? `${comma()}<a href="#/incident/${item.incident}">${T('incident')} ${item.incident}</a>` : ''}</div><p>${esc(item.text)}</p></div>`).join('')
-  const people = data.people.map(item => [esc(item.name), may('manage') ? `<select data-role="${esc(item.name)}" aria-label="${esc(item.name)}">${data.roles.map(([key, text]) => `<option value="${key}" ${item.role == key ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select>` : esc(item.role_name),
-    may('manage') && item.name != own.name ? doing(['person', '--remove', '--', item.name], t('remove'), 'x') : ''])
+  // on a server: an admin resets a forgotten password and passes on the one-time password
+  const reset = item => S.public && may('manage') && item.name != own.name ? `<button class="btn lite" data-reset="${esc(item.name)}">${T('password_reset')}</button>` : ''
+  const people = data.people.map(item => [esc(item.name) + (S.public && !item.password_set ? `<br><span class="small sub">${T('password_none')}</span>` : ''), may('manage') ? `<select data-role="${esc(item.name)}" aria-label="${esc(item.name)}">${data.roles.map(([key, text]) => `<option value="${key}" ${item.role == key ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select>` : esc(item.role_name),
+    `<div class="row">${reset(item)}${may('manage') && item.name != own.name ? doing(['person', '--remove', '--', item.name], t('remove'), 'x') : ''}</div>`])
   const add = may('manage') ? fold('person', t('person_add'), form(['person', '--role=@role', '--', '@name'], [field('name', t('name'), {required: true}), pick('role', t('role'), data.roles, 'viewer')], t('person_add'))) : ''
   const model = `<p>${T(`llm_${data.assistant}`)}</p>${data.assistant != 'not_set' && may('decide') ? `<div class="row">${data.assistant == 'on' ? doing(['assistant', '--off'], t('turn_off'), 'x') : doing(['assistant', '--on'], t('turn_on'), 'check')}</div>` : ''}`
   // Left: you, your messages and which ones you want. Right: what holds for everyone.
-  return title(t('settings'), '', 'page_settings') + `<div class="halves"><div class="col">${cardOf('own', look)}${cardOf('messages', messages ? `<div class="tall">${messages}</div>` : none('messages_none'), {aside: data.messages.some(item => item.unread) ? doing(['messages'], t('mark_read'), 'check') : ''})}
+  return title(t('settings'), '', 'page_settings') + `<div class="halves"><div class="col">${cardOf('own', look + (S.public ? fold('password', t('password_change'), passwordForm()) : ''))}${cardOf('messages', messages ? `<div class="tall">${messages}</div>` : none('messages_none'), {aside: data.messages.some(item => item.unread) ? doing(['messages'], t('mark_read'), 'check') : ''})}
     ${cardOf('choice', `<p class="sub">${T('choice_about')}</p>${choose}<div class="row">${doing(['choices', '--reset'], t('choice_reset'), 'refresh')}</div>`)}</div>
-    <div class="col">${cardOf('people', `<p class="sub">${T('no_passwords')}</p>${table([t('name'), t('role'), ''], people)}${add}`, {aside: reading(['refusals'], t('refusals'))})}${cardOf('llm', model)}</div></div>`
+    <div class="col">${cardOf('people', `<p class="sub">${T(S.public ? 'people_signin' : 'no_passwords')}</p>${table([t('name'), t('role'), ''], people)}${add}`, {aside: reading(['refusals'], t('refusals'))})}${cardOf('llm', model)}</div></div>`
 }
 
 // --- help

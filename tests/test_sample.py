@@ -1,5 +1,6 @@
 """The sample airport, the saved command results, the README and the documents with commands."""
 import contextlib
+import io
 import importlib.util
 import json
 import os
@@ -157,6 +158,7 @@ class Readme(Case):
             if arguments[0] == "serve":
                 arguments += ["--port", "0"]
             with (mock.patch("aco.web.service.Web.run"),  # it would wait for Ctrl+C
+                  mock.patch("sys.stdin", io.StringIO("a password from the README\n")),  # aco password reads it
                   mock.patch("aco.collection.service.Inbox", free_inbox)):
                 code, _, error = self.run_aco(*arguments, own=False)
             self.assertEqual(code, 0, f"{command}\n{error}")

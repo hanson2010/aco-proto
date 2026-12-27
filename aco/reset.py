@@ -21,7 +21,7 @@ REMOVED = ("actions_alarm", "actions_block", "actions_finished", "actions_inspec
            "simulation_run")
 KEPT = ("area_version", "assistant_document", "assistant_switch", "collection_refusal", "collection_table", "graph_conflict",
         "graph_history", "graph_relation", "graph_resource", "incidents_failure", "incidents_learned",
-        "incidents_learned_use", "people_person", "people_refusal")
+        "incidents_learned_use", "people_person", "people_refusal", "people_session", "people_signin")
 
 
 def add_commands(commands, common, t):

@@ -2,7 +2,7 @@
 import {S, api, keep, showRun, ownLanguage, t, T, esc, ic, nm, clock, moment, colon, comma, may, stateOf} from './core.js'
 import {mount, nameOf, tip} from './draw.js'
 import {PAGES, SPEEDS, panel, fitWall, wallAge} from './pages.js'
-import {blank, notice, hint} from './parts.js'
+import {blank, notice, hint, passwordForm} from './parts.js'
 
 const $ = selector => document.querySelector(selector)
 const NAV = [['overview', 'layout-dashboard'], ['simulation', 'player-play'], ['maintenance', 'tool'],
@@ -70,6 +70,15 @@ async function detail() {
 const NO_AIRPORT = {offset: 0, resources: {}, types: {}, metrics: {}, plans: [], plans_refused: [], served_by: {}}
 
 async function texts() {
+  if (S.public) {  // on a server: the texts first, then who is signed in
+    Object.assign(S, await api('texts'))
+    try {
+      Object.assign(S, await api('session'))
+    } catch (problem) {
+      if (!problem.signin && !problem.must_change) throw problem
+    }
+    if (!S.person || S.must_change) return void Object.assign(S, {people: [], names: null})
+  }
   Object.assign(S, await api('people'))
   try {
     S.names = known() ? await api('names') : null
@@ -105,7 +114,7 @@ async function ask() {
   const before = S.lost
   try {
     if (await sense() || before) await load()
-  } catch { strip() }
+  } catch { if (!known()) draw(); else strip() }
 }
 
 // --- draw
@@ -170,7 +179,8 @@ function restore() {
 function header() {
   const page = routeOf().page, here = {incident: 'incidents', review: 'reviews'}[page] || page, run = S.data?.run
   put('#top', `<a class="mark" href="#/${home()}">ACO</a><nav>${known() ? NAV.filter(([name]) => !early() || !LATER.has(name)).map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
-    <div class="tools">${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
+    <div class="tools">${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? S.public ? `<span class="who">${ic('user')}${esc(S.person)} (${esc(S.people.find(item => item.name == S.person).role_name)})</span><button class="btn lite" data-signout>${T('signout')}</button>`
+      : `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
     <span class="seg"><button data-lang="en" aria-pressed="${S.lang == 'en'}">EN</button><button data-lang="zh-CN" aria-pressed="${S.lang == 'zh-CN'}">中文</button></span>
     <button class="btn lite solo" data-theme-to aria-label="${T('theme')}">${ic(S.theme == 'light' ? 'moon' : 'sun')}</button></div>
     <div class="clock">${run && S.names ? `<b class="num">${clock(run.now, true)}</b>` : ''}<div class="small sub">${run ? T('clock_run', {run: run.number, date: moment(run.now).slice(0, 10)}) : T('simulated')}${hint('simulated')}</div></div>`)
@@ -196,7 +206,16 @@ function strip() {
 const sample = () => `<div class="blank"><h1>${T('sample')}</h1><p class="sub">${T('sample_about')}</p>${may('manage')
   ? `<div class="row"><button class="btn main" data-sample>${ic('download')}${T('sample_load')}</button></div>` : `<p class="sub">${T('sample_needs_admin')}</p>`}</div>`
 
-const welcome = () => S.people.length
+const signin = () => S.must_change
+  ? blank({title: t('password_change'), text: t('password_first'), actions: passwordForm(true)})
+  : !S.can_sign_in  // nobody has a password yet: how the first admin is made, on the server
+  ? blank({title: t('signin'), text: t('signin_nobody'), code: ['python -m aco person NAME --role admin', 'python -m aco password NAME --by NAME']})
+  : blank({title: t('signin'), text: t('signin_about'), actions: `<form class="form" data-signin>
+    <label><span>${T('name')}</span><input name="name" autocomplete="username" required></label>
+    <label><span>${T('password')}</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <div class="row"><button class="btn main">${ic('user-check')}${T('signin')}</button></div></form>`})
+
+const welcome = () => S.public ? signin() : S.people.length
   ? blank({title: t('who'), text: t('no_passwords'), actions: S.people.map(item =>
     `<button class="btn" data-be="${esc(item.name)}">${ic('user')}${esc(item.name)} <span class="sub">${esc(item.role_name)}</span></button>`).join('')})
   : blank({title: t('who'), text: t('nobody_yet'), code: 'python -m aco person NAME --role admin'})
@@ -259,6 +278,23 @@ async function become(name) {
   await reader()
 }
 
+/** Signs in, or changes the password; then the pages as for that person. */
+async function entered(form, values) {
+  const changing = 'password' in form.dataset
+  if (changing && values.get('new') != values.get('again')) return say('refused', [t('password_differ')])
+  try {
+    const found = changing ? await api('password', {old: values.get('old'), new: values.get('new')}, true)
+      : await api('signin', {name: values.get('name'), password: values.get('password')}, true)
+    if (found.refused) return say('refused', found.refused)
+    Object.assign(S, {person: found.person, must_change: found.must_change})
+    say('done', changing ? [t('password_changed')] : null)
+    form.reset()
+    await reader()
+    const language = S.people.find(item => item.name == S.person)?.language
+    if (language && language != S.lang) { keep('lang', language); await reader() }
+  } catch (problem) { say('refused', problem.refused || [String(problem)]) }
+}
+
 async function showSheet(args, title) {
   Object.assign(S, {open: null, sheet: {args, title}})
   draw()
@@ -313,6 +349,18 @@ const ACTIONS = {
   },
   close: () => { Object.assign(S, {open: null, sheet: null, detail: null}); draw() },
   help: topic => { location.hash = `#/help/${topic}` },
+  signout: async () => {
+    await api('signout', {}, true).catch(() => {})
+    Object.assign(S, {person: null, people: [], names: null, data: null, open: null, sheet: null, must_change: false})
+    draw()
+  },
+  reset: async name => {
+    try {
+      const found = await api('reset', {name}, true)
+      if (found.refused) throw found
+      say('note', [t('password_given', found)])
+    } catch (problem) { say('refused', problem.refused) }
+  },
   compare: value => { S.typed.pair = value.split(','); location.hash = '#/reviews' },  // a run and the newest one like it, on the reviews page  // an ⓘ mark leads to its topic
   filter: value => { S.filter = S.filter == value ? null : value; draw() },
   view: value => { S.view = value; draw() },
@@ -336,7 +384,7 @@ const ACTIONS = {
 }
 
 document.addEventListener('click', event => {
-  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload],[data-help],[data-chart],[data-compare]'); element;) {
+  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload],[data-help],[data-chart],[data-compare],[data-signout],[data-reset]'); element;) {
     const name = Object.keys(ACTIONS).find(name => name in element.dataset)
     return void ACTIONS[name](element.dataset[name], element.dataset)
   }
@@ -344,6 +392,7 @@ document.addEventListener('click', event => {
 document.addEventListener('submit', async event => {
   event.preventDefault()
   const form = event.target, values = new FormData(form)
+  if ('signin' in form.dataset || 'password' in form.dataset) return entered(form, values)
   if ('pair' in form.dataset) {
     S.typed.pair = values.get('pair').split(',')
     return draw()

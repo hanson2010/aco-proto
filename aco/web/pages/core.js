@@ -3,7 +3,8 @@ const start = JSON.parse(document.documentElement.dataset.start)
 const kept = name => { try { return localStorage.getItem('aco.' + name) } catch { return null } }
 
 export const S = {
-  person: kept('person') || start.person, lang: kept('lang') || start.language,
+  // on a server the person is the one signed in, known from the server; on this computer the one chosen here
+  public: start.public, person: start.public ? null : kept('person') || start.person, must_change: false, lang: kept('lang') || start.language,
   theme: kept('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   run: Number(kept('run')) || null, // an older run that a person looks at, in every page of the browser; null is the latest one
   chart: {from: 0, span: 360, left: null}, // the gate chart: seconds moved from now, minutes held, and where it is scrolled
@@ -43,6 +44,12 @@ export async function api(name, values = {}, change = false) {
   }
   S.lost = answer.status == 403 ? 'restarted' : null
   if (S.lost) throw {refused: [t('restarted')]}
+  if (answer.status == 401) {  // the sign-in has ended, or a one-time password has to be changed first
+    const found = await answer.json()
+    if (found.signin) Object.assign(S, {person: null, people: []})
+    S.must_change = Boolean(found.must_change)
+    throw found
+  }
   if (name == 'export' && answer.headers.get('Content-Disposition')) {
     return {name: answer.headers.get('Content-Disposition').match(/"(.+)"/)[1], document: await answer.blob()}
   }

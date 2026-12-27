@@ -36,6 +36,27 @@ CREATE TABLE people_refusal (
 ) STRICT;
 CREATE INDEX people_message_incident ON people_message (incident);
 """
+# Passwords and sign-ins, for ACO on a server. A password is kept as a salted scrypt hash, a sign-in by the hash of its token.
+ACCESS = """
+ALTER TABLE people_person ADD COLUMN password TEXT;
+ALTER TABLE people_person ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0 CHECK (must_change IN (0, 1));
+CREATE TABLE people_session (
+    token TEXT PRIMARY KEY,
+    person TEXT NOT NULL REFERENCES people_person (name),
+    address TEXT NOT NULL,
+    started INTEGER NOT NULL,
+    used INTEGER NOT NULL
+) STRICT;
+CREATE TABLE people_signin (
+    number INTEGER PRIMARY KEY,
+    at INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    address TEXT NOT NULL,
+    ok INTEGER NOT NULL CHECK (ok IN (0, 1))
+) STRICT;
+CREATE INDEX people_signin_at ON people_signin (at);
+"""
+SCHEMA += ACCESS
 
 
 # The airport view became the business view. A CHECK cannot change, so the table is made again; messages refer to it,
@@ -47,12 +68,12 @@ DROP TABLE people_person;
 {PERSON}
 INSERT INTO people_person SELECT name, role, language, CASE view WHEN 'airport' THEN 'business' ELSE view END, choice,
     changed_by, changed FROM people_before;
-DROP TABLE people_before;"""}
+DROP TABLE people_before;""", 3: ACCESS}
 
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="people", version=2, schema=SCHEMA, create=create, wait=wait, upgrades=UPGRADES)
+        super().__init__(path, area="people", version=3, schema=SCHEMA, create=create, wait=wait, upgrades=UPGRADES)
 
     def people(self):
         """Everyone with a role. A removed person keeps the name without one."""
@@ -65,7 +86,13 @@ class Store(Database):
 
     @staticmethod
     def _person(row):
-        return {**dict(row), "choice": json.loads(row["choice"] or "null")}
+        found = {**dict(row), "choice": json.loads(row["choice"] or "null")}
+        found["password_set"] = found.pop("password", None) is not None  # only the checks of passwords read the hash
+        return found
+
+    def password(self, name):
+        found = self.rows("SELECT password FROM people_person WHERE name = ? AND role IS NOT NULL", name)
+        return found[0]["password"] if found else None
 
     def update(self, name, **values):
         names = ", ".join(f"{item} = ?" for item in values)

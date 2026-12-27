@@ -5,7 +5,7 @@ from ..actions.service import Actions
 from ..collection.service import Collection
 from ..graph.service import Graph
 from ..incidents.service import Incidents
-from ..pkg.errors import Refused, problem
+from ..pkg.errors import Refused, log_error, problem
 from ..signals.service import Signals
 from ..simulation.service import Simulation
 
@@ -70,6 +70,7 @@ class Runs:
             except Refused as refusal:
                 refused.extend(refusal.problems)
             except Exception as error:  # the pages show it; the server goes on
+                log_error("run")
                 self.error = f"{type(error).__name__}: {error}"
             finally:
                 self.begun.set()

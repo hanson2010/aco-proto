@@ -1,0 +1,4 @@
+#!/bin/sh
+# ACO commands on the server, as the service runs them: user aco, database and settings in /var/lib/aco.
+cd /opt/aco || exit 1
+exec sudo -u aco env ACO_HOME=/var/lib/aco ACO_DB=/var/lib/aco/aco.db /opt/aco/.venv/bin/python -m aco "$@"

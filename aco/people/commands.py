@@ -1,5 +1,9 @@
 """Commands of the people area."""
+import getpass
+import sys
+
 from ..pkg import cli
+from ..pkg.errors import Refused, problem
 from .service import ROLES, People
 
 
@@ -17,6 +21,9 @@ def add_commands(commands, common, t):
     what = added.add_mutually_exclusive_group(required=True)
     what.add_argument("--role", choices=ROLES, help=t("help.person_role"))
     what.add_argument("--remove", action="store_true", help=t("help.person_remove"))
+    added = command("password", password)
+    added.add_argument("name", metavar="NAME", help=t("help.password_name"))
+    added.add_argument("--one-time", action="store_true", help=t("help.password_one_time"))
     command("refusals", refusals)
     command("messages", messages).add_argument("--all", action="store_true", help=t("help.messages_all"))
 
@@ -38,6 +45,22 @@ def person(people, options, screen):
         screen.text("people.saved", name=options.name, role=screen.t(f"people.role_{options.role}"))
     else:
         screen.text("people.removed", name=options.name)
+
+
+def password(people, options, screen):
+    """Asks twice without showing it; from a pipe it reads one line. --one-time makes a random one to pass on."""
+    if options.one_time:
+        found = people.reset_password(options.name, options.by)
+        return screen.data({"person": options.name, "password": found}) if screen.as_json else \
+            screen.text("people.password_one_time", name=options.name, password=found)
+    if sys.stdin.isatty():
+        given = getpass.getpass(screen.t("people.password_ask", name=options.name) + " ")
+        if getpass.getpass(screen.t("people.password_again") + " ") != given:
+            raise Refused(problem("refused.password_differ"))
+    else:
+        given = sys.stdin.readline().rstrip("\r\n")
+    people.set_password(options.name, given, options.by)
+    return screen.data({"person": options.name}) if screen.as_json else screen.text("people.password_saved", name=options.name)
 
 
 def message_text(t, text):

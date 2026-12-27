@@ -222,7 +222,12 @@
     "request_runbook": "name of the runbook, the name of its file without .json",
     "report": "report a problem with an airport service",
     "report_service": "identifier of the airport service",
-    "report_text": "what you noticed"
+    "report_text": "what you noticed",
+    "password": "set a password for signing in to ACO on a server",
+    "password_name": "name of the person",
+    "password_one_time": "make a random password that has to be changed at the first sign-in, and show it",
+    "serve_public": "the address at which people reach ACO, such as https://aco.example.com; they then sign in with a password",
+    "serve_host": "the address on which ACO listens; 127.0.0.1 behind a front server on this computer"
   },
   "load": {
     "done": "Catalogue loaded from source {{source}}.",
@@ -398,7 +403,15 @@
     "run_ended": "Run {{run}} has ended.",
     "runbook_unfit": "The runbook {{name}} does not fit the cause of incident {{number}}.",
     "runbook_tried": "The runbook {{name}} was already proposed for incident {{number}}.",
-    "no_service": "{{id}} is not an airport service."
+    "no_service": "{{id}} is not an airport service.",
+    "password_length": "A password needs {{least}} to {{most}} characters.",
+    "password_wrong": "The present password is wrong.",
+    "password_differ": "The two passwords differ.",
+    "signin_wrong": "Name or password is wrong.",
+    "signin_wait": "Too many wrong passwords. Try again in {{minutes}} minutes.",
+    "signed_out": "Please sign in.",
+    "must_change": "Choose a new password first.",
+    "bad_public": "{{address}} is not a public address such as https://aco.example.com."
   },
   "show": {
     "type": "Type: {{value}}",
@@ -937,7 +950,11 @@
     "refusal": "{{time}}  {{person}}: {{request}} {{about}}",
     "no_refusals": "No request was refused because of a role.",
     "message": "{{time}}, run {{run}}  {{text}}",
-    "no_messages": "You have no new messages."
+    "no_messages": "You have no new messages.",
+    "password_ask": "New password for {{name}}:",
+    "password_again": "Once more:",
+    "password_saved": "The password of {{name}} is saved; their sign-ins have ended.",
+    "password_one_time": "One-time password for {{name}}: {{password}}. It has to be changed at the first sign-in."
   },
   "message": {
     "supply": "Power limit ahead: {{resources}}, up to {{highest}}% of the limit expected",
@@ -2155,7 +2172,26 @@
     "work_not_needed": "Not needed",
     "work_from": "proposed after",
     "work_about": "Creating it makes follow-up work below, with an owner and a due date that can also be set later; ACO then watches whether the fault comes back. Not needed changes nothing and keeps the reason.",
-    "work_again": "The fault came back after this work was created: create it again to keep it, or mark it not needed to withdraw it."
+    "work_again": "The fault came back after this work was created: create it again to keep it, or mark it not needed to withdraw it.",
+    "started_public": "People sign in with their name and password. ACO listens on {{listen}}. Set a password with: aco password NAME",
+    "started_http": "The address uses http: passwords cross the network readable. Put an HTTPS front server before ACO.",
+    "signin": "Sign in",
+    "signin_about": "Sign in with your name and password. An admin gives you a password.",
+    "signin_nobody": "Nobody can sign in yet. On the server, add the first admin and give them a password, then reload this page:",
+    "password": "Password",
+    "password_old": "Present password",
+    "password_new": "New password",
+    "password_again": "New password once more",
+    "password_change": "Change password",
+    "password_change_about": "At least 10 characters. Your other sign-ins end.",
+    "password_first": "Choose your own password before you go on.",
+    "password_differ": "The two new passwords differ.",
+    "password_changed": "Your password is changed.",
+    "signout": "Sign out",
+    "password_reset": "Reset password",
+    "password_given": "One-time password for {{name}}: {{password}} Pass it on; it has to be changed at the first sign-in.",
+    "password_none": "no password yet",
+    "people_signin": "People sign in with their name and password. An admin resets a forgotten one."
   },
   "explain": {
     "tip": {

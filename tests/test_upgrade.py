@@ -52,7 +52,7 @@ UPDATE area_version SET version = 3 WHERE area = 'incidents';
 UPDATE area_version SET version = 2 WHERE area = 'actions';
 """
 BEFORE_PRIORITIES = BEFORE_EQUIPMENT + """
-DROP TABLE people_message; DROP TABLE people_refusal; DROP TABLE people_person;
+DROP TABLE people_session; DROP TABLE people_signin; DROP TABLE people_message; DROP TABLE people_refusal; DROP TABLE people_person;
 DROP TABLE signals_flight_load; ALTER TABLE signals_source DROP COLUMN point;
 DROP TABLE incidents_event; DROP TABLE incidents_maintenance; DROP TABLE incidents_availability;
 """ + "".join(f"ALTER TABLE incidents_{table} DROP COLUMN {column.split()[0]};" for table, columns in (
@@ -186,7 +186,8 @@ class BeforeBusinessView(Case):
         for store in (people.Store, AssistantStore):
             store(self.database, create=True).close()
         db = sqlite3.connect(self.database, isolation_level=None)
-        db.executescript("DROP TABLE people_person;" + people.PERSON.replace("'business'", "'airport'") + """
+        db.executescript("DROP TABLE people_session; DROP TABLE people_signin; DROP TABLE people_person;"
+                         + people.PERSON.replace("'business'", "'airport'") + """
             INSERT INTO people_person VALUES ('Li', 'admin', NULL, 'airport', NULL, 'Li', '2026-12-01');
             INSERT INTO people_person VALUES ('Wang', 'user', NULL, 'technical', NULL, 'Li', '2026-12-01');
             INSERT INTO people_message VALUES (1, 'Li', 1, NULL, 'new', 0, '{}', NULL, NULL);
@@ -200,7 +201,8 @@ class BeforeBusinessView(Case):
                          [("Li", "business"), ("Wang", "technical")])
         self.assertEqual(db.execute("SELECT person FROM people_message").fetchall(), [("Li",)])
         self.assertEqual(db.execute("SELECT json_extract(content, '$.view') FROM assistant_draft").fetchall(), [("business",)])
-        self.assertEqual(db.execute("SELECT version FROM area_version WHERE area IN ('people', 'assistant')").fetchall(), [(2,), (2,)])
+        self.assertEqual(db.execute("SELECT area, version FROM area_version WHERE area IN ('people', 'assistant') ORDER BY area").fetchall(),
+                         [("assistant", 2), ("people", 3)])
         db.close()
         with people.Store(self.database) as store:
             store.update("Wang", view="business")

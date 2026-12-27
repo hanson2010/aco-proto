@@ -2,10 +2,12 @@
 import concurrent.futures
 import functools
 import http.client
+import io
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -22,7 +24,7 @@ from aco.pkg.errors import Refused
 from aco.web import server, views
 from aco.web.plans import read_plans
 from aco.people.service import People
-from aco.web.service import CHANGES, EXPORTS, READS, Web
+from aco.web.service import CHANGES, EXPORTS, READS, Web, public_address
 
 from .support import CATALOGUE, Airport, Case, slow
 from .test_assistant import CORE, DATABASE, GATEWAY, WithModel
@@ -189,6 +191,136 @@ class Requests(Client, Airport):
         self.assertEqual(self.get("state")["change"], before)
         self.do("choices", "--priority=P0")
         self.assertNotEqual(self.get("state")["change"], before)
+
+    def test_unexpected_error_goes_to_the_log(self):
+        with mock.patch.object(self.web.views, "texts", side_effect=RuntimeError("broken")), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as log:
+            self.assertEqual(self.send("/api/texts")[0], 500)
+        self.assertIn("GET /api/texts", log.getvalue())
+        self.assertIn("RuntimeError: broken", log.getvalue())
+
+    def test_service_manager_stops_it_like_ctrl_c(self):
+        if threading.current_thread() is not threading.main_thread():
+            self.skipTest("signals reach only the main thread")
+        before = signal.getsignal(signal.SIGTERM)
+        self.addCleanup(signal.signal, signal.SIGTERM, before)
+        web = Web(self.database, self.catalogue, execute, "Li", i18n.Translator("en"))
+        self.addCleanup(web.__exit__)
+        threading.Timer(0.2, signal.raise_signal, (signal.SIGTERM,)).start()
+        stuck = threading.Timer(10, web.server.shutdown)  # only if the signal did nothing
+        stuck.start()
+        begun = time.monotonic()
+        web.run()
+        stuck.cancel()
+        self.assertLess(time.monotonic() - begun, 10)
+
+
+class OnServer(Client, Airport):
+    """ACO at a public address: every request needs a sign-in, and the person is the one signed in."""
+    HOST = "aco.example"
+
+    def setUp(self):
+        super().setUp()
+        Airport.open(self)
+        self.close_all()
+        self.web = Web(self.database, self.catalogue, execute, "Li", i18n.Translator("en"), public=public_address(f"https://{self.HOST}"))
+        self.addCleanup(self.web.__exit__)
+        self.addCleanup(self.web.server.shutdown)
+        threading.Thread(target=functools.partial(self.web.server.serve_forever, poll_interval=0.02), daemon=True).start()
+        with People(self.database) as people:
+            for name in ("Li", "Zhao"):
+                people.set_password(name, f"{name} password!", "Li")
+
+    def call(self, path, body=None, token=None, **headers):
+        """Status, cookie and answer, from the public address. A body makes it a change, from the own pages."""
+        sent = {"Host": self.HOST, **({"Origin": f"https://{self.HOST}"} if body is not None else {}),
+                **({"Cookie": f"{server.COOKIE}={token}"} if token else {}), **headers}
+        status, answered, text = self.send(path, body, **sent)
+        return status, answered.get("Set-Cookie", ""), json.loads(text) if text.startswith("{") else text
+
+    def sign_in(self, name, password=None, **headers):
+        status, cookie, found = self.call("/api/signin", {"name": name, "password": password or f"{name} password!"}, **headers)
+        token = re.search(rf"{server.COOKIE}=([^;]*)", cookie)
+        return token and token.group(1), found
+
+    def test_only_the_public_address(self):
+        for headers, status in (({}, 401), ({"Host": f"127.0.0.1:{self.web.server.server_port}"}, 403), ({"Host": "other.example"}, 403),
+                                ({"Origin": "http://aco.example"}, 403), ({"Origin": "https://other.example"}, 403)):
+            self.assertEqual(self.call("/api/overview", **headers)[0], status, headers)
+        self.assertEqual(self.call("/")[0], 200)
+        self.assertIn("max-age", self.send("/", Host=self.HOST)[1]["Strict-Transport-Security"])
+
+    def test_nothing_without_a_sign_in(self):
+        self.assertTrue(self.call("/api/texts")[2]["can_sign_in"])
+        with People(self.database) as people:
+            people.store.db.execute("UPDATE people_person SET password = NULL")
+        self.assertFalse(self.call("/api/texts")[2]["can_sign_in"])  # the sign-in page then says how the first admin is made
+        for name in ("people", "overview", "names", "state", "settings"):
+            status, _, found = self.call(f"/api/{name}")
+            self.assertEqual((status, found.get("signin")), (401, True), name)
+        self.assertEqual(self.call("/api/do", {"arguments": ["mode", "act"]})[0], 401)
+        self.assertEqual(self.call("/api/overview", token="made-up")[0], 401)
+
+    def test_sign_in_and_out(self):
+        self.assertEqual(self.sign_in("Li", "wrong password")[1]["refused"], ["Name or password is wrong."])
+        self.assertIsNone(self.sign_in("Chen", "no password yet")[0])  # a person without a password cannot sign in
+        status, cookie, _ = self.call("/api/signin", {"name": "Li", "password": "Li password!"})
+        for part in ("HttpOnly", "SameSite=Strict", "Secure"):
+            self.assertIn(part, cookie)
+        token = self.sign_in("Li")[0]
+        self.assertEqual(self.call("/api/session", token=token)[2], {"person": "Li", "must_change": False})
+        self.assertEqual(self.call("/api/settings", token=token)[2]["own"]["name"], "Li")
+        self.assertIn("Max-Age=0", self.call("/api/signout", {}, token=token)[1])
+        self.assertEqual(self.call("/api/overview", token=token)[0], 401)
+
+    def test_the_name_sent_by_the_page_counts_for_nothing(self):
+        token = self.sign_in("Zhao")[0]
+        status, _, found = self.call("/api/do", {"arguments": ["mode", "act"]}, token=token, X_ACO_Person="Li")
+        self.assertIn("Zhao", found["refused"][0])
+        self.assertEqual(self.call("/api/settings", token=token, X_ACO_Person="Li")[2]["own"]["name"], "Zhao")
+
+    def test_sign_ins_end(self):
+        zhao, li = self.sign_in("Zhao")[0], self.sign_in("Li")[0]
+        self.assertNotIn("refused", self.call("/api/do", {"arguments": ["person", "--role=viewer", "--", "Zhao"]}, token=li)[2])
+        self.assertEqual(self.call("/api/overview", token=zhao)[0], 401)  # a new role, a new sign-in
+        with People(self.database) as people:
+            people.store.db.execute("UPDATE people_session SET used = used - 13 * 3600")
+        self.assertEqual(self.call("/api/overview", token=li)[0], 401)  # 12 hours without use
+
+    def test_guessing(self):
+        for _ in range(5):
+            self.sign_in("Li", "a guess at it")
+        found = self.sign_in("Li")
+        self.assertIsNone(found[0])
+        self.assertIn("15 minutes", found[1]["refused"][0])
+        self.assertIsNotNone(self.sign_in("Zhao", X_Forwarded_For="203.0.113.9")[0])  # only from this computer: ignored
+        with People(self.database) as people:
+            self.assertEqual(len([item for item in people.signins() if not item["ok"]]), 6)
+
+    def test_reset_and_one_time_password(self):
+        li = self.sign_in("Li")[0]
+        self.assertIn("refused", self.call("/api/reset", {"name": "Li"}, token=self.sign_in("Zhao")[0])[2])
+        found = self.call("/api/reset", {"name": "Zhao"}, token=li)[2]
+        self.assertEqual(found["name"], "Zhao")
+        self.assertIsNone(self.sign_in("Zhao")[0])  # the old one no longer
+        token, answer = self.sign_in("Zhao", found["password"])
+        self.assertTrue(answer["must_change"])
+        self.assertTrue(self.call("/api/overview", token=token)[2]["must_change"])
+        self.assertIn("10 to 200", self.call("/api/password", {"old": found["password"], "new": "short"}, token=token)[2]["refused"][0])
+        status, cookie, answer = self.call("/api/password", {"old": found["password"], "new": "Zhao's own password"}, token=token)
+        self.assertFalse(answer["must_change"])
+        token = re.search(rf"{server.COOKIE}=([^;]*)", cookie).group(1)
+        self.assertEqual(self.call("/api/overview", token=token)[0], 200)
+        code, output, _ = self.run_aco("password", "Zhao", "--one-time", "--by", "Li")
+        self.assertEqual(code, 0)
+        self.assertIn("One-time password for Zhao", output)
+        self.assertNotEqual(self.run_aco("password", "Li", "--one-time", "--by", "Zhao")[0], 0)
+
+    def test_public_address(self):
+        self.assertEqual(public_address("https://ACO.example:8443/").url, "https://aco.example:8443")
+        for wrong in ("aco.example", "ftp://aco.example", "https://aco.example/aco", "https://user@aco.example", ""):
+            with self.assertRaises(Refused):
+                public_address(wrong)
 
 
 class Texts(Case):
@@ -460,12 +592,14 @@ class Work(Client, WithModel):
 
     def test_failed_run_is_shown(self):
         with mock.patch("aco.incidents.service.Incidents.analyse", side_effect=ValueError("broken"), create=True), \
-                mock.patch("aco.simulation.service.Simulation._steps", side_effect=ValueError("broken")):
+                mock.patch("aco.simulation.service.Simulation._steps", side_effect=ValueError("broken")), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as log:
             self.post("run", do="start", scenario="configuration-fault", speed=0)
             limit = time.monotonic() + 30
             while self.web.runs.active() and time.monotonic() < limit:
                 time.sleep(0.02)
         self.assertEqual(self.get("state")["run"]["error"], "ValueError: broken")
+        self.assertIn("run\nTraceback", log.getvalue())
 
     def test_model_only_suggests(self):
         self.begin()
@@ -542,24 +676,34 @@ class Browser(Client, WithModel):
                 list(pool.map(lambda page: self.look(language, page), self.PAGES if view == "technical" else ("overview",)))
 
     def look(self, language, page, shown=None):
+        # On a slow machine, with four browsers at once, the time budget can end before a page is drawn: such a blank page
+        # is asked for again. A page that stays blank, errors of its scripts and refusals still fail.
+        for _ in range(3):
+            dom, logged = self.dump(page)
+            main = re.search(r'<main id="page"[^>]*>(.*?)</main>', dom, re.S)
+            if main and main.group(1).strip():
+                break
+        where = f"{language} #/{page}"
+        # only what the pages wrote, not messages of the browser about itself
+        source = f"source: {self.web.server.address}/"
+        self.assertEqual([line for line in logged.splitlines() if ":CONSOLE" in line and source in line], [], where)
+        said = re.search(r'<div id="said"([^>]*)>(.*?)<button', dom, re.S)  # where the pages show what went wrong, errors too
+        self.assertFalse(said and "refused" in said.group(1), f"{where}: {re.sub('<[^>]+>', ' ', said and said.group(2) or '')}")
+        self.assertTrue(main and main.group(1).strip(), where)
+        self.assertNotIn('class="notice"', main.group(1), where)
+        self.assertIn(f'<html lang="{language}"', dom, where)
+        if shown:
+            self.assertIn(f'href="#/{shown}" aria-current="page"', dom, where)
+
+    def dump(self, page):
+        """The page as the browser has drawn it, and what the browser logged."""
         with tempfile.TemporaryDirectory() as profile:
             done = subprocess.run([CHROME, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-proxy-server", f"--user-data-dir={profile}",
                                    "--enable-logging=stderr", "--v=0", "--virtual-time-budget=8000", "--dump-dom",
                                    f"{self.web.server.address}/#/{page}"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
             logged = done.stderr + next((path.read_text(encoding="utf-8", errors="replace") for path in [Path(profile) / "chrome_debug.log"]
                                          if path.exists()), "")  # where Windows writes it
-        where, dom = f"{language} #/{page}", done.stdout
-        # only what the pages wrote, not messages of the browser about itself
-        source = f"source: {self.web.server.address}/"
-        self.assertEqual([line for line in logged.splitlines() if ":CONSOLE" in line and source in line], [], where)
-        said = re.search(r'<div id="said"([^>]*)>(.*?)<button', dom, re.S)  # where the pages show what went wrong, errors too
-        self.assertFalse(said and "refused" in said.group(1), f"{where}: {re.sub('<[^>]+>', ' ', said and said.group(2) or '')}")
-        main = re.search(r'<main id="page"[^>]*>(.*?)</main>', dom, re.S)
-        self.assertTrue(main and main.group(1).strip(), where)
-        self.assertNotIn('class="notice"', main.group(1), where)
-        self.assertIn(f'<html lang="{language}"', dom, where)
-        if shown:
-            self.assertIn(f'href="#/{shown}" aria-current="page"', dom, where)
+        return done.stdout, logged
 
 
 class DataSources(Client, WithModel):

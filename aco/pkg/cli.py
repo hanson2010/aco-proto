@@ -1,6 +1,7 @@
 """Output and argument reading for the command line, in the chosen language."""
 import argparse
 import json
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from .errors import Refused, problem
 from .files import read_json
 
 ROOT = Path(__file__).resolve().parents[2]
-DATABASE = ROOT / "data" / "aco.db"
+DATABASE = Path(os.environ["ACO_DB"]) if os.environ.get("ACO_DB") else ROOT / "data" / "aco.db"
 
 # Texts of argparse, their keys, and how argparse writes the values into them.
 ARGPARSE = {

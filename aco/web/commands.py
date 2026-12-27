@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ..pkg import cli
 from ..pkg.errors import Refused, problem
-from .service import Web
+from .service import Web, public_address
 
 CODE = Path(__file__).parents[1]  # the aco package
 WATCHED = "ACO_WATCHED"  # set for a server that --watch started: it stops when its input ends
@@ -21,6 +21,8 @@ def add_commands(commands, common, t, execute):
     added = cli.add_command(commands, common, t, "serve", lambda options, screen: serve(options, screen, execute))
     added.add_argument("--port", metavar="NUMBER", type=int, default=8080, help=t("help.serve_port"))
     added.add_argument("--watch", action="store_true", help=t("help.serve_watch"))
+    added.add_argument("--public", metavar="URL", help=t("help.serve_public"))
+    added.add_argument("--host", metavar="ADDRESS", default="127.0.0.1", help=t("help.serve_host"))
 
 
 def serve(options, screen, execute):
@@ -29,12 +31,18 @@ def serve(options, screen, execute):
         raise Refused(problem("refused.bad_port"))
     if options.watch:
         return watch(options, screen)
-    with Web(options.db, options.catalogue, execute, options.by, screen.t, options.port) as web:
+    public = options.public and public_address(options.public)
+    with Web(options.db, options.catalogue, execute, options.by, screen.t, options.port, options.host, public) as web:
         if screen.as_json:
             screen.data({"address": web.address})
         else:
             screen.text("web.started", address=web.address)
-            screen.text("web.started_open")
+            if not public:
+                screen.text("web.started_open")
+            else:
+                screen.text("web.started_public", listen=f"{options.host}:{web.server.server_port}")
+                if public.url.startswith("http://"):
+                    screen.text("web.started_http")
         screen.out.flush()
         if os.environ.get(WATCHED):
             threading.Thread(target=_stop_when_input_ends, args=(web,), daemon=True).start()

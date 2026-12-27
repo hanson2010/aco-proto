@@ -222,7 +222,12 @@
     "request_runbook": "预案名称，即不含 .json 的文件名",
     "report": "报告机场服务问题",
     "report_service": "机场服务标识",
-    "report_text": "您观察到的情况"
+    "report_text": "您观察到的情况",
+    "password": "为在服务器上登录 ACO 设置密码",
+    "password_name": "人员姓名",
+    "password_one_time": "生成一个首次登录时必须更改的随机密码并显示",
+    "serve_public": "人员访问 ACO 的地址，例如 https://aco.example.com；之后需用密码登录",
+    "serve_host": "ACO 监听的地址；在本机前置服务器之后使用 127.0.0.1"
   },
   "load": {
     "done": "已从来源 {{source}} 导入资源目录。",
@@ -391,7 +396,15 @@
     "run_ended": "运行 {{run}} 已结束。",
     "runbook_unfit": "预案 {{name}} 不适用于事件 {{number}} 的原因。",
     "runbook_tried": "已为事件 {{number}} 提出过预案 {{name}}。",
-    "no_service": "{{id}} 不是机场服务。"
+    "no_service": "{{id}} 不是机场服务。",
+    "password_length": "密码需要 {{least}} 到 {{most}} 个字符。",
+    "password_wrong": "当前密码不正确。",
+    "password_differ": "两次输入的密码不一致。",
+    "signin_wrong": "姓名或密码不正确。",
+    "signin_wait": "密码错误次数过多。请在 {{minutes}} 分钟后再试。",
+    "signed_out": "请登录。",
+    "must_change": "请先设置新密码。",
+    "bad_public": "{{address}} 不是有效的公开地址，例如 https://aco.example.com。"
   },
   "show": {
     "type": "类型：{{value}}",
@@ -927,7 +940,11 @@
     "refusal": "{{time}}  {{person}}：{{request}} {{about}}",
     "no_refusals": "没有因角色而被拒绝的请求。",
     "message": "{{time}}，运行 {{run}}  {{text}}",
-    "no_messages": "没有新消息。"
+    "no_messages": "没有新消息。",
+    "password_ask": "{{name}} 的新密码：",
+    "password_again": "再输入一次：",
+    "password_saved": "已保存 {{name}} 的密码；其登录已全部结束。",
+    "password_one_time": "{{name}} 的一次性密码：{{password}}。首次登录时必须更改。"
   },
   "message": {
     "supply": "供电即将接近限值：{{resources}}，预计最高达到限值的 {{highest}}%",
@@ -2133,7 +2150,26 @@
     "work_not_needed": "不需要",
     "work_from": "提出自",
     "work_about": "创建后成为下方的后续工作，负责人和截止日期也可以稍后设置；之后 ACO 会关注故障是否再次出现。选择“不需要”不作任何改变，并保留理由。",
-    "work_again": "创建此工作后故障再次出现：再次创建以保留，或标为不需要以撤回。"
+    "work_again": "创建此工作后故障再次出现：再次创建以保留，或标为不需要以撤回。",
+    "started_public": "人员使用姓名和密码登录。ACO 监听 {{listen}}。设置密码：aco password NAME",
+    "started_http": "该地址使用 http：密码会以明文在网络中传输。请在 ACO 前放置 HTTPS 前置服务器。",
+    "signin": "登录",
+    "signin_about": "请使用姓名和密码登录。密码由管理员提供。",
+    "signin_nobody": "尚无人可以登录。请在服务器上添加第一位管理员并为其设置密码，然后重新加载本页：",
+    "password": "密码",
+    "password_old": "当前密码",
+    "password_new": "新密码",
+    "password_again": "再次输入新密码",
+    "password_change": "更改密码",
+    "password_change_about": "至少 10 个字符。您的其他登录将结束。",
+    "password_first": "请先设置您自己的密码。",
+    "password_differ": "两次输入的新密码不一致。",
+    "password_changed": "密码已更改。",
+    "signout": "退出登录",
+    "password_reset": "重置密码",
+    "password_given": "{{name}} 的一次性密码：{{password}} 请转交本人；首次登录时必须更改。",
+    "password_none": "尚无密码",
+    "people_signin": "人员使用姓名和密码登录。忘记密码时由管理员重置。"
   },
   "explain": {
     "tip": {
