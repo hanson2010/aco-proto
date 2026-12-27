@@ -111,23 +111,27 @@ aco.example.com {
 ```
 
 Start ACO as a service that is started again after a restart (systemd on Linux, a task at startup on Windows). Stopping
-or starting it again ends the active run. On Debian with the code in /opt/aco, the files in [deploy](deploy/) run it as the
-user `aco` with the database and settings in /var/lib/aco and the log in /var/log/aco/aco.log. Set your address in
+or starting it again ends the active run. On Debian with your clone in /opt/aco and [uv](https://docs.astral.sh/uv/)
+installed for you, the files in [deploy](deploy/) run it as the existing user `www`, with its environment variables in
+/etc/aco/aco.env, the database and settings in /var/lib/aco and the log in /var/log/aco/aco.log. Set your address in
 `deploy/aco.service` first:
 
 ```
-sudo useradd --system --home-dir /var/lib/aco --shell /usr/sbin/nologin aco
-sudo install -d -o aco -g aco /var/lib/aco /var/log/aco
-sudo chown aco:aco /opt/aco/catalogue/runbooks
-cd /opt/aco && sudo UV_PYTHON_INSTALL_DIR=/opt/python uv venv --python 3.14
+cd /opt/aco
+sudo install -d -m 750 -o www -g www /var/lib/aco /var/log/aco
+sudo install -d /etc/aco && sudo install -m 640 -g www deploy/aco.env.example /etc/aco/aco.env
+sudo chgrp www catalogue/runbooks && sudo chmod g+w catalogue/runbooks
+sudo env UV_PYTHON_INSTALL_DIR=/opt/python "$(command -v uv)" python install 3.14 --no-bin
+uv venv --python /opt/python/cpython-3.14-linux-x86_64-gnu/bin/python3.14
 sudo install deploy/aco /usr/local/bin/aco
 sudo cp deploy/aco.service /etc/systemd/system/ && sudo cp deploy/aco.logrotate /etc/logrotate.d/aco
 aco person Li --role admin && aco password Li
 sudo systemctl enable --now aco
 ```
 
-`aco COMMAND` runs a command as the service does. The environment variables `ACO_DB` and `ACO_HOME` set the database file
-and the settings folder. Unexpected errors go to the log with their traceback. Commands on the server need no password:
+`aco COMMAND` runs a command as the service does. In /etc/aco/aco.env, `ACO_DB` and `ACO_HOME` set the database file and
+the settings folder, and the `ACO_LLM_` variables connect an LLM ([LLM support](docs/llm.md)); restart the service after a
+change. Unexpected errors go to the log with their traceback. Commands on the server need no password:
 whoever can use them there can act as any name with `--by`.
 
 ## Documentation
