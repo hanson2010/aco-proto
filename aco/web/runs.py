@@ -9,7 +9,7 @@ from ..pkg.errors import Refused, log_error, problem
 from ..signals.service import Signals
 from ..simulation.service import Simulation
 
-SPEEDS = (0, 1, 30, 120)  # times real time; 0: as fast as possible
+SPEEDS = (0, 1, 30)  # times real time; 0: as fast as possible
 USUAL = 30
 BEGIN = 20  # seconds in which a run either begins or is refused
 
@@ -60,7 +60,7 @@ class Runs:
                 if not isinstance(seed, int) or isinstance(seed, bool):
                     raise Refused(problem("refused.bad_command", command=str(seed)))
                 simulation.run(str(values.get("scenario")), seed, person=person,
-                               limits="fixed" if values.get("fixed") else "usual", actions=not values.get("without_actions"))
+                               limits="fixed" if values.get("fixed") else "usual", actions=not values.get("without_actions"), ask=bool(values.get("ask_cause")))
 
         def go():
             try:

@@ -1,6 +1,7 @@
 import json
 
 from aco.incidents import grouping
+from aco.incidents.experience import suggest
 from aco.incidents.ranges import normal_range
 from aco.pkg import times
 
@@ -410,6 +411,35 @@ class Decisions(Airport):
         similar, = self.run_scenario()["similar"]
         self.assertEqual(similar["origin"], "agreed")
         self.assertIn("Its cause was confirmed by choosing the first-ranked cause", self.run_aco("incident", "2")[1])
+
+    def test_calculated_cause(self):
+        ranked = [{"resource": name, "kind": "degraded", "score": score} for name, score in ((CORE, 0.6), (DATABASE, 0.5))]
+
+        def found(*cases, out=()):
+            result = suggest(ranked, out, [{"number": number, "resource": name, "share": 1} for number, name in enumerate(cases, 1)])
+            return result["cause"], result["score"], result["same"], result["alike"]
+
+        self.assertEqual(found(), (CORE, 0.6, [], []))  # only the ranking
+        self.assertEqual(found(DATABASE), (DATABASE, 0.67, [1], []))
+        self.assertEqual(found(DATABASE, CORE, CORE), (CORE, 0.64, [2, 3], []))
+        self.assertEqual(found("it:database:other"), (DATABASE, 0.5, [], [1]))
+        self.assertEqual(found(HOST, HOST), (HOST, 0.5, [1, 2], []))  # nobody ranked it, but people found it twice
+        self.assertEqual(found(HOST, HOST, out=[HOST]), (CORE, 0.3, [], []))  # measured and normal now
+
+    def test_calculated_cause_from_earlier_incidents(self):
+        self.run_scenario()
+        self.assertEqual(self.incidents.suggestion(1)["cases"], 0)
+        self.assertIsNotNone(self.incidents.suggestion(1)["changed"])
+        self.incidents.close(1, "Li")
+        self.run_scenario()
+        self.assertEqual(self.incidents.suggestion(2)["cases"], 0)  # nobody confirmed the earlier cause
+        self.incidents.confirm_cause(2, CORE, "Li")
+        self.assertIsNone(self.incidents.suggestion(2))
+        self.incidents.close(2, "Li")
+        self.run_scenario()
+        found = self.incidents.suggestion(3)
+        self.assertEqual(found["cases"], 1)
+        self.assertEqual(self.incidents.show(3)["candidates"][0]["resource"], DATABASE)  # the ranking stays as it is
 
     def test_confirm_and_close(self):
         self.run_scenario()

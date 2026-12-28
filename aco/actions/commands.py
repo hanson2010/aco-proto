@@ -50,6 +50,9 @@ def add_commands(commands, common, t):
     added.add_argument("--note", metavar="TEXT", help=t("help.finish_note"))
     added.add_argument("--found", metavar="FAILURE", help=t("help.finish_found"))
     added.add_argument("--replaced", metavar="PART", help=t("help.finish_replaced"))
+    added.add_argument("--cause", metavar="RESULT", help=t("help.finish_cause"))
+    command("check-cause", check_cause, "incident_number").add_argument("resource", metavar="RESOURCE", nargs="?",
+                                                                        help=t("help.check_cause_resource"))
 
 
 def _with_actions(run, options, screen):
@@ -423,6 +426,9 @@ def work_order(area, options, screen):
     screen.text("work_order.resource", 1, resource=words.resource(item["resource"]))
     screen.text("work_order.team", 1, team=t.content(item["team"]))
     screen.text("work_order.due", 1, time=screen.time(item["due"]))
+    if item["check"]:
+        screen.text(f"work_order.check_{item['check']['result'] or 'open'}", 1,
+                    resource=words.resource(item["check"]["cause"] or item["check"]["resource"]))
     if item["left"]:
         screen.line(words.left(item["resource"], item["left"]), 1)
     if item["advice"]:
@@ -464,7 +470,14 @@ def _failure(screen, failure, is_open):
         screen.text("work_order.ask", 1)
 
 
+def check_cause(area, options, screen):
+    order = area.work_order(area.check_cause(options.number, options.by, options.resource))
+    _saved(screen, "work_order.check_saved", {"incident": options.number, "work_order": order["number"], "resource": order["resource"]},
+           number=order["number"], person=options.by, time=screen.time(order["due"]),
+           resource=Words(area.signals, screen).resource(order["resource"]))
+
+
 def finish(area, options, screen):
-    area.finish_order(options.number, options.note, options.by, options.replaced, options.found)
+    area.finish_order(options.number, options.note, options.by, options.replaced, options.found, options.cause)
     _saved(screen, "work_order.finish_saved", {"work_order": options.number, "state": "closed"},
            number=options.number, person=options.by)

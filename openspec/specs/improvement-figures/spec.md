@@ -20,6 +20,13 @@ and undo rates, and the number of repeated faults.
 - **WHEN** a period contains no incident
 - **THEN** the figures are shown as not available instead of zero
 
+### Requirement: Least time for confirming a cause
+The system SHALL count at least the least time of an approval for a cause that was confirmed after the run stopped for it.
+
+#### Scenario: Confirmed while the clock stood still
+- **WHEN** a person confirms the cause at the simulated time at which the run stopped
+- **THEN** the time to recover is 3 minutes longer than in simulated time
+
 ### Requirement: Prototype goals
 The system SHALL show the figures against these goals: detection within 2 minutes, the correct
 cause among the first three in at least 80% of incidents, and less time to recover than without ACO.

@@ -193,7 +193,7 @@ class SameInBothLanguages(Case):
 
 GRAPH_COMMANDS = ("load", "find", "show", "impact", "causes", "history", "pending", "confirm", "conflicts", "decide",
                   "stale")
-RUN_COMMANDS = ("scenarios", "run", "runs", "incidents", "incident", "confirm-cause", "close", "receive", "evidence",
+RUN_COMMANDS = ("scenarios", "run", "runs", "incidents", "incident", "confirm-cause", "check-cause", "close", "receive", "evidence",
                 "quarantine", "expire", "continue", "mode", "actions", "action", "approve", "reject", "clear",
                 "work-orders", "work-order", "finish", "people", "person", "password", "refusals", "messages", "take", "services",
                 "noise", "maintenance", "choices", "request", "report", "reviews", "review", "accept", "decline",
@@ -287,7 +287,7 @@ class TextsInCode(Artificial, Case):
         outputs += [self.output(command, "--help") for command in GRAPH_COMMANDS + RUN_COMMANDS]
         for arguments in (("--help",), ("lang", "--help"), ("lang",), ("me", "--help"), ("me",), ("me", "WANG")):
             outputs.append(self.run_aco(*arguments, "--lang", "xx", own=False, locales=self.locales)[1])
-        self.check(outputs, "current", "other", "maybe", "extra", "unknown", "act", "advice", "usual", "fixed", "detect", "recover", "alerts", "actions",
+        self.check(outputs, "check", "current", "other", "maybe", "extra", "unknown", "act", "advice", "usual", "fixed", "detect", "recover", "alerts", "actions",
                    "undone", "repeats", "wear", "agreement")
 
     def test_direct_text_is_found(self):

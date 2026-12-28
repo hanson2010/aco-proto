@@ -126,6 +126,22 @@ ACO tries each action on a copy of the simulation first, and checks the result a
 recovers, the incident is closed. If not, the action is undone and a work order is created. If the action only
 changes to a standby, a work order for the repair stays open.
 
+With `run NAME --ask-cause`, a run in `mode act` also stops once for each incident whose cause a person has to confirm. It
+shows the calculated cause: the one that the ranking and similar earlier incidents together point to, with its reasons.
+`incident N` shows it too. Confirm that cause or another one with `confirm-cause N RESOURCE`, then let the run go on with
+`continue`, which also works without confirming. `conveyor-jam` is a scenario with an unknown cause.
+
+Instead of confirming, `check-cause N` sends staff to check the calculated cause on site, and `check-cause N RESOURCE` another
+one. This creates a work order. After `continue`, the run stops once when 15 simulated minutes have passed
+(`check_minutes` in `catalogue/actions.json`), also beyond the end of the scenario. You then play the staff and state the
+result with `finish N --note TEXT --cause RESULT`:
+
+| Result | What follows |
+|---|---|
+| `right` | The cause is confirmed, and ACO proposes its action if there is one |
+| A resource | This resource is confirmed as the cause instead |
+| `unknown` | The checked resource is ruled out, and a work order to check the next calculated cause is created, if one is left |
+
 A fire alarm stops all this: ACO withdraws and starts no action in the area, see [Safety-critical equipment](#safety-critical-equipment).
 
 Read the review of a closed incident and decide about the preventive records it proposes:
@@ -291,7 +307,7 @@ python -m aco areas apt:area:east-pier
 ```
 
 Announced maintenance of something in a crowded area that would begin before the crowd has gone is named there too, and
-admins and users receive one message about it. `maintenance --postpone N`, or Postpone on the Maintenance page, lets it
+admins and users receive one message about it. `maintenance --postpone N`, or Postpone on the Supervisor page, lets it
 wait: until then its alerts are treated as usual. When the area is no longer crowded, it begins and lasts as long as
 announced, never earlier than announced.
 
@@ -321,7 +337,8 @@ python -m aco figures --show recover
 seed with different settings, for example one with `run NAME --limits fixed`, which uses only fixed limits. Such
 comparison runs do not count in the figures.
 
-For each approval at least 3 minutes are counted, because a run stands still while it waits. How long a fault lasts without
+For each approval, and each cause confirmed after a run stopped for it, at least 3 minutes are counted, because a run
+stands still while it waits. How long a fault lasts without
 ACO is an assumption of the scenario. The figures do not prove results at a real airport.
 
 A fault is repeated if an earlier incident had the same confirmed cause and the same failure. If a preventive record was

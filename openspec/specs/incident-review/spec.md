@@ -119,11 +119,11 @@ changes nothing and keeps the reason.
 
 #### Scenario: Other kinds
 - **WHEN** a review proposes an inspection, rule change, drill or capacity item
-- **THEN** the page of the review does not show it and says how many proposed work items wait on the maintenance page
+- **THEN** the page of the review does not show it and says how many proposed work items wait on the supervisor page
 
 ### Requirement: Review document separates lessons and work
 The review document SHALL list failure modes under lessons for ACO and the other records under proposed work decided on
-the maintenance page.
+the supervisor page.
 
 #### Scenario: Export
 - **WHEN** a review with a failure mode and an inspection item is exported

@@ -4,8 +4,8 @@ import {S, t, T, esc, ic, nm, nf, cell, may, when, moment, comma, colon} from '.
 const json = value => esc(JSON.stringify(value))
 
 /** A button that runs a command. With `sheet` the answer is a long text and goes into the side panel. */
-export const doing = (args, label, icon, {main, sheet} = {}) =>
-  `<button class="btn ${main ? 'main' : ''}" data-do="${json(args)}" ${sheet ? `data-answer="${esc(sheet)}"` : ''}>${icon ? ic(icon) : ''}${esc(label)}</button>`
+export const doing = (args, label, icon, {main, sheet, go} = {}) =>
+  `<button class="btn ${main ? 'main' : ''}" data-do="${json(args)}" ${go ? 'data-go' : ''} ${sheet ? `data-answer="${esc(sheet)}"` : ''}>${icon ? ic(icon) : ''}${esc(label)}</button>`
 
 /** A button that opens the text of a reading command in the side panel. */
 export const reading = (args, label, icon = 'file-text') => `<button class="btn lite" data-sheet="${json(args)}" data-title="${esc(label)}">${ic(icon)}${esc(label)}</button>`
@@ -63,12 +63,12 @@ export const HELP = {
   lane_services: 'model_resources', near_limits: 'crowding', data_sources: 'data_sources', path: 'incidents', evidence: 'incidents', timeline: 'loop',
   possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', orders: 'model_actions',
   maintenance_windows: 'maintenance', limits: 'crowding', condition: 'maintenance', inspections: 'safety', cooling: 'crowding',
-  reviews: 'reviews', review: 'reviews', records: 'reviews', follow_ups: 'reviews', figures: 'reviews', compare: 'reviews', run_new: 'simulation',
+  reviews: 'reviews', review: 'reviews', records: 'reviews', follow_ups: 'reviews', proposed_work: 'reviews', figures: 'reviews', compare: 'reviews', run_new: 'simulation',
   runs: 'simulation', mode: 'model_actions', own: 'views', choice: 'priority', messages: 'priority', people: 'model_decisions', steps: 'loop',
   action: 'model_actions', order: 'model_actions', simulated: 'simulation', scenario: 'simulation', speed: 'simulation', seed: 'simulation',
-  fixed: 'simulation', without: 'simulation',
+  fixed: 'simulation', without: 'simulation', ask: 'simulation', suggested: 'incidents', decisions: 'model_decisions', staff_work: 'model_actions',
   // what of the model each page shows, beside its title, and the resource panel
-  page_overview: 'ontology', page_simulation: 'ontology', page_maintenance: 'ontology', page_incidents: 'ontology',
+  page_overview: 'ontology', page_supervisor: 'model_decisions', page_engineer: 'model_decisions', page_simulation: 'ontology',
   page_incident: 'ontology', page_reviews: 'ontology', page_review: 'ontology', page_settings: 'ontology', resource: 'model_resources',
 }
 /** The ⓘ mark of a place: its explanation on pointing or focus, its topic on a click. */
@@ -157,15 +157,26 @@ export function action(item, withIncident) {
 export function order(item, withIncident) {
   const open = item.state == 'open', number = `${item.number}`
   const fields = [area('note', t('order_note'), {required: true})]
+  if (item.check) fields.unshift(pick('cause', t('check_result'), [['right', t('check_right', {name: nm(item.resource)})], ['unknown', t('check_unknown')],
+    ...item.check.others.map(id => [id, t('check_other', {name: nm(id)})])], '', {empty: t('check_choose')}))
   if (item.failures.length) fields.push(pick('found', t('order_found'), item.failures, '', {empty: item.must_find ? null : t('not_stated')}))
   fields.push(field('replaced', t('order_replaced')))
+  const finish = open && may('work') ? form(['finish', number, '--cause=@cause', '--note=@note', '--found=@found', '--replaced=@replaced'], fields, t('order_finish')) : ''
   return `<section class="card order ${item.overdue ? 'late' : ''}"><div class="sub small">${withIncident && item.incident ? `<a class="to-inc" href="#/incident/${item.incident}">${T('incident')} ${item.incident} ›</a>${comma()}` : ''}${T('order')} ${number}${comma()}${
     open ? T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)}) : T('order_closed', {person: item.closed_by, time: when(item.closed_at)})}${hint('order')}</div>
     <h2 class="name">${esc(nm(item.resource))}</h2><p>${esc(item.reason)}</p>${item.team ? `<p class="sub small">${esc(item.team)}</p>` : ''}
     ${item.steps.length ? `<ol class="small">${item.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
     ${item.note ? `<p class="note original">${esc(item.note)}</p>` : ''}${item.finding ? `<p class="small">${T('order_found')}: ${esc(item.finding)}</p>` : ''}
-    ${open && may('work') ? fold(`finish ${number}`, t('order_finish'), form(['finish', number, '--note=@note', '--found=@found', '--replaced=@replaced'], fields, t('order_finish'))) : ''}</section>`
+    <div class="row more">${reading(['work-order', number], t('details'))}</div>
+    ${finish && (item.check?.waits ? finish : fold(`finish ${number}`, t(item.check ? 'check_enter' : 'order_finish'), finish))}</section>`
 }
+
+/** The cause that the ranking and earlier incidents point to, for the person who has to confirm it or sends staff to check it. */
+export const suggested = ({number, priority: level, suggestion}, withIncident) => suggestion ? cardOf('suggested', `${withIncident ? `<div class="sub small">${priority(level)} <a class="to-inc" href="#/incident/${number}">${T('incident')} ${number} ›</a></div>` : ''}
+  <h2 class="name">${esc(suggestion.text)}</h2><ul class="small">${suggestion.reasons.map(text => `<li>${esc(text)}</li>`).join('')}</ul>
+  <p class="note">${suggestion.check ? T('check_going', {name: nm(suggestion.check.resource), time: when(suggestion.check.due), order: suggestion.check.order}) : T('suggested_check')}</p>${
+    may('work') && suggestion.cause ? `<div class="row">${doing(['confirm-cause', `${number}`, suggestion.cause], t('suggested_confirm'), 'check', {main: true})}${
+      suggestion.check ? '' : doing(['check-cause', `${number}`, suggestion.cause], t('check_send'), 'user', {go: true})}</div>` : ''}`, {kind: 'decision'}) : ''
 
 export const service = (id, state, sub, about = '') => `<button class="svc ${state}" data-r="${esc(id)}" ${about ? `data-tip="${esc(about)}"` : ''}>${cell(state)}<span>${esc(nm(id))}<small>${sub}</small></span></button>`
 export {moment}

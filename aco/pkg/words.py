@@ -36,6 +36,8 @@ class Words:
             values["minutes"] = item["minutes"]
         elif item["kind"] == "reported":
             values |= {"service": self.name(item["service"]), "text": item["text"]}
+        elif item["kind"] in ("check_sent", "ruled_out"):
+            values["resource"] = self.name(item["resource"])
         elif item["kind"] == "refused":
             values["name"] = item["runbook"]
         elif item["kind"] == "action":
@@ -74,6 +76,24 @@ class Words:
             yield self.origin(found["warning"])
         else:
             yield from self.opinion(found["opinion"])
+
+    def suggestion(self, found):
+        """The calculated cause of an incident that a person has to confirm, then its reasons."""
+        t = self.t
+        if found is None:
+            yield t("suggestion.none")
+            return
+        yield t("suggestion.cause", cause=self.resource(found["cause"]), kind=t(f"cause.{found['kind']}"), score=found["score"])
+        yield t("suggestion.ranked", place=found["place"], score=found["ranking"]) if found["place"] else t("suggestion.not_ranked")
+        for name in ("same", "alike"):
+            if found[name]:
+                yield t(f"suggestion.{name}", count=len(found[name]), all=found["cases"], numbers=", ".join(few(list(map(str, found[name])))))
+        if not found["same"] and not found["alike"]:
+            yield t("suggestion.other_cases" if found["cases"] else "suggestion.no_cases", all=found["cases"])
+        if found["changed"]:
+            yield t("suggestion.changed", time=self.time(found["changed"]))
+        if found["failure"]:
+            yield t("suggestion.failure", name=t.content(found["failure"]))
 
     def opinion(self, found):
         """What the learned method says about a resource at present."""

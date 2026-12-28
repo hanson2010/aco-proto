@@ -131,6 +131,74 @@ class WaitingRuns(Recovery):
         self.simulation.go_on()
         self.assertEqual(self.actions.show(1)["state"], "verified")  # T1 needs no approval
 
+    def test_stop_for_an_unknown_cause(self):
+        name = self.unknown()
+        self.assertEqual(self.start(name)["state"], "finished")  # as before, unless the run is started so
+        self.start(name, ask=True)
+        number, = self.result["causes"]
+        self.assertEqual((self.result["state"], self.result["actions"], self.incidents.show(number)["result"]), ("waiting", [], "unknown"))
+        self.assertEqual(self.actions.asked_at(number), self.signals.run(2)["now"])
+        self.again()
+        self.assertEqual(self.simulation.go_on()["state"], "finished")  # once for each incident, also after a new start
+        self.start(name, ask=True)
+        number, = self.result["causes"]
+        self.incidents.confirm_cause(number, self.incidents.suggestion(number)["cause"], "Li")
+        self.assertEqual(self.actions.asked(3), [])
+        self.actions.set_mode("advice", "Li")
+        self.assertEqual(self.start(name, ask=True)["state"], "finished")
+
+    def checked(self, **options):
+        """A run that stopped for the result of a check on site, with its incident and work order."""
+        self.start(self.unknown(), ask=True, **options)
+        number, = self.result["causes"]
+        order = self.actions.check_cause(number, "Li")
+        self.assertEqual(self.refused(self.actions.check_cause, number, "Li"), "refused.check_open")
+        sent = self.signals.run(self.result["run"])["now"]
+        self.again()
+        self.result = self.simulation.go_on()
+        self.assertEqual((self.result["state"], self.result["checks"], self.signals.run(self.result["run"])["now"] - sent), ("waiting", [order], 900))
+        return number, order
+
+    def test_check_on_site(self):
+        self.runbook(when={})
+        self.again()
+        number, order = self.checked()
+        self.assertEqual(self.reasons(), ["work_order.check_cause"])
+        self.assertEqual(self.refused(self.actions.finish_order, order, "seen", "Li"), "refused.no_check_result")
+        first = self.incidents.suggestion(number)["cause"]
+        self.actions.finish_order(order, "not here", "Zhao", cause="unknown")
+        self.assertEqual(self.incidents.checked(number), (first,))
+        found = self.incidents.suggestion(number)
+        others = [item for item in self.actions.work_orders(incident=number) if item["state"] == "open"]
+        self.assertEqual([item["resource"] for item in others], [found["cause"]] if found else [])  # the next cause, if there is one
+
+    def test_confirmed_on_site(self):
+        number, order = self.checked()
+        self.actions.finish_order(order, "it hangs", "Zhao", cause="right")
+        self.assertEqual(self.incidents.show(number)["confirmed"]["by"], "Zhao")
+        self.assertEqual(self.simulation.go_on()["state"], "finished")
+        self.assertEqual(self.refused(self.actions.check_cause, number, "Li"), "refused.run_ended")
+
+    def test_action_after_a_check(self):
+        """The run goes on beyond the end of its scenario, so that the action can still be approved and checked."""
+        self.start("stalled-feed", ask=True)
+        order = self.actions.check_cause(1, "Li")
+        self.assertEqual(self.simulation.go_on()["checks"], [order])
+        self.actions.finish_order(order, "stalled", "Zhao", cause="right")
+        for name in ("Li", "Wang")[:self.actions.show(1)["approvals_needed"]]:
+            self.actions.approve(1, name)
+        self.assertEqual(self.simulation.go_on()["state"], "finished")
+        self.assertEqual((self.actions.show(1)["state"], self.incidents.show(1)["state"]), ("verified", "closed"))
+
+    def test_result_while_the_run_goes_on(self):
+        """The run stops for the approval, because the action waited for the cause."""
+        self.start("stalled-feed", ask=True)
+        order = self.actions.check_cause(1, "Li")
+        self.simulation.go_on(minutes=2)
+        self.actions.finish_order(order, "stalled", "Zhao", cause="right")
+        found = self.simulation.go_on()
+        self.assertEqual((found["state"], found["actions"], found["checks"]), ("waiting", [1], []))
+
     def test_confirmed_other_cause_makes_the_action_outdated(self):
         self.start()
         self.incidents.confirm_cause(1, GATEWAY, "Li")

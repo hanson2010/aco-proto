@@ -168,7 +168,7 @@ class Export(Closed):
         self.assertEqual(self.run_aco("review", "1", "--export", str(file), "--lang", "zh-CN")[0], 0)
         text = file.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# 第 1 次运行事件 1 的复盘"))
-        for part in ("## 时间线", "## 影响", "## 给 ACO 的经验", "## 建议的工作（在“维护”页决定）", "- 08:16:35"):
+        for part in ("## 时间线", "## 影响", "## 给 ACO 的经验", "## 建议的工作（在“主管”页决定）", "- 08:16:35"):
             self.assertIn(part, text)
         file.write_text("mine", encoding="utf-8")
         code, _, error = self.run_aco("review", "1", "--export", str(file))

@@ -13,7 +13,7 @@ from .plant import Plant
 from .scoring import score
 from .store import Store
 
-LONGER = 900  # seconds that a run may go on after its end to finish the check of an action
+LONGER = 900  # seconds that a run may go on after its end, or after the last check of a cause, to finish an action
 
 
 class Site:
@@ -70,10 +70,11 @@ class Simulation:
         return [{"name": name, "scenarios": [dict(zip(("name", "title", "minutes"), item)) for item in items]}
                 for name, items in self.files.groups()]
 
-    def run(self, name, seed=1, real_time=False, *, person, limits="usual", actions=True):
+    def run(self, name, seed=1, real_time=False, *, person, limits="usual", actions=True, ask=False):
         """Runs a scenario until it ends or waits for people. Returns the number of the run and its state.
 
         limits: usual or fixed; actions: whether ACO may propose anything. Both are for comparisons.
+        ask: whether the run also waits when a person has to confirm a cause.
         """
         self.people.need(person, "run", "run", name)
         scenario = self.files.scenario(name)
@@ -99,6 +100,8 @@ class Simulation:
             self.incidents.begin(run, scenario["used_before"], limits == "fixed")
             if not actions:
                 self.actions.stay_out(run)
+            if ask:
+                self.actions.ask_causes(run)
             settings = self.incidents.settings
             self.signals.take(run, [*plant.sources(plant.start), *(
                 {"kind": "source", "source": f"equipment {number}", "at": times.text(plant.start), **source}
@@ -216,7 +219,9 @@ class Simulation:
             if waits:
                 self.incidents.save(run)
                 self._set(run, state="waiting")
-                return {"run": run, "state": "waiting", "at": times.text(now), "actions": self.actions.waiting(run)}
+                return {"run": run, "state": "waiting", "at": times.text(now), "actions": self.actions.waiting(run),
+                        "causes": self.actions.asked(run),
+                        "checks": [item["work_order"] for item in self.actions.under_check(run) if item["told"]]}
             self.actions.finish(run, now, Site(self, plant, run, now))
             result = self._score(plant.scenario["expected"], run)
             self.signals.expire(run)
@@ -256,7 +261,8 @@ class Simulation:
             self.incidents.step(run, now)
             waits = self.actions.step(run, now, site)
             self.slowest = max(self.slowest, time.monotonic() - before)
-            ended = now >= plant.end and (not self.actions.busy(run) or now >= plant.end + LONGER)
+            ended = now >= plant.end and (not self.actions.busy(run, now)
+                                          or now >= max(plant.end, self.actions.last_check(run) or 0) + LONGER)
             if ended or waits or now >= stop:
                 return now, not ended
             now += plant.step

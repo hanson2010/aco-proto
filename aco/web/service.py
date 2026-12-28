@@ -14,7 +14,7 @@ from .server import Reply, Server
 from .views import Views
 
 # The first word of every command that a page may run. The services check the rights of the person, as on the command line.
-CHANGES = ("take", "confirm-cause", "close", "approve", "reject", "request", "clear", "report", "finish", "alarm-over", "inspected",
+CHANGES = ("take", "confirm-cause", "check-cause", "close", "approve", "reject", "request", "clear", "report", "finish", "alarm-over", "inspected",
            "maintenance", "accept", "decline", "follow-up", "mode", "person", "choices", "explain", "suggest", "ask", "lessons",
            "draft-report", "judge", "accept-draft", "decline-draft", "assistant")
 READS = ("incident", "action", "work-order", "review", "figures", "compare", "impact", "causes", "history", "failures", "cooling",

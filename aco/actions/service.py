@@ -14,8 +14,9 @@ from .cooling import CoolingAdvice
 from .runbooks import Runbooks, filled
 from .store import Store, dump
 
-SETTINGS = ("settled_s", "due_hours.P0", "due_hours.P1", "due_hours.P2", "due_hours.P3")
+SETTINGS = ("settled_s", "check_minutes", "due_hours.P0", "due_hours.P1", "due_hours.P2", "due_hours.P3")
 RUNNING = ("proposed", "started", "carried_out", "not_completed", "check_failed", "interrupted")
+INSPECT = ("work_order.unknown_cause", "work_order.learned")  # work orders that a check of the cause replaces
 UNDECIDED = ("proposed", "rehearsed", "approved_once", "risk_risen", "approved")
 OPEN = ("rehearsed", "approved_once", "risk_risen")  # an approval is still missing
 NOTED = ("proposed", "advised", "rejected", "approved", "approved_once", "risk_risen", "carried_out", "verified",
@@ -53,6 +54,146 @@ class Actions:
         """Nothing is proposed or ordered in this run. It shows what happens without ACO."""
         self.store.db.execute("INSERT INTO actions_without VALUES (?)", (run,))
 
+    def ask_causes(self, run):
+        """This run also stops when a person has to confirm the cause of an incident."""
+        self.store.db.execute("INSERT INTO actions_ask VALUES (?)", (run,))
+
+    def _asks(self, run):
+        return self.store.mode()["mode"] == "act" and bool(self.store.rows("SELECT 1 FROM actions_ask WHERE run = ?", run))
+
+    def _ask(self, incident, run, now):
+        """Whether the run stops now for the cause of this incident, which happens once: when alerts have settled, and for an
+        unknown cause when its window is over, because until then the cause may still be found."""
+        number, closed = incident["number"], incident["window_closed"]
+        known = incident["analysis"], closed, incident["doubt"]
+        if incident["confirmed"] or self.seen.get(("cause", number)) == known \
+                or not (closed or now - incident["raised"] >= self.settings["settled_s"]):
+            return False
+        self.seen["cause", number] = known
+        shown = self.incidents.show(number)
+        if not self.incidents.needs_person(shown) or shown["result"] == "unknown" and not closed:
+            return False
+        return bool(self.store.db.execute("INSERT OR IGNORE INTO actions_asked VALUES (?, ?, ?)", (number, run, now)).rowcount)
+
+    def asked(self, run):
+        """Numbers of the incidents for which the run stopped and whose cause nobody has confirmed yet."""
+        numbers = {row["incident"] for row in self.store.rows("SELECT incident FROM actions_asked WHERE run = ?", run)} \
+            - {item["incident"] for item in self.under_check(run)}
+        return [item["number"] for item in self.incidents.open(run) if item["number"] in numbers and not item["confirmed"]] \
+            if numbers else []
+
+    # --- checks of a cause on site
+
+    def check_cause(self, number, person, resource=None):
+        """Sends staff to check on site whether a resource, by default the calculated cause, is the cause of an incident.
+        Returns the number of the work order. The run stops for the result when the time for the check is over."""
+        person, shown = self.people.need(person, "work", "check-cause", number), self.incidents.show(number)
+        run = shown["run"]
+        if shown["state"] != "open":
+            raise Refused(problem(f"refused.incident_{shown['state']}", number=str(number)))
+        if self.signals.run(run)["ended"] is not None:
+            raise Refused(problem("refused.run_ended", run=str(run)))
+        if self._stays_out(run):
+            raise Refused(problem("refused.run_without_actions", run=str(run)))
+        if not self.incidents.needs_person(shown):
+            raise Refused(problem("refused.cause_known", number=str(number)))
+        going = next((item for item in self.under_check(run) if item["incident"] == number), None)
+        if going:
+            raise Refused(problem("refused.check_open", number=str(number), order=str(going["work_order"])))
+        if resource is None:
+            found = self.incidents.suggestion(number)
+            if found is None:
+                raise Refused(problem("refused.no_cause_left", number=str(number)))
+            resource = found["cause"]
+        elif resource not in self.signals.known:
+            raise Refused(problem("refused.unknown_resource", id=resource))
+        if not shown["taken_by"]:
+            self.incidents.take(number, person)
+        return self._send(run, number, resource, person)
+
+    def _send(self, run, incident, resource, person):
+        """An open work order that only asks to look for the cause becomes this check, so that there is one for it."""
+        now, owner = self._now(run), self.signals.resources[resource]
+        due = now + round(self.settings["check_minutes"] * 60)
+        values = {"reason": dump(problem("work_order.check_cause", id=resource)), "steps": dump([]),
+                  "next_check": dump({"check": "inspect", "resource": resource}), "resource": resource,
+                  "team": dump(owner["team"] or "–"), "due": due}
+        with self.store.change():
+            order = next((item["number"] for item in self.store.work_orders(incident=incident)
+                          if item["state"] == "open" and item["reason"][0] in INSPECT), None)
+            if order:
+                names = ", ".join(f"{name} = ?" for name in values)
+                self.store.db.execute(f"UPDATE actions_work_order SET {names} WHERE number = ?", (*values.values(), order))
+            else:
+                order = self.store.add("work_order", run=run, incident=incident, action=None, created=now, **values)
+            self.store.add("check", work_order=order, run=run, incident=incident, resource=resource, person=person, at=now, due=due)
+        self.incidents.note_check(incident, "check_sent", resource, person)
+        return order
+
+    def under_check(self, run):
+        """Checks without a result whose incident is open and has no confirmed cause; incident: the one it now belongs to."""
+        found = [item for item in self.store.checks(run) if item["result"] is None]
+        needed = {item["number"] for item in self.incidents.open(run) if not item["confirmed"]} if found else ()
+        found = [{**item, "incident": self.incidents.current(item["incident"])} for item in found]
+        return [item for item in found if item["incident"] in needed]
+
+    def _look_for_checks(self, run, now):
+        """Whether the run stops now: once for each check, for its result when its time is over, or for the approval of an
+        action that waited for a cause that was confirmed while the run went on."""
+        wait, open_checks = False, {item["work_order"] for item in self.under_check(run)}
+        for check in self.store.checks(run):
+            if check["told"] or check["result"] is None and now < check["due"]:
+                continue
+            self.store.db.execute("UPDATE actions_check SET told = ? WHERE work_order = ?", (now, check["work_order"]))
+            if check["result"] is None:
+                wait |= check["work_order"] in open_checks
+            elif check["cause"] and self.store.mode()["mode"] == "act":
+                number = self.incidents.current(check["incident"])
+                wait |= any(item["state"] in OPEN and self._needed_now(item, self._risk(item, now)["level"]) > 0
+                            for item in self.store.proposals(incident=number))
+        return wait
+
+    def last_check(self, run):
+        """When the last check of the run was due, in seconds, or None."""
+        return max((item["due"] for item in self.store.checks(run)), default=None)
+
+    def _check_result(self, order, check, cause):
+        """right, other or unknown, and the cause that follows from what the staff stated."""
+        if check is None:
+            if cause is not None:
+                raise Refused(problem("refused.not_a_check", number=str(order["number"])))
+            return None, None
+        if not cause:
+            raise Refused(problem("refused.no_check_result", number=str(order["number"])))
+        if cause == "unknown":
+            return "unknown", None
+        if cause in ("right", check["resource"]):
+            return "right", check["resource"]
+        if cause not in self.signals.known:
+            raise Refused(problem("refused.unknown_resource", id=cause))
+        return "other", cause
+
+    def _checked(self, check, result, cause, person):
+        """What the staff found decides about the cause. When it is ruled out, the next calculated one is checked."""
+        self.store.db.execute("UPDATE actions_check SET result = ?, cause = ? WHERE work_order = ?",
+                              (result, cause, check["work_order"]))
+        number = self.incidents.current(check["incident"])
+        shown = self.incidents.show(number)
+        if shown["state"] != "open":
+            return
+        if cause:
+            self.incidents.confirm_cause(number, cause, person)
+        elif not shown["confirmed"]:
+            self.incidents.note_check(number, "ruled_out", check["resource"], person)
+            found = self.incidents.suggestion(number)
+            if found and self.signals.run(check["run"])["ended"] is None:
+                self._send(check["run"], number, found["cause"], person)
+
+    def asked_at(self, incident):
+        """When the run stopped for the cause of an incident, in seconds, or None."""
+        found = self.store.rows("SELECT at FROM actions_asked WHERE incident = ?", incident)
+        return found[0]["at"] if found else None
+
     def _stays_out(self, run):
         return bool(self.store.rows("SELECT 1 FROM actions_without WHERE run = ?", run))
 
@@ -63,8 +204,11 @@ class Actions:
             return False
         self._look_for_alarms(run, now)
         self._look_for_missed(run, now)
+        asks = self._asks(run)
         for incident in self.incidents.open(run):
             wait |= self._consider(incident, run, now, site)
+            wait |= asks and self._ask(incident, run, now)
+        wait |= self._look_for_checks(run, now)
         wait |= self.cooling.look(run, now)
         for proposal in self.store.proposals(run=run):
             state = proposal["state"]
@@ -79,8 +223,16 @@ class Actions:
                 self._check(proposal, now, site)
         return wait
 
-    def busy(self, run):
-        """An action still has to be checked. A run does not go on only to check a cooling setting."""
+    def busy(self, run, now):
+        """A cause is being checked on site, an action that followed from such a check waits, or an action still has to be
+        checked. A run does not go on only to check a cooling setting."""
+        checks = self.store.checks(run)
+        if any(item["result"] is None and item["told"] in (0, now) for item in checks):  # now: the run stops for it
+            return True
+        after = {self.incidents.current(item["incident"]) for item in checks if item["cause"]}
+        waiting = (*OPEN, "approved") if self.store.mode()["mode"] == "act" else ()
+        if after and any(item["incident"] in after and item["state"] in waiting for item in self.store.proposals(run=run)):
+            return True
         return any(item["state"] in ("started", "carried_out") and not item["content"].get("setting") for item in self.store.proposals(run=run))
 
     def waiting(self, run):
@@ -211,7 +363,7 @@ class Actions:
         """last: the cause will not change any more, or the resources have changed."""
         number, areas = incident["number"], self._areas(run)
         known = (incident["analysis"], incident["window_closed"], incident["confirmed"], incident["again"], incident["doubt"],
-                 self.store.requested(number), tuple(sorted(areas.items())))
+                 self.store.requested(number), tuple(sorted(areas.items())), incident["checked"])
         for resource, metric in incident["unsafe"]:  # people have to act now, whatever the cause is
             if (number, resource, metric) not in self.seen:
                 self.seen[number, resource, metric] = True
@@ -223,7 +375,7 @@ class Actions:
             return False
         self.seen[number] = known
         shown = self.incidents.show(number)
-        unknown = shown["result"] == "unknown" and not shown["confirmed"]
+        unknown = not shown["confirmed"] and (shown["result"] == "unknown" or shown["cause"] in incident["checked"])
         wish, learned = self.store.requested(number), shown["learned"]
         if learned and learned["alone"] and not shown["confirmed"] and not wish:  # people look before anything is proposed
             content, reason, runbook = None, ("work_order.learned", None), None
@@ -242,6 +394,8 @@ class Actions:
             if last or not unknown and rules.certain(shown):
                 name, values = reason or ("work_order.unknown_cause" if unknown else "work_order.declining"
                                           if rules.cause(shown)[1] == "declining" else "work_order.no_runbook", None)
+                if name in INSPECT and any(self.incidents.current(item["incident"]) == number for item in self.store.checks(run)):
+                    return False  # staff look for the cause already, or have done so
                 self.order({"number": None, "run": run, "incident": number}, name, now, values=values,
                             resource=rules.cause(shown)[0], check=shown["next_check"],
                             quiet=runbook and runbook.get("quiet_time"),
@@ -723,14 +877,17 @@ class Actions:
         self.store.add("block", resource=resource, action=blocked[resource], state="cleared",
                        recorded=self._recorded(), person=person, note=note)
 
-    def finish_order(self, number, note, person, replaced=None, found=None):
-        """replaced: the worn part that was replaced, if there was one. found: the failure that was found on site."""
+    def finish_order(self, number, note, person, replaced=None, found=None, cause=None):
+        """replaced: the worn part that was replaced, if there was one. found: the failure that was found on site.
+        cause: the result of a check of the cause: right, unknown, or the resource that is the cause instead."""
         person, order = self.people.need(person, "work", "finish", number), self.work_order(number)
         if order["state"] == "closed":
             raise Refused(problem("refused.work_order_closed", number=str(number)))
         note = self._needed(note, "refused.no_note")
         replaced = None if replaced is None else self._needed(replaced, "refused.no_part")
-        self._check_finding(order, found)
+        check = next(iter(self.store.checks(order=number)), None)
+        result, cause = self._check_result(order, check, cause)
+        self._check_finding(order, found, needed=check is None)
         self.store.db.execute("UPDATE actions_work_order SET state = 'closed', note = ?, closed_by = ?, closed_at = ?,"
                               " replaced = ?, failure = ? WHERE number = ?",
                               (note, person, self._now(order["run"]), replaced, dump(order["failure"]), number))
@@ -738,11 +895,13 @@ class Actions:
             self.incidents.found(order["incident"], order["resource"], found, number, note, person)
         if replaced:
             self.incidents.replaced(order["run"], order["resource"], replaced, number, person)
+        if check:
+            self._checked(check, result, cause, person)
 
-    def _check_finding(self, order, found):
+    def _check_finding(self, order, found, needed=True):
         """Whoever closes a work order that names a failure says what was really wrong."""
         if found is None:
-            if order["failure"] and not self.incidents.finding(order["incident"]):
+            if needed and order["failure"] and not self.incidents.finding(order["incident"]):
                 raise Refused(problem("refused.no_finding", names=", ".join(self.incidents.findings(order["resource"]))))
         elif order["incident"] is None:
             raise Refused(problem("refused.finding_without_incident", number=str(order["number"])))
@@ -797,6 +956,9 @@ class Actions:
             order = {**order, "failure": self.incidents.suggested(order["incident"], order["resource"])}
         finding = order["incident"] and self.incidents.finding(order["incident"])
         order["finding"] = finding if finding and finding["work_order"] == order["number"] else None
+        order["check"] = next(({"resource": item["resource"], "due": times.text(item["due"]), "result": item["result"], "cause": item["cause"],
+                                "waits": bool(item["told"]) and item["result"] is None}
+                               for item in self.store.checks(order=order["number"])), None)
         order["left"], order["advice"] = self._worn(order)
         order["quiet"] = order["quiet"] and {name: times.text(at) for name, at in order["quiet"].items()}
         if order["quiet"] and order["advice"] and order["advice"]["reason"] == "quiet":  # it names the better time

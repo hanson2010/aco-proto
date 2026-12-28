@@ -11,6 +11,7 @@ from .alerts import Watcher, alone
 from .availability import Availability, read_targets
 from .causes import Analysis
 from .crowding import Crowding
+from .experience import suggest
 from .failures import read_failures
 from .knowledge import Knowledge
 from .learned import BLOCK, BLOCKS, LOOK, Learned, block, seen
@@ -228,6 +229,7 @@ class Incidents:
             found.append({"number": row["number"], "analysis": row["analysis"], "window_closed": bool(row["window_closed"]),
                           "raised": max((alert["raised"] for alert in alerts), default=row["opened"]),
                           "confirmed": row["cause"], "again": row["again"], "doubt": row["doubt"],
+                          "checked": self.checked(row["number"]),
                           "unsafe": sorted({(alert["resource"], alert["metric"]) for alert in alerts
                                             if alert["kind"] == "unsafe"})})
         return found
@@ -236,6 +238,9 @@ class Incidents:
         """The number of the incident that a merged one now belongs to, otherwise its own."""
         incident = self.store.incident(number)
         return self.current(incident["merged_into"]) if incident["merged_into"] else number
+
+    def run_of(self, number):
+        return self.store.incident(number)["run"]
 
     def merged(self, run, number):
         """The numbers of the incidents that were merged into this one."""
@@ -460,11 +465,12 @@ class Incidents:
                 "confirmed": self._confirmed(incident), "urgent": bool(incident["urgent"]),
                 "priority": incident["priority"], "taken_by": incident["taken_by"]}
 
-    @staticmethod
-    def _certainty(incident, content):
-        """A cause that the LLM doubts with evidence needs a person, like one that the rules are not sure of."""
+    def _certainty(self, incident, content):
+        """A cause that the LLM doubts with evidence, or that staff ruled out on site, needs a person, like one that the
+        rules are not sure of."""
         doubt = None if incident["cause"] else json.loads(incident["doubt"] or "null")
-        return {"result": "to_confirm" if doubt and content["result"] == "likely" else content["result"], "doubt": doubt}
+        out = not incident["cause"] and content["candidates"][0]["resource"] in self.checked(incident["number"])
+        return {"result": "to_confirm" if (doubt or out) and content["result"] == "likely" else content["result"], "doubt": doubt}
 
     def peaks(self, run):
         """What belongs to the same flight peak: overloads, crowding and circuits near their limit. They stay separate.
@@ -727,6 +733,34 @@ class Incidents:
         return result
 
     @staticmethod
+    def needs_person(shown):
+        """Whether a person has to find the cause of an incident, as show gives it: the rules are not sure of it, or only
+        the learned method found it. An alarm has no cause to confirm."""
+        return shown["state"] == "open" and not shown["confirmed"] and shown["cause_kind"] != "alarm" and (
+            shown["result"] != "likely" or bool(shown["learned"] and shown["learned"]["alone"]))
+
+    def suggestion(self, number):
+        """The cause that the ranking and earlier incidents together point to, with its reasons. None when the cause is
+        confirmed, the incident is not open, or staff ruled out every possible cause on site. Earlier incidents count when a person confirmed their cause, or an action
+        on it was verified."""
+        incident = self.store.incident(number)
+        if incident["state"] != "open" or incident["cause"]:
+            return None
+        content, mine, cases = json.loads(self._analysis(incident)["content"]), self._signature(incident), []
+        for row in self.store.rows("SELECT * FROM incidents_incident WHERE state = 'closed' AND number < ?"
+                                   " AND (cause IS NOT NULL OR recovery IS NOT NULL) ORDER BY number", number):
+            share = self._share(mine["alerts"], self._signature(dict(row))["alerts"])
+            cause = row["cause"] or json.loads(self._analysis(row)["content"])["candidates"][0]["resource"]
+            if share and cause in self.signals.known:
+                cases.append({"number": row["number"], "resource": cause, "share": share})
+        found = suggest(content["candidates"], [item["resource"] for item in content.get("ruled_out", ())], cases, self.checked(number))
+        if found is None:
+            return None
+        change, match = content["trigger"]["change"], self.knowledge.match(number)
+        return {**found, "changed": times.text(change["at"]) if change and change["resource"] == found["cause"] else None,
+                "failure": match["fits"][0]["name"] if match and match["fits"] and match["resource"] == found["cause"] else None}
+
+    @staticmethod
     def _origin(incident):
         """How the cause of an incident was found: against or in agreement with the ranking, confirmed before
         agreement was recorded, or not confirmed."""
@@ -766,6 +800,15 @@ class Incidents:
                               cause_by=person, cause_at=now, cause_agreement=agreement)
             self._compare(self.store.incident(number), now)
             self._take(self.store.incident(number), person, now)
+
+    def note_check(self, number, kind, resource, person):
+        """Staff were sent to check a cause on site (check_sent), or found that it is not the cause (ruled_out)."""
+        self.store.event(number, self.signals.run(self.store.incident(number)["run"])["now"], kind, person, resource=resource)
+
+    def checked(self, number):
+        """The resources that staff ruled out as the cause on site."""
+        return tuple(sorted({json.loads(row["detail"])["resource"] for row in self.store.rows(
+            "SELECT detail FROM incidents_event WHERE incident = ? AND kind = 'ruled_out'", number)}))
 
     def need_confirmation(self, number, resource, kind, use):
         """The LLM suggested another cause with evidence. use: number of this suggestion in the records of the LLM."""

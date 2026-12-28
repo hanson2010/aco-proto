@@ -8,7 +8,7 @@ from ..collection.service import Collection
 from ..graph.service import Graph
 from ..incidents.service import Incidents
 from ..pkg import cli
-from ..pkg.words import simulated_time, version_lines
+from ..pkg.words import Words, simulated_time, version_lines
 from ..signals.service import Signals
 from .service import Simulation
 
@@ -25,6 +25,7 @@ def add_commands(commands, common, t):
     added.add_argument("--real-time", action="store_true", help=t("help.run_real_time"))
     added.add_argument("--limits", choices=("usual", "fixed"), default="usual", help=t("help.run_limits"))
     added.add_argument("--without-actions", action="store_true", help=t("help.run_without_actions"))
+    added.add_argument("--ask-cause", action="store_true", help=t("help.run_ask_cause"))
     added = command("continue", go_on)
     added.add_argument("--run", metavar="NUMBER", type=int, help=t("help.continue_run"), dest="run_number")
     added.add_argument("--minutes", metavar="NUMBER", type=float, help=t("help.continue_minutes"))
@@ -79,7 +80,7 @@ def learn(simulation, options, screen):
 
 def run_scenario(simulation, options, screen):
     _result(simulation, simulation.run(options.name, options.seed, options.real_time, person=options.by,
-                                       limits=options.limits, actions=not options.without_actions), screen)
+                                       limits=options.limits, actions=not options.without_actions, ask=options.ask_cause), screen)
 
 
 def go_on(simulation, options, screen):
@@ -132,6 +133,17 @@ def _result(simulation, result, screen):
             key, values = order["reason"]
             screen.text("run.work_order", 2, number=order["number"], reason=t(key, **values))
     if waits:
+        words = Words(simulation.signals, screen)
+        for number in result["causes"]:
+            screen.text("run.next_cause", number=number)
+            found = simulation.incidents.suggestion(number)
+            for line in words.suggestion(found):
+                screen.line(line, 1)
+            if found:
+                screen.text("run.next_confirm", 1, number=number, cause=found["cause"])
+                screen.text("run.next_send", 1, number=number)
+        for number in result["checks"]:
+            screen.text("run.next_check", number=number, resource=words.resource(simulation.actions.work_order(number)["resource"]))
         screen.text("run.next_decide" if result["actions"] else "run.next_continue")
         return
     screen.text("run.right" if result["score"]["right"] else "run.wrong")

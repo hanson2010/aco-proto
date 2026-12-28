@@ -268,6 +268,11 @@ def incident(area, options, screen):
         screen.text("cooling.more", since=screen.time(energy["since"]).date(), more=energy["more"])
         for name in ("itself", "weather", "people", "rest"):
             screen.text(f"cooling.more_{name}", 1, value=energy[name])
+    if area.needs_person(found):
+        for level, line in enumerate(words.suggestion(area.suggestion(found["number"]))):
+            screen.line(line, min(level, 1))
+    for resource in area.checked(found["number"]):
+        screen.text("incident.checked_out", 1, resource=words.resource(resource))
     screen.text("incident.candidates")
     for place, candidate in enumerate(found["candidates"], 1):
         _candidate(words, screen, area.graph, place, candidate)

@@ -19,7 +19,7 @@ DROP TABLE newer;
 
 BEFORE_LINES = """
 PRAGMA foreign_keys = OFF;
-DROP TABLE incidents_fixed; DROP TABLE actions_without;
+DROP TABLE incidents_fixed; DROP TABLE actions_without; DROP TABLE actions_ask; DROP TABLE actions_asked; DROP TABLE actions_check;
 ALTER TABLE incidents_maintenance DROP COLUMN held; ALTER TABLE incidents_maintenance DROP COLUMN planned;
 ALTER TABLE incidents_maintenance DROP COLUMN postponed_by;
 ALTER TABLE incidents_incident DROP COLUMN cause_agreement;

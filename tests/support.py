@@ -246,6 +246,12 @@ class Airport(Case):
         write_json(self.catalogue / "faults/own.json", {"name": "故障", "target": content, "spread": list(spread)})
         return {"fault": "own", "target": target, "at_minute": 10, "minutes": 10}
 
+    def unknown(self):
+        """A scenario with one abnormal metric, whose cause stays unknown because no logs or traces can be read."""
+        fault = self.fault("it:gateway:flight-info", metrics={"response_time": {"factor": 8}})
+        return self.scenario(changes=[], faults=[{**fault, "spread": False}],
+                             unreadable=[{"source": name, "at_minute": 1} for name in ("logs", "traces")])
+
     def run_scenario(self, name="configuration-fault", **options):
         """Runs a scenario and returns its first incident, or None."""
         self.result = self.simulation.run(name, **options)

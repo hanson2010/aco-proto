@@ -168,7 +168,7 @@ class Reviews:
             started = self.simulation.fault_start(run, building.seconds(shown["first"]), involved)
             right = figures.right(shown, known["cause"]) if known["cause"] and item["number"] == named else None
             found.append(figures.fact(shown, building.response(shown, actions, started), actions, right, known["end"],
-                                      self.settings["approval_minutes"] * 60))
+                                      self.settings["approval_minutes"] * 60, self.actions.asked_at(item["number"])))
         return found, named
 
     def figures(self, period=None):

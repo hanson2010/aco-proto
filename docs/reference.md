@@ -10,6 +10,11 @@
 
 The score is not a probability.
 
+The calculated cause of an incident whose cause a person has to confirm combines the score of each possible cause with
+similar earlier incidents: closed ones with at least half of the alerts in common, whose cause a person confirmed or where
+an action was verified. The more there are, the more they count; two with the same alerts count as much as the ranking. It
+does not change the ranking or what ACO may do.
+
 ## Actions
 
 | Tier of an action | Meaning |

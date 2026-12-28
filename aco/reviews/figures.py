@@ -40,11 +40,19 @@ def waited(actions, least, until):
     return missing
 
 
-def fact(shown, response, actions, right, end, approval_s):
-    """What the figures need from one incident. end: the last moment of its run."""
+def confirming(shown, asked, least, until):
+    """The same for confirming the cause. asked: when the run stopped for it, or None."""
+    if asked is None or not shown["confirmed"]:
+        return 0
+    at = seconds(shown["confirmed"]["at"])
+    return max(0, least - (at - asked)) if until is None or at <= until else 0
+
+
+def fact(shown, response, actions, right, end, approval_s, asked=None):
+    """What the figures need from one incident. end: the last moment of its run; asked: when it stopped for the cause."""
     began, back = seconds(response["start"]), [alert["back"] or alert["ended"] for alert in shown["alerts"]]
     normal = max(map(seconds, back)) if all(back) else None
-    extra = waited(actions, approval_s, normal)
+    extra = waited(actions, approval_s, normal) + confirming(shown, asked, approval_s, normal)
     carried = [{"action": action["number"], "verified": "verified" in kinds, "undone": "undone" in kinds} for action in actions
                for kinds in [{step["kind"] for step in action["records"]}] if "carried_out" in kinds]
     return {"incident": shown["number"], "run": shown["run"], "cause": shown["cause"], "confidence": shown["confidence"],

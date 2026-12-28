@@ -2,7 +2,7 @@
 import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, seconds, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
 import {limits, near, flights, diagram, chart, aircraftTips} from './draw.js'
 import {plan} from './plan.js'
-import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, cardOf, hint, HELP, HELP_GROUPS, TOPICS, none, blank, lines, embed, priority, incidentLine, GO, passwordForm, action, order, service, notice} from './parts.js'
+import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, cardOf, hint, HELP, HELP_GROUPS, TOPICS, none, blank, lines, embed, priority, incidentLine, GO, passwordForm, action, order, suggested, service, notice} from './parts.js'
 
 const stateText = (id, data) => data.services?.[id] ? T(data.services[id]) : T(stateOf(id, data))
 /** help: the place of an ⓘ beside the title, such as what of the model the page shows. */
@@ -129,33 +129,24 @@ function overview(data) {
   const view = S.view || (S.people.find(item => item.name == S.person)?.view == 'business' ? 'business' : 'technical')
   const [first] = data.waiting, [services, all] = board(data, states), business = view == 'business'
   const decide = first ? `<div class="decide"><div><div class="small sub">${T('waits', {count: data.waiting.length})}</div><b>${esc(first.name)}</b>${first.cause ? comma() + esc(nm(first.cause)) : ''}</div>
-    <a class="btn main" href="${first.incident ? `#/incident/${first.incident}` : '#/maintenance'}">${T('open_decision')}</a></div>` : ''
+    <a class="btn main" href="${first.incident ? `#/incident/${first.incident}` : '#/supervisor'}">${T('open_decision')}</a></div>` : ''
   const views = `<span class="seg">${['technical', 'business'].map(name => `<button data-view="${name}" aria-pressed="${view == name}">${T(`view_${name}`)}</button>`).join('')}</span>`
   const failing = Object.values(data.services).includes('failing')
   const air = !failing ? data.affected.all ? T('flights_risk', {count: nf(data.affected.all)}) : '' : data.affected.flights ? T('flights_affected', {flights: nf(data.affected.flights), passengers: nf(data.affected.passengers)}) : ''
-  const alarms = data.alarms.length ? `<div class="alarm">${ic('alert-triangle')}<b>${T('fire_alarm')}</b> ${data.alarms.map(item => esc(nm(item.area)) + (item.incidents.length ? ` ${incidentLinks(item.incidents)}` : '')).join(comma())}${comma()}${T('alarm_stops')} <a href="#/maintenance">${T('details')}</a></div>` : ''
+  const alarms = data.alarms.length ? `<div class="alarm">${ic('alert-triangle')}<b>${T('fire_alarm')}</b> ${data.alarms.map(item => esc(nm(item.area)) + (item.incidents.length ? ` ${incidentLinks(item.incidents)}` : '')).join(comma())}${comma()}${T('alarm_stops')} <a href="#/supervisor">${T('details')}</a></div>` : ''
   const flying = cardOf('gate_chart', flights(data), {aside: `<span class="sub">${air}</span>`, kind: 'flights'})
-  // only areas and circuits near their limit, in both views: the maintenance page shows all of them with the measures
-  const close = data.limits.filter(near)
-  const limited = close.length ? cardOf('near_limits', limits(close, false), {aside: `<a class="btn lite" href="#/maintenance">${T('details')}</a>`}) : ''
+  // the business view shows areas and circuits near their limit, the technical view all of them with the measures
+  const close = data.limits.filter(near), below = data.limits.filter(item => !near(item)), run = ['--run', `${data.run.number}`]
+  const load = business ? close.length ? cardOf('near_limits', limits(close, false)) : '' : (data.limits.length ? cardOf('limits', (close.length ? limits(close, true) : '')
+    + (below.length ? fold('limits below', t('limits_below', {count: below.length}), limits(below, true)) : '')) : '')
+    + (data.cooling ? cardOf('cooling', embed(['cooling', ...run]), {aside: reading(['cooling', '--results', ...run], t('cooling_results'))}) : '')
   return `${alarms}<div class="state"><div><h1>${esc(headline(data, states, view))}${hint('page_overview')}</h1><div class="under">${views}${data.mode == 'advice' ? `<span class="sub">${T('mode_advice_now')}</span>` : ''}</div></div>${decide}</div>
-    <div class="grid"><div class="col">${cardOf('open_incidents', data.incidents.length ? data.incidents.map(item => incidentLine(item, business)).join('') : none('incidents_none'))}${limited}</div>
-    <div class="col">${business ? services + plans(byServices(states), data.parked, aircraftTips(data)) + flying : all + plans(states, data.parked, aircraftTips(data))}</div></div>`
+    <div class="grid"><div class="col">${cardOf('open_incidents', data.incidents.length ? data.incidents.map(item => incidentLine(item, business)).join('') : none('incidents_none'))}${load}</div>
+    <div class="col">${business ? services + plans(byServices(states), data.parked, aircraftTips(data)) + flying : all + plans(states, data.parked, aircraftTips(data)) + cardOf('data_sources', sources(data.sources, data.run.at))}</div></div>`
 }
 
 // --- incidents
 
-function incidents(data) {
-  if (!data.run) return simulated(data)
-  const open = data.incidents.filter(item => item.state == 'open'), rest = data.incidents.filter(item => item.state != 'open')
-  const waiting = data.actions.filter(item => item.waits), orders = data.orders.filter(item => item.state == 'open'), closed = data.orders.filter(item => item.state != 'open')
-  // one open incident: say what its page holds, since the line is the only way in
-  const about = open.length == 1 ? `<p class="sub small">${T('incident_open_about')}</p>` : ''
-  return title(t('incidents'), '', 'page_incidents') + `<div class="halves"><div class="col">${cardOf('open_incidents', open.length ? open.map(item => incidentLine(item)).join('') + about : none('incidents_none'))}
-    ${rest.length ? cardOf('earlier_incidents', rest.map(item => incidentLine(item)).join('')) : ''}</div>
-    <div class="col">${waiting.map(item => action(item, true)).join('')}${orders.length ? orders.map(item => order(item, true)).join('') : cardOf('orders', none('orders_none'))}
-    ${closed.length ? fold('closed orders', t('orders_closed', {count: closed.length}), `<div class="col">${closed.map(item => order(item, true)).join('')}</div>`) : ''}</div></div>`
-}
 
 const STEPS = ['detected', 'cause', 'proposal', 'approval', 'action', 'check', 'review', 'lesson']
 const GROUPS = {change: 'git-commit', alert: 'bell', log: 'file-text', incident: 'flag', action: 'bolt', order: 'tool', review: 'clipboard-check'}
@@ -176,7 +167,7 @@ function against(item) {
 
 function causes(data) {
   const row = item => `<div class="line">${cell(stateOf(item.resource, data))}<span><button class="plain" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button>${colon()}${esc(item.kind)}
-    <span class="sub small">${T('score', {score: nf(item.score)})}</span>${against(item)}</span>${data.state == 'open' && !data.confirmed && may('work') ? doing(['confirm-cause', `${data.number}`, item.resource], t('confirm'), 'check') : ''}</div>`
+    <span class="sub small">${T('score', {score: nf(item.score)})}</span>${data.checked.includes(item.resource) ? `<span class="small sub against">${T('checked_out')}</span>` : ''}${against(item)}</span>${data.state == 'open' && !data.confirmed && may('work') ? doing(['confirm-cause', `${data.number}`, item.resource], t('confirm'), 'check') : ''}</div>`
   const out = data.ruled_out.length ? fold(`ruled out ${data.number}`, `${t('ruled_out')}${colon()}${data.ruled_out.length}`, data.ruled_out.map(item =>
     `<div class="line"><span><button class="plain" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button><span class="small sub against">${T('ruled_out_line', {time: clock(item.at, true), readings: item.readings.join(comma())})}</span></span></div>`).join('')) : ''
   const agreed = data.agreement ? `<p class="small sub">${T(`agreement_${data.agreement}`)}</p>` : ''
@@ -200,12 +191,12 @@ function incident(data) {
   const services = data.services.map(item => `<div class="line">${cell(item.state == 'failing' ? 'abnormal' : 'reached')}<button class="plain grow" data-r="${esc(item.service)}">${esc(nm(item.service))}</button><span class="sub small">${T(open ? item.state : `was_${item.state}`)}${
     item.minutes ? `${comma()}${T('minutes', {count: nf(item.minutes)})}` : ''}</span></div>`).join('')
   const air = data.flights.affected ? `<p class="note">${T(data.services.some(item => item.state == 'failing') && open ? 'flights_affected' : 'flights_depended', {flights: nf(data.flights.affected), passengers: nf(data.flights.passengers)})}</p>` : open && data.flights.at_risk ? `<p class="note">${T('flights_risk', {count: nf(data.flights.at_risk)})}</p>` : ''
-  return `<a class="btn lite back" href="#/incidents">${ic('arrow-left')}${T('incidents')}</a>
+  return `<a class="btn lite back" href="#/supervisor">${ic('arrow-left')}${T('supervisor')}</a>
     <div class="state top"><div><h1>${priority(data.priority, true)}${esc(name)}${hint('page_incident')}</h1><p class="sub">${facts.map(esc).join(t('stop'))}${hint('steps')}</p></div><div class="row">${work && data.taken_by != S.person ? doing(['take', `${number}`], t('take'), 'user-check') : ''}
     ${reading(['incident', `${number}`], t('full_text'))}${data.review && data.state == 'closed' ? `<a class="btn" href="#/review/${number}">${ic('clipboard-check')}${T('review')}</a>` : ''}</div></div>${steps}
     <div class="inpage"><div class="col">${cardOf('path', diagram(data) + extra + apart, {aside: `<span class="sub small">${T('path_about')}</span>`})}
     ${cardOf('evidence', data.charts.length ? `<div class="charts">${data.charts.map(item => chart(item, 'page')).join('')}</div>` : none('charts_none'))}${cardOf('timeline', timeline(data.timeline))}</div>
-    <div class="col">${data.actions.slice().reverse().map(item => action(item)).join('') || cardOf('proposal', none('proposal_none'))}${data.orders.map(item => order(item)).join('')}
+    <div class="col">${suggested(data)}${data.actions.slice().reverse().map(item => action(item)).join('') || cardOf('proposal', none('proposal_none'))}${data.orders.map(item => order(item)).join('')}
     ${cardOf('possible_causes', causes(data))}${cardOf('lane_services', (services || none('services_none')) + air)}${closing}${work && data.runbooks.length ? card('', other) : ''}${llm}
     ${data.similar.length ? cardOf('similar', data.similar.map(item => `<div class="line"><a class="grow" href="#/incident/${item.number}">${T('incident')} ${item.number}</a><span class="sub small">${T('alike', {share: nf(item.share * 100)})}${comma()}${T(`origin_${item.origin}`)}</span></div>`).join('')) : ''}</div></div>`
 }
@@ -214,32 +205,24 @@ function incident(data) {
 const uses = found => found.slice(0, 12).map(item => `<div class="line"><button class="plain grow" data-sheet="${esc(JSON.stringify(['answers', `${item.number}`]))}" data-title="${esc(item.task)}">${esc(item.task)} ${item.number}</button>
   <span class="sub small">${moment(item.at)}${comma()}${esc(item.state)}</span>${item.answered && !item.judged && may('work') ? judging(item.number) : ''}</div>`).join('')
 
-// --- maintenance
+// --- supervisor
 
-const GOOD = 0.9 // a condition from here on needs no look
-/** A short bar of a condition from 0 to 1: amber below 0.5, red below 0.25. */
-const bar = value => `<div class="track short" data-tip="${esc(t('condition_tip'))}">${value == null ? '' : `<i class="${value < 0.25 ? 'bad' : value < 0.5 ? 'warn' : ''}" style="width:${value * 100}%"></i>`}</div>`
-
-function maintenance(data) {
-  if (!data.run) return simulated(data)
-  const run = ['--run', `${data.run.number}`], latest = S.run == null, work = may('work')
-  // one line for each machine; those that need a look first, the others in a fold. A standby machine that stood still needs none.
-  const look = item => item.value == null ? item.why != 'standing' : item.value < GOOD || item.left || item.incidents.length
-  const conditionLine = item => `<div class="cond"><button class="plain grow" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button>${bar(item.value)}<span class="num" data-tip="${esc(t('condition_tip'))}">${
-    item.value == null ? T('unknown') : nf(item.value)}</span><span class="small">${incidentLinks(item.incidents)}</span>${
-    item.reason || item.left ? `<div class="small sub wide">${esc(item.reason || item.left)}</div>` : ''}</div>`
-  const needed = data.condition.filter(look), rest = data.condition.filter(item => !look(item))
-  const condition = data.condition.length ? (needed.length ? needed.map(conditionLine).join('') : `<p class="sub small">${T('condition_all_good', {count: rest.length})}</p>`)
-    + (rest.length ? fold('condition good', t('condition_good', {count: rest.length}), rest.map(conditionLine).join('')) : '') : ''
+/** Where a fire alarm stops ACO: the card, and whether it stops ACO anywhere now. */
+function fireStops(data) {
+  const latest = S.run == null
   // A fire alarm is an alert with its incident; here: the areas where it stops ACO's actions, and the word of an admin that ends the stop
   const alarmLine = item => `<div class="line">${cell(item.state == 'alarm' ? 'abnormal' : item.blocked ? 'reached' : item.state == 'normal' ? 'normal' : 'unknown')}<span class="grow">${esc(nm(item.area))}</span><span class="sub small">${
     T(item.state == 'alarm' ? 'alarm_now' : item.blocked ? 'alarm_waits' : item.state == 'normal' ? 'alarm_none' : 'unknown')}${item.since ? comma() + when(item.since) : ''}${item.incidents.length ? ` ${incidentLinks(item.incidents)}` : ''}</span></div>${
     item.blocked && item.state != 'alarm' && latest && may('decide') ? form(['alarm-over', item.area, '--note=@note'], [area('note', t('alarm_note'), {required: true})], t('alarm_over')) : ''}`
   const stopped = data.alarms.filter(item => item.state != 'normal' || item.blocked), quiet = data.alarms.filter(item => !stopped.includes(item))
-  const alarms = data.alarms.length ? (stopped.map(alarmLine).join('') || `<p class="sub small">${T('alarms_quiet')}</p>`)
-    + (quiet.length ? fold('alarms quiet', t('alarms_watched', {count: quiet.length}), quiet.map(alarmLine).join('')) : '') : ''
-  const rounds = data.inspections.map(item => `<div class="line">${cell({done: 'normal', due: 'reached'}[item.state] || 'unknown')}<span class="grow">${esc(nm(item.resource))}<br><span class="sub small">${esc(item.name)}${comma()}${T(`inspection_${item.state}`, {time: when(item.state == 'due' ? item.until : item.since)})}${item.missed.length ? comma() + T('inspection_missed', {count: item.missed.length}) : ''}${
-    item.last ? `${comma()}${T('last_by', {person: item.last.person, time: when(item.last.at)})}` : ''}</span></span></div>${item.state == 'due' && work && latest ? fold(`inspected ${item.resource}`, t('inspected'), form(['inspected', item.resource, '--note=@note'], [area('note', t('inspected_note'), {required: true})], t('inspected'))) : ''}`).join('')
+  const card = data.alarms.length ? cardOf('alarms', (stopped.map(alarmLine).join('') || `<p class="sub small">${T('alarms_quiet')}</p>`)
+    + (quiet.length ? fold('alarms quiet', t('alarms_watched', {count: quiet.length}), quiet.map(alarmLine).join('')) : '')) : ''
+  return [card, stopped.length > 0]
+}
+
+/** Announced maintenance, with the form to announce more. */
+function windows(data) {
+  const latest = S.run == null, work = may('work')
   const now = new Date((data.run.at + S.names.offset) * 1000).toISOString().slice(0, 16), later = new Date((data.run.at + S.names.offset + 7200) * 1000).toISOString().slice(0, 16)
   const overlaps = item => !item.ended_by && data.overlaps.includes(item.number)
   const postponed = item => item.waits_for ? `${comma()}${T('maintenance_waits', {person: item.postponed_by, area: nm(item.waits_for)})}`
@@ -249,14 +232,54 @@ function maintenance(data) {
     item.ended_by ? `${comma()}${T('ended_by', {person: item.ended_by})}` : ''}${postponed(item)}</span></span>${overlaps(item) && work && latest ? doing(['maintenance', '--postpone', `${item.number}`], t('postpone'), '') : ''}${!item.ended_by && work ? doing(['maintenance', '--end', `${item.number}`], t('end'), 'x') : ''}</div>`).join('')
   const plan = work ? fold('maintenance', t('maintenance_add'), form(['maintenance', '@resource', '--from=@from', '--until=@until', '--note=@note'],
     [`<label><span>${T('head_resource')}</span><input name="resource" list="resources" required></label>`, field('from', t('from'), {kind: 'datetime-local', required: true, value: now}), field('until', t('to'), {kind: 'datetime-local', required: true, value: later}), field('note', t('note'))], t('maintenance_add'))) : ''
-  // Left: what the equipment does, to read, and last where its readings come from. Right: to act on, most urgent first: where a fire alarm
-  // stops ACO, the inspections that are due, the work to decide and to do, then the maintenance planned ahead.
-  return title(t('maintenance'), '', 'page_maintenance') + data.settings.filter(item => item.waits).map(item => action(item)).join('') + `<div class="halves"><div class="col">
-    ${cardOf('condition', condition || none('condition_none'), {aside: `<div class="row">${reading(['failures'], t('failures'))}${reading(['learned'], t('learned'))}</div>`})}
-    ${cardOf('limits', limits(data.limits, true))}${data.cooling ? cardOf('cooling', embed(['cooling', ...run]), {aside: reading(['cooling', '--results', ...run], t('cooling_results'))}) : ''}
-    ${data.settings.filter(item => !item.waits).map(item => action(item)).join('')}${cardOf('data_sources', sources(data.sources, data.run?.at))}</div>
-    <div class="col">${cardOf('alarms', alarms || none('alarms_none'))}${cardOf('inspections', rounds || none('inspections_none'))}${followUps(data)}${
-    cardOf('maintenance_windows', (planned || none('maintenance_none')) + plan)}</div></div>${resourceList()}`
+  return cardOf('maintenance_windows', (planned || none('maintenance_none')) + plan) + resourceList()
+}
+
+/** Decisions of a shift on the left, the staff, the incidents and what is planned on the right. */
+function supervisor(data) {
+  if (!data.run) return simulated(data)
+  const waiting = data.actions.filter(item => item.waits), orders = data.orders.filter(item => item.state == 'open')
+  const open = data.incidents.filter(item => item.state == 'open'), rest = data.incidents.filter(item => item.state != 'open')
+  // one open incident: say what its page holds, since the line is the only way in
+  const about = open.length == 1 ? `<p class="sub small">${T('incident_open_about')}</p>` : ''
+  const line = item => `<div class="line">${item.incident ? priority(data.incidents.find(one => one.number == item.incident)?.priority) : ''}<span class="grow"><button class="plain" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button><br>
+    <span class="sub small">${T('order')} ${item.number}${item.team ? comma() + esc(item.team) : ''}${comma()}${item.check?.waits ? `<b class="warn">${T('check_waits')}</b>` : T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)})}</span></span>${item.incident ? incidentLinks([item.incident]) : ''}</div>`
+  const decisions = data.causes.map(item => suggested(item, true)).join('') + waiting.map(item => action(item, true)).join('') + data.proposed.map(proposedWork).map(item => cardOf('proposed_work', item)).join('')
+  // actions of the run without an incident, such as another cooling setting, that wait for nobody
+  const settled = data.actions.filter(item => !item.incident && !item.waits).reverse().map(item => action(item)).join(''), [stops, stopped] = fireStops(data)
+  return title(t('supervisor'), `<span class="sub">${T('supervisor_about')}</span>`, 'page_supervisor') + `<div class="halves"><div class="col">${stopped ? stops : ''}${decisions || cardOf('decisions', none('decisions_none'))}${settled}</div>
+    <div class="col">${cardOf('staff_work', orders.length ? orders.map(line).join('') : none('orders_none'), {aside: `<a class="btn lite" href="#/engineer">${T('engineer')}</a>`})}
+    ${cardOf('open_incidents', open.length ? open.map(item => incidentLine(item)).join('') + about : none('incidents_none'))}
+    ${windows(data)}${stopped ? '' : stops}${rest.length ? cardOf('earlier_incidents', rest.map(item => incidentLine(item)).join('')) : ''}</div></div>`
+}
+
+// --- engineer
+
+const GOOD = 0.9 // a condition from here on needs no look
+/** A short bar of a condition from 0 to 1: amber below 0.5, red below 0.25. */
+const bar = value => `<div class="track short" data-tip="${esc(t('condition_tip'))}">${value == null ? '' : `<i class="${value < 0.25 ? 'bad' : value < 0.5 ? 'warn' : ''}" style="width:${value * 100}%"></i>`}</div>`
+
+function engineer(data) {
+  if (!data.run) return simulated(data)
+  // the checks that the run waits for, then the other checks of a cause, then all other work
+  const rank = item => item.check?.waits ? 0 : item.check ? 1 : 2, closed = data.orders.filter(item => item.state != 'open')
+  const orders = data.orders.filter(item => item.state == 'open').sort((a, b) => rank(a) - rank(b) || seconds(a.due) - seconds(b.due))
+  const tasks = (orders.map(item => order(item, true)).join('') || cardOf('orders', none('orders_none')))
+    + (closed.length ? fold('closed orders', t('orders_closed', {count: closed.length}), `<div class="col">${closed.map(item => order(item, true)).join('')}</div>`) : '')
+  const latest = S.run == null, work = may('work')
+  // one line for each machine; those that need a look first, the others in a fold. A standby machine that stood still needs none.
+  const look = item => item.value == null ? item.why != 'standing' : item.value < GOOD || item.left || item.incidents.length
+  const conditionLine = item => `<div class="cond"><button class="plain grow" data-r="${esc(item.resource)}">${esc(nm(item.resource))}</button>${bar(item.value)}<span class="num" data-tip="${esc(t('condition_tip'))}">${
+    item.value == null ? T('unknown') : nf(item.value)}</span><span class="small">${incidentLinks(item.incidents)}</span>${
+    item.reason || item.left ? `<div class="small sub wide">${esc(item.reason || item.left)}</div>` : ''}</div>`
+  const needed = data.condition.filter(look), rest = data.condition.filter(item => !look(item))
+  const condition = data.condition.length ? (needed.length ? needed.map(conditionLine).join('') : `<p class="sub small">${T('condition_all_good', {count: rest.length})}</p>`)
+    + (rest.length ? fold('condition good', t('condition_good', {count: rest.length}), rest.map(conditionLine).join('')) : '') : ''
+  const rounds = data.inspections.map(item => `<div class="line">${cell({done: 'normal', due: 'reached'}[item.state] || 'unknown')}<span class="grow">${esc(nm(item.resource))}<br><span class="sub small">${esc(item.name)}${comma()}${T(`inspection_${item.state}`, {time: when(item.state == 'due' ? item.until : item.since)})}${item.missed.length ? comma() + T('inspection_missed', {count: item.missed.length}) : ''}${
+    item.last ? `${comma()}${T('last_by', {person: item.last.person, time: when(item.last.at)})}` : ''}</span></span></div>${item.state == 'due' && work && latest ? fold(`inspected ${item.resource}`, t('inspected'), form(['inspected', item.resource, '--note=@note'], [area('note', t('inspected_note'), {required: true})], t('inspected'))) : ''}`).join('')
+  return title(t('engineer'), `<span class="sub">${T('engineer_about')}</span>`, 'page_engineer') + `<div class="halves"><div class="col">${tasks}</div>
+    <div class="col">${cardOf('inspections', rounds || none('inspections_none'))}${followUps(data)}
+    ${cardOf('condition', condition || none('condition_none'), {aside: `<div class="row">${reading(['failures'], t('failures'))}${reading(['learned'], t('learned'))}</div>`})}</div></div>`
 }
 const resourceList = () => `<datalist id="resources">${Object.entries(S.names.resources).map(([id, item]) => `<option value="${esc(id)}">${esc(item[0])}</option>`).join('')}</datalist>`
 
@@ -282,12 +305,11 @@ function proposedWork(item) {
     item.came_back.length ? `<p class="note">${T('came_back')} ${incidentLinks(item.came_back)}</p>` : ''}<p class="sub small">${T(item.came_back.length ? 'work_again' : 'work_about')}</p>${forms}</div>`
 }
 
-/** The follow-up work: proposed work that waits for a decision, then the work that was created, with owner and due date. */
+/** The follow-up work that was created from proposals of reviews, with owner and due date. */
 function followUps(data) {
   const follow = data.follow_ups.map(item => `<div class="item"><div class="sub small">${T('follow_up')} ${item.number}${comma()}${T(item.state == 'done' ? 'follow_done' : item.overdue ? 'follow_late' : 'follow_open')}${comma()}${esc(item.owner || t('no_owner'))}${item.due ? comma() + esc(item.due) : ''}</div><p>${esc(item.text)}</p>${
     item.state != 'done' && may('work') ? `<div class="row">${doing(['follow-up', `${item.number}`, '--done'], t('done'), 'check')}</div>${fold(`follow ${item.number}`, t('follow_change'), form(['follow-up', `${item.number}`, '--owner=@owner', '--due=@due'], [field('owner', t('owner'), {value: item.owner}), field('due', t('due'), {kind: 'date', value: item.due})], t('save')))}` : ''}</div>`).join('')
-  const proposed = data.proposed.map(proposedWork).join('')
-  return proposed || follow ? cardOf('follow_ups', proposed + follow) : ''
+  return follow ? cardOf('follow_ups', follow) : ''
 }
 
 function reviews(data) {
@@ -308,7 +330,7 @@ function reviews(data) {
 function review(data) {
   const {number} = data, name = data.cause ? `${nm(data.cause)}${colon()}${data.kind}` : t('cause_unknown')
   const facts = [t('review_of', {number}), data.state_name, data.closed_at && t('closed_itself', {time: when(data.closed_at)})].filter(Boolean)
-  const work = data.work ? `<p class="sub small">${T('review_work', {count: data.work})} <a href="#/maintenance">${T('maintenance')}</a></p>` : ''
+  const work = data.work ? `<p class="sub small">${T('review_work', {count: data.work})} <a href="#/supervisor">${T('supervisor')}</a></p>` : ''
   return `<a class="btn lite back" href="#/reviews">${ic('arrow-left')}${T('reviews')}</a>
     <div class="state top review-top"><div><h1>${esc(name)}${hint('page_review')}</h1><p class="sub">${facts.map(esc).join(' · ')}</p></div><div class="row">
     <a class="btn" href="#/incident/${number}">${ic('alert-triangle')}${T('incident')} ${number}</a>${exporting(['review', `${number}`])}</div></div>
@@ -327,7 +349,7 @@ function llm(data) {
 
 // --- simulation and settings
 
-export const SPEEDS = [[0, 'speed_most'], [1, 'speed_real'], [30, 'speed_30'], [120, 'speed_120']]
+export const SPEEDS = [[1, 'speed_real'], [30, 'speed_30'], [0, 'speed_most']]
 
 /** What the scoring of a run compared: each check with what was found, and what was expected where it differs. */
 function checks(found) {
@@ -347,7 +369,7 @@ function simulation(data) {
   const chosen = S.typed.start?.scenario?.[0] || 'flight-peak-change'
   const whole = data.scenarios.flatMap(([, items]) => items).find(([name]) => name == chosen)?.[1] || ''
   const begin = form(['start'], [pick('scenario', t('scenario'), data.scenarios, 'flight-peak-change', {groups: true, help: 'scenario'}), `<p class="small sub" data-whole="scenario">${esc(whole)}</p>`,
-    pick('speed', t('speed'), SPEEDS.map(([value, key]) => [value, t(key)]), 30, {help: 'speed'}), field('seed', t('seed'), {kind: 'number', value: 1, required: true, help: 'seed'}), `<div class="group"><b class="small">${T('run_comparison')}</b>${tick('fixed', t('run_fixed'), '1', false, 'fixed')}${tick('without_actions', t('run_without'), '1', false, 'without')}<p class="small sub">${T('run_comparison_about')}</p></div>`], t('run_start'), {icon: 'player-play', main: true, run: true})
+    pick('speed', t('speed'), SPEEDS.map(([value, key]) => [value, t(key)]), 30, {help: 'speed'}), field('seed', t('seed'), {kind: 'number', value: 1, required: true, help: 'seed'}), tick('ask_cause', t('run_ask'), '1', true, 'ask'), `<div class="group"><b class="small">${T('run_comparison')}</b>${tick('fixed', t('run_fixed'), '1', false, 'fixed')}${tick('without_actions', t('run_without'), '1', false, 'without')}<p class="small sub">${T('run_comparison_about')}</p></div>`], t('run_start'), {icon: 'player-play', main: true, run: true})
   const rows = data.runs.map(item => [`<span class="num">${item.run}</span>`, `${esc(item.title)}${apartOf(item)}`,
     T(`run_${item.state}`), `<span class="whole">${moment(item.started)} –</span><br><span class="whole">${moment(item.now)}</span>`, item.right == null ? '–' : fold(`checks ${item.run}`, t(item.right ? 'run_right' : 'run_wrong'), checks(item.checks)),
     `<div class="row">${(S.run ?? data.runs[0].run) == item.run ? `<span class="sub">${T('run_shown')}</span>` : `<button class="btn lite" data-look="${item.run == data.runs[0].run ? '' : item.run}">${T('run_look')}</button>`}${
@@ -386,7 +408,7 @@ function settings(data) {
 /** Labels of the places that are not cards, for the list of places under a topic. */
 const PLACES = {steps: 'step_detected', action: 'action', order: 'order', simulated: 'simulated', scenario: 'scenario', speed: 'speed',
   seed: 'seed', fixed: 'run_fixed', without: 'run_without',
-  page_overview: 'overview', page_simulation: 'simulation', page_maintenance: 'maintenance', page_incidents: 'incidents',
+  page_overview: 'overview', page_simulation: 'simulation', page_supervisor: 'supervisor', page_engineer: 'engineer',
   page_incident: 'incident', page_reviews: 'reviews', page_review: 'review', page_settings: 'settings', resource: 'resource_panel'}
 const explain = key => S.texts[`explain.${key}`] || ''
 
@@ -671,7 +693,7 @@ export function fitWall() {
   track.style.animationDelay = `-${(Date.now() / 1000) % duration}s`  // the same place after the wall is drawn again
 }
 
-export const PAGES = {overview, incidents, incident, maintenance, reviews, review, simulation, settings, help, wall}
+export const PAGES = {overview, supervisor, engineer, incident, reviews, review, simulation, settings, help, wall}
 
 // --- the side panel
 

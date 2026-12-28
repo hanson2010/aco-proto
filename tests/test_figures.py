@@ -64,6 +64,13 @@ class Calculation(Case):
             self.assertEqual(figures.waited(action(*steps), 180, None), missing, steps)
         self.assertEqual(figures.waited(action(("approved", 10)), 180, int(times.parse(T0).timestamp())), 0)  # it was over before
 
+    def test_time_for_confirming_the_cause(self):
+        at = int(times.parse(T0).timestamp())
+        shown = {"confirmed": {"at": times.text(at + 100)}}
+        self.assertEqual([figures.confirming(shown, *values) for values in ((at, 180, None), (at - 500, 180, None), (None, 180, None),
+                                                                            (at, 180, at + 50))], [80, 0, 0, 0])
+        self.assertEqual(figures.confirming({"confirmed": None}, at, 180, None), 0)
+
     def test_periods(self):
         self.assertEqual([figures.parse(text) for text in ("3", "1-5")], [(3, 3), (1, 5)])
         for text in ("", "0", "5-2", "1-", "-3", "a", "1-2-3"):

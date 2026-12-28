@@ -152,7 +152,7 @@ def lines(area, screen, found):
         yield 2, t("review.service", service=t.content(item["name"]), duration=words.duration(item["seconds"]),
                    behind=", ".join(few([words.resource(resource) for resource in item["behind"]])))
 
-    # lessons teach ACO; the rest is work for people, decided on the maintenance page
+    # lessons teach ACO; the rest is work for people, decided on the supervisor page
     for heading, records in (("review.records", [item for item in found["records"] if item["kind"] == "failure_mode"]),
                              ("review.work", [item for item in found["records"] if item["kind"] != "failure_mode"])):
         yield 1, t(heading)

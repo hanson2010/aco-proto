@@ -29,7 +29,7 @@ from aco.web.service import CHANGES, EXPORTS, READS, Web, public_address
 from .support import CATALOGUE, Airport, Case, slow
 from .test_assistant import CORE, DATABASE, GATEWAY, WithModel
 
-PAGES = ("names", "overview", "incidents", "maintenance", "reviews", "simulation", "settings")
+PAGES = ("names", "overview", "supervisor", "engineer", "reviews", "simulation", "settings")
 KEYS = re.compile(r"\b[tT]\('(\w+)'|none\('(\w+)'\)")  # texts that the scripts ask for by name
 FAMILIES = {  # texts whose names are put together from a value
     "help": ("start", "model", "incidents", "airport", "working", "reference"), "chart_key": ("incident", "alarm", "maintenance"),
@@ -51,7 +51,7 @@ CHROME = os.environ.get("ACO_CHROME") or next(filter(None, map(shutil.which, (
     (path for path in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
                        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe") if Path(path).exists()), None)
 SINGLE = ("abnormal", "reached", "normal", "unknown", "failing", "at_risk", "departure", "arrival", "lost", "restarted",
-          "speed_most", "speed_real", "speed_30", "speed_120", *PAGES[1:])
+          "speed_most", "speed_real", "speed_30", *PAGES[1:])
 
 
 class Client:
@@ -482,14 +482,14 @@ class Work(Client, WithModel):
         self.assertEqual({item["group"] for item in incident["timeline"]}, {"change", "alert", "log", "incident", "action", "review"})
         # 12 alerts of 5 resources: those of one resource that began together share a line
         self.assertEqual(len([item for item in incident["timeline"] if item["group"] == "alert"]), 5)
-        # lessons (failure modes) on the reviews page; the work that the review proposes on the maintenance page
+        # lessons (failure modes) on the reviews page; the work that the review proposes on the supervisor page
         self.assertEqual(self.get("reviews")["reviews"][0]["incident"], 1)
         review = self.get("review", number=1)
         self.assertTrue(review["records"] and all(item["type"] == "failure_mode" for item in review["records"]))
-        proposed = self.get("maintenance")["proposed"]
+        proposed = self.get("supervisor")["proposed"]
         self.assertTrue(proposed and all(item["type"] != "failure_mode" for item in proposed))
         self.assertNotIn("refused", self.do("accept", str(proposed[0]["number"]), "--owner=Zhao"))
-        self.assertEqual(self.get("maintenance")["follow_ups"][0]["owner"], "Zhao")
+        self.assertEqual(self.get("engineer")["follow_ups"][0]["owner"], "Zhao")
         self.assertNotIn("follow_ups", self.get("reviews"))
         self.assertEqual(self.get("incident", number=1)["steps"][-1]["state"], "done")
 
@@ -521,6 +521,43 @@ class Work(Client, WithModel):
         self.assertNotIn("refused", self.do("messages"))
         self.assertEqual((self.get("state")["unread"], any(item["unread"] for item in self.get("settings")["messages"])), (0, False))
 
+    def test_cause_to_confirm(self):
+        """The run stops for an unknown cause; the pages show the calculated one until somebody confirms a cause."""
+        self.do("mode", "act")
+        self.begin(self.unknown(), ask_cause=True)
+        run = self.get("overview")["run"]
+        self.assertEqual((run["state"], run["actions"], len(run["asks"])), ("waiting", 0, 1))
+        ask, = run["asks"]
+        number = str(ask["number"])
+        found = self.get("incident", number=number)["suggestion"]
+        self.assertEqual({"number": ask["number"], **found}, ask)
+        self.assertIn("Calculated cause", found["text"])
+        self.assertIn(found["text"], self.run_aco("incident", number, "--view", "technical", "--by", "Li", "--lang", "en")[1])
+        self.assertNotIn("refused", self.do("confirm-cause", number, found["cause"], person="Zhao"))
+        shown = self.get("incident", number=number)
+        self.assertEqual((shown["suggestion"], shown["run"]["asks"]), (None, []))
+        self.assertNotIn("refused", self.post("run", do="continue", run=run["number"], speed=0))
+        self.wait()
+
+    def test_check_on_site(self):
+        """Supervisor sends staff; the run goes on, stops for the result, and the engineer states it."""
+        self.do("mode", "act")
+        self.begin(self.unknown(), ask_cause=True)
+        cause, = self.get("supervisor")["causes"]
+        self.assertIn("refused", self.do("check-cause", str(cause["number"]), person="Chen"))
+        self.assertNotIn("refused", self.do("check-cause", str(cause["number"]), cause["suggestion"]["cause"], person="Zhao"))
+        run = self.get("supervisor")["run"]
+        self.assertEqual((run["asks"], [item["late"] for item in run["checks"]]), ([], [False]))
+        self.post("run", do="continue", run=run["number"], speed=0)
+        self.wait()
+        found = self.get("engineer")
+        order, = found["orders"]  # the work order to look for the cause became the check
+        self.assertEqual((found["run"]["checks"][0]["late"], order["check"]["waits"], order["must_find"]), (True, True, False))
+        self.assertNotIn(cause["suggestion"]["cause"], order["check"]["others"])
+        self.assertIn("refused", self.do("finish", str(order["number"]), "--note=seen"))
+        self.assertNotIn("refused", self.do("finish", str(order["number"]), "--note=seen", "--cause=right"))
+        self.assertEqual((self.get("supervisor")["causes"], self.get("supervisor")["run"]["checks"]), ([], []))
+
     def test_two_admins_and_every_refusal(self):
         self.begin()
         number = str(self.get("incident", number=1)["actions"][0]["number"])
@@ -544,7 +581,7 @@ class Work(Client, WithModel):
         fault = {"fault": "own", "target": DATABASE, "at_minute": 10, "minutes": 10}
         self.fault(DATABASE, metrics={"connections_used": {"to": 200}}, logs=[{"every_s": 10, "level": "error", "text": "数据库连接已用尽 <b>"}])
         self.begin(self.scenario(changes=[], faults=[{**fault, "spread": False}]))
-        numbers = [item["number"] for item in self.get("incidents")["incidents"] if item["state"] == "open"]
+        numbers = [item["number"] for item in self.get("supervisor")["incidents"] if item["state"] == "open"]
         self.assertTrue(numbers)
         number = str(numbers[0])
         self.assertNotIn("refused", self.do("close", number, "--note=- 已检查 <i>both</i> lines"))
@@ -575,7 +612,7 @@ class Work(Client, WithModel):
         self.assertEqual(self.get("state")["run"], {"active": True, "speed": 1, "error": None})
         self.assertIn("already active", self.post("run", do="start", scenario="configuration-fault")["refused"][0])
         at = self.get("overview")["run"]["at"]
-        self.post("run", do="speed", speed=120)
+        self.post("run", do="speed", speed=30)
         limit = time.monotonic() + 30
         while self.get("overview")["run"]["at"] <= at:
             self.assertLess(time.monotonic(), limit)
@@ -648,7 +685,7 @@ class SampleAirport(Client, Case):
 @unittest.skipUnless(CHROME, "no browser")
 class Browser(Client, WithModel):
     """Every page in a headless browser, in both languages: drawn, without refusals and without errors of its scripts."""
-    PAGES = ("overview", "simulation", "maintenance", "incidents", "incident/1", "reviews", "settings", "help", "help/glossary",
+    PAGES = ("overview", "supervisor", "engineer", "simulation", "incident/1", "reviews", "settings", "help", "help/glossary",
              "help/data_sources", "wall")
     begin = Work.begin
 
@@ -664,6 +701,17 @@ class Browser(Client, WithModel):
         self.look("en", "overview", "simulation")  # before the first run the overview gives way to the simulation
         self.every_page("en")
 
+    def test_cause_to_confirm(self):
+        self.do("mode", "act")
+        self.begin(self.unknown(), ask_cause=True)
+        number = self.get("overview")["run"]["asks"][0]["number"]
+        self.look("en", f"incident/{number}", contains=("needs its cause confirmed", "Continue without confirming", "Confirm this cause", "Send staff to check"))
+        for page in ("supervisor", "incidents"):  # the address of an earlier version leads to the same page
+            self.look("en", page, contains=("Confirm this cause", "Open incidents", "Maintenance windows"))
+        self.do("check-cause", str(number))
+        for page in ("engineer", "maintenance"):
+            self.look("en", page, contains=("Enter the result", "Result of the check", "Inspections"))
+
     def test_chinese(self):
         Client.open(self, "zh-CN")
         self.every_page("zh-CN")
@@ -675,7 +723,7 @@ class Browser(Client, WithModel):
             with concurrent.futures.ThreadPoolExecutor(4) as pool:
                 list(pool.map(lambda page: self.look(language, page), self.PAGES if view == "technical" else ("overview",)))
 
-    def look(self, language, page, shown=None):
+    def look(self, language, page, shown=None, contains=()):
         # On a slow machine, with four browsers at once, the time budget can end before a page is drawn: such a blank page
         # is asked for again. A page that stays blank, errors of its scripts and refusals still fail.
         for _ in range(3):
@@ -692,6 +740,8 @@ class Browser(Client, WithModel):
         self.assertTrue(main and main.group(1).strip(), where)
         self.assertNotIn('class="notice"', main.group(1), where)
         self.assertIn(f'<html lang="{language}"', dom, where)
+        for text in contains:
+            self.assertIn(text, dom, where)
         if shown:
             self.assertIn(f'href="#/{shown}" aria-current="page"', dom, where)
 
@@ -716,7 +766,7 @@ class DataSources(Client, WithModel):
         self.collection.load("Li")
         Client.open(self)
         self.begin()  # a scenario that hands its data to ACO directly: nothing is read over the network
-        found = self.get("maintenance")
+        found = self.get("overview")
         self.assertEqual(len(found["sources"]), len(list((CATALOGUE / "points").glob("*.json"))))
         self.assertEqual(len({item["protocol"] for item in found["sources"]}), 11)
         self.assertTrue(all(item["exchange"] is None and item["points"] for item in found["sources"]))
@@ -724,7 +774,7 @@ class DataSources(Client, WithModel):
         reading = {"resource": "mec:power-supply:supply-1", "metric": "load_percent"}
         shown = {"file": "power.json", "at": 0, "question": {"hex": "00", "size": 1}, "answer": {"hex": "01", "size": 1}, "readings": [reading]}
         self.collection.store.keep_exchanges([{**shown, "run": found["run"]["number"]}, {**shown, "file": "ups-a.json", "run": 99}])
-        files = {item["file"]: item for item in self.get("maintenance")["sources"]}
+        files = {item["file"]: item for item in self.get("overview")["sources"]}
         sources = {name: item["exchange"] for name, item in files.items()}
         self.assertEqual((sources["power.json"]["answer"]["hex"], sources["ups-a.json"]), ("01", None))  # only of this run
         self.assertEqual((files["power.json"]["silent"], files["ups-a.json"]["silent"]), (True, False))  # its last answer is long before the run's time
@@ -742,7 +792,7 @@ class Condition(Client, WithModel):
         self.collection.load("Li")
         Client.open(self)
         self.begin("protocols-quiet")  # four conveyors and two escalators, nothing wears
-        page = self.get("maintenance")
+        page = self.get("engineer")
         found, run = page["condition"], page["run"]["number"]
         self.assertEqual(len(found), 6)
         self.assertTrue(all(item["value"] >= 0.9 and item["why"] is None and item["incidents"] == [] for item in found))

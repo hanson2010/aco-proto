@@ -5,15 +5,16 @@ import {PAGES, SPEEDS, panel, fitWall, wallAge} from './pages.js'
 import {blank, notice, hint, passwordForm} from './parts.js'
 
 const $ = selector => document.querySelector(selector)
-const NAV = [['overview', 'layout-dashboard'], ['simulation', 'player-play'], ['maintenance', 'tool'],
-  ['incidents', 'alert-triangle'], ['reviews', 'clipboard-check'], ['settings', 'settings'], ['help', 'help-circle']]
-const LATER = new Set(['overview', 'incidents', 'incident', 'maintenance']) // pages that show a run: hidden before the first
+const NAV = [['overview', 'layout-dashboard'], ['supervisor', 'user-check'], ['engineer', 'tool'], ['simulation', 'player-play'],
+  ['reviews', 'clipboard-check'], ['settings', 'settings'], ['help', 'help-circle']]
+const MOVED = {incidents: 'supervisor', maintenance: 'engineer'} // pages of earlier versions, for bookmarks
+const LATER = new Set(['overview', 'supervisor', 'engineer', 'incident']) // pages that show a run: hidden before the first
 const EVERY = 2000 // milliseconds between two questions to the server
 
 const early = () => S.ran === false
 const home = () => early() ? 'simulation' : 'overview'
 const routeOf = () => {
-  const [, page, id] = location.hash.split('/'), found = PAGES[page] ? page : 'overview'
+  const [, name, id] = location.hash.split('/'), page = MOVED[name] || name, found = PAGES[page] ? page : 'overview'
   return early() && LATER.has(found) ? {page: 'simulation'} : {page: found, id}
 }
 const known = () => S.people.some(item => item.name == S.person)
@@ -177,7 +178,7 @@ function restore() {
 }
 
 function header() {
-  const page = routeOf().page, here = {incident: 'incidents', review: 'reviews'}[page] || page, run = S.data?.run
+  const page = routeOf().page, here = {incident: 'supervisor', review: 'reviews'}[page] || page, run = S.data?.run
   put('#top', `<a class="mark" href="#/${home()}">ACO</a><nav>${known() ? NAV.filter(([name]) => !early() || !LATER.has(name)).map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
     <div class="tools">${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? S.public ? `<span class="who">${ic('user')}${esc(S.person)} (${esc(S.people.find(item => item.name == S.person).role_name)})</span><button class="btn lite" data-signout>${T('signout')}</button>`
       : `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
@@ -196,7 +197,16 @@ function strip() {
       <button class="btn lite" data-stop>${ic('player-stop')}${T('stop_run')}</button>` : ''}`)
   } else if (live.error) parts.push(`<span>${T('run_failed')}${colon()}${esc(live.error)}</span>`)
   if (S.run != null) parts.push(`<span>${T('older_run', {run: S.run})}</span><button class="btn lite" data-look="">${T('latest_run')}</button>`)
-  if (!live.active && run?.state == 'waiting' && may('run') && !(data.waiting || data.actions?.filter(item => item.waits) || [1]).length) {
+  const asks = !live.active && run?.asks || []
+  asks.forEach((item, place) => parts.push(`<span><b>${T('ask_cause', {number: item.number})}</b> ${esc(item.text)}</span><a class="btn main lite" href="#/incident/${item.number}">${ic('user-check')}${T('ask_look')}</a>${
+    place == asks.length - 1 && !run.actions && may('run') ? `<button class="btn lite" data-continue="${run.number}">${ic('player-play')}${T('ask_go_on')}</button>` : ''}`))
+  const checks = !live.active && run?.checks || []
+  for (const item of checks) {
+    parts.push(item.late ? `<span><b>${T('check_late', {order: item.order})}</b> ${esc(nm(item.resource))}</span><a class="btn main lite" href="#/engineer">${ic('tool')}${T('check_enter')}</a>${
+      !run.actions && !asks.length && may('run') ? `<button class="btn lite" data-continue="${run.number}">${ic('player-play')}${T('check_go_on')}</button>` : ''}`
+      : `<span>${T('check_going', {name: nm(item.resource), time: clock(item.due, true), order: item.order})}</span>`)
+  }
+  if (!live.active && run?.state == 'waiting' && may('run') && !stops(run)) {
     parts.push(`<span>${T('run_can_go_on')}</span><button class="btn main lite" data-continue="${run.number}">${ic('player-play')}${T('continue')}</button>`)
   }
   put('#strip', parts.map(part => `<div>${part}</div>`).join(''))
@@ -331,8 +341,15 @@ function filled(form) {
   })
 }
 
+/** Whether a waiting run needs people before it goes on. */
+const stops = run => run.actions || run.asks.length || run.checks.some(item => item.late)
+
 const ACTIONS = {
-  do: (value, data) => command(JSON.parse(value), data.answer),
+  do: async (value, data) => {
+    const done = await command(JSON.parse(value), data.answer), run = S.data?.run
+    // with data-go the run goes on by itself, unless something else waits for people
+    if (done && 'go' in data && !S.live.active && run?.state == 'waiting' && may('run') && !stops(run)) await ACTIONS.continue(run.number)
+  },
   sheet: (value, data) => showSheet(JSON.parse(value), data.title),
   export: value => save(JSON.parse(value)),
   r: async id => {
@@ -398,7 +415,7 @@ document.addEventListener('submit', async event => {
     return draw()
   }
   const done = 'run' in form.dataset
-    ? await background({do: 'start', scenario: values.get('scenario'), seed: Number(values.get('seed')), speed: Number(values.get('speed')), fixed: values.has('fixed'), without_actions: values.has('without_actions')})
+    ? await background({do: 'start', scenario: values.get('scenario'), seed: Number(values.get('seed')), speed: Number(values.get('speed')), fixed: values.has('fixed'), without_actions: values.has('without_actions'), ask_cause: values.has('ask_cause')})
     : await command(filled(form), form.dataset.answer)
   if (!done) return
   delete S.typed[form.dataset.key]

@@ -63,15 +63,16 @@ so does a new start. Choose your name at the top right: there are no passwords h
 
 | Page | Content |
 |---|---|
-| Overview | What needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, a plan colored by services, and Gates and passengers: the flights at each gate and, below them, the passengers departing and arriving each quarter hour. The technical view shows IT components, MEC equipment and places, and a plan colored by equipment |
-| Simulation | Start, continue or end a run, change its speed, and choose what ACO may do in every run: act, or only advise (propose and rehearse actions, carried out by people as work orders). A comparison run (fixed limits only, or ACO proposes no actions) does not count in the figures; the Reviews page compares it with a finished run of the same scenario and seed |
-| Maintenance | Condition and wear, load against limits, cooling, and the data sources by protocol with the last question and answer of each controller in the run; then the areas where a fire alarm stops ACO's actions (the alarm itself opens an incident), due inspections, the work that reviews propose and the follow-up work made of it, and maintenance windows |
-| Incidents | For each incident: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
+| Overview | For managers, what needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, a plan colored by services, and Gates and passengers: the flights at each gate and, below them, the passengers departing and arriving each quarter hour. The technical view shows IT components, MEC equipment and places, a plan colored by equipment, load against limits with the measures, cooling, and the data sources by protocol with the last question and answer of each controller in the run |
+| Supervisor | For the supervisor of a shift: causes to confirm or to have checked by staff on site, actions to approve, work that reviews propose, the open work of the staff, all incidents of the run, maintenance windows, and the areas where a fire alarm stops ACO's actions (the alarm itself opens an incident). An incident opens on its own page: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
+| Engineer | For the staff on site: work orders, first the checks of a cause with their result to enter; inspections, follow-up work, and the condition of equipment that wears |
+| Simulation | Start, continue or end a run, change its speed, and choose what ACO may do in every run: act, or only advise (propose and rehearse actions, carried out by people as work orders). When ACO may act, a run stops until you continue it when an action needs approval and, unless you switch this off at the start, when a cause needs confirming. A comparison run (fixed limits only, or ACO proposes no actions) does not count in the figures; the Reviews page compares it with a finished run of the same scenario and seed |
 | Reviews | Reviews of closed incidents, each on its own page with its lessons (failure modes for ACO to learn) to accept or decline; drafts of the LLM, figures and comparisons of runs |
 | Settings | Your view and messages; people and roles for admins |
 | Help | Getting started, the model of the airport with its types, relations, runbooks and decisions, the data sources and their protocols, how operations work, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
 
-Before the first run, only Simulation, Reviews and Settings are shown.
+Everybody with a role can open every page; the role decides what a person may do there. Before the first run, only Simulation, Reviews,
+Settings and Help are shown.
 
 http://127.0.0.1:8080/#/wall is a view for the video wall of an operations center, without menu, that fills the browser window:
 how much equipment is failing, at risk or stopped sending data, open incidents with what they put at risk, decisions waiting, work on site and the next 24 hours, the plan with a mark for each incident and the passengers of the next three hours, every service

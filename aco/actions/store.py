@@ -70,6 +70,31 @@ CREATE TABLE actions_inspection (
 ) STRICT;
 """
 WITHOUT = "CREATE TABLE actions_without (run INTEGER PRIMARY KEY) STRICT;"  # runs in which ACO stays out
+# runs that also stop when a person has to confirm a cause; the incidents for which they did, each once
+ASK = """
+CREATE TABLE actions_ask (run INTEGER PRIMARY KEY) STRICT;
+CREATE TABLE actions_asked (
+    incident INTEGER PRIMARY KEY,
+    run INTEGER NOT NULL,
+    at INTEGER NOT NULL
+) STRICT;
+"""
+# Work orders to check a cause on site. due: when the run stops for the result; told: when that was over, 0 before; result: right,
+# other (cause names it) or unknown, None while nobody has stated it.
+CHECK = """
+CREATE TABLE actions_check (
+    work_order INTEGER PRIMARY KEY REFERENCES actions_work_order (number),
+    run INTEGER NOT NULL,
+    incident INTEGER NOT NULL,
+    resource TEXT NOT NULL,
+    person TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    due INTEGER NOT NULL,
+    told INTEGER NOT NULL DEFAULT 0,
+    result TEXT CHECK (result IN ('right', 'other', 'unknown')),
+    cause TEXT
+) STRICT;
+"""
 SUGGESTED = "ALTER TABLE actions_request ADD COLUMN suggested INTEGER NOT NULL DEFAULT 0;"  # by the LLM
 SCHEMA = """
 CREATE TABLE actions_proposal (
@@ -107,7 +132,7 @@ CREATE TABLE actions_mode (
     recorded TEXT NOT NULL,
     person TEXT NOT NULL
 ) STRICT;
-""" + WORK_ORDER + REPLACED + FAILURE + QUIET + REQUEST + SAFETY + SUGGESTED + WITHOUT + growing(GROWING)
+""" + WORK_ORDER + REPLACED + FAILURE + QUIET + REQUEST + SAFETY + SUGGESTED + WITHOUT + ASK + CHECK + growing(GROWING)
 UPGRADES = {2: "ALTER TABLE actions_step ADD COLUMN risk TEXT; ALTER TABLE actions_work_order RENAME TO actions_before;"
                + WORK_ORDER + "INSERT INTO actions_work_order SELECT * FROM actions_before; DROP TABLE actions_before;"
                + REQUEST + growing(["request"]),
@@ -116,7 +141,9 @@ UPGRADES = {2: "ALTER TABLE actions_step ADD COLUMN risk TEXT; ALTER TABLE actio
             5: QUIET,
             6: SAFETY + growing(["alarm", "inspection"]),
             7: SUGGESTED,
-            8: WITHOUT}
+            8: WITHOUT,
+            9: ASK,
+            10: CHECK}
 
 
 def dump(value):
@@ -125,7 +152,7 @@ def dump(value):
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="actions", version=8, schema=SCHEMA, create=create, wait=wait,
+        super().__init__(path, area="actions", version=10, schema=SCHEMA, create=create, wait=wait,
                          upgrades=UPGRADES)
 
     def add(self, table, **values):
@@ -157,6 +184,11 @@ class Store(Database):
                                  for name in ("reason", "steps", "next_check", "team", "failure", "quiet")}} for row in self.rows(
             "SELECT * FROM actions_work_order WHERE (?1 IS NULL OR run = ?1) AND (?2 IS NULL OR number = ?2)"
             " AND (?3 IS NULL OR incident = ?3) ORDER BY number", run, number, incident)]
+
+    def checks(self, run=None, order=None):
+        """Checks of a cause on site, with their work orders, the oldest first."""
+        return [dict(row) for row in self.rows("SELECT * FROM actions_check WHERE (?1 IS NULL OR run = ?1)"
+                                               " AND (?2 IS NULL OR work_order = ?2) ORDER BY work_order", run, order)]
 
     def requested(self, incident):
         """The newest runbook that a person asked for, or None."""
