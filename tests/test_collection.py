@@ -1,4 +1,4 @@
-"""Measuring point tables, both protocols, the collection point and its buffer."""
+"""Measuring point tables, both protocols, and what reads them with its buffer."""
 import json
 import os
 import socket
@@ -13,7 +13,7 @@ from unittest import mock
 from aco.collection import bacnet, modbus
 from aco.collection.answers import BadAnswer, NoValue
 from aco.collection.network import Network
-from aco.collection.point import KEPT_S, CollectionPoint, Reader, reading
+from aco.collection.point import KEPT_S, Collector, Reader, reading
 from aco.collection.store import Buffer
 from aco.pkg.errors import Refused
 from aco.simulation.equipment import Controller
@@ -21,7 +21,7 @@ from aco.simulation.equipment import Controller
 from .support import ROOT, Airport, Case, write_json
 
 BELT, BELT_4 = "mec:conveyor:cv-t3-003", "mec:conveyor:cv-t3-004"
-COLLECTOR, CONTROLLER = "it:collection-point:baggage-hall", "mec:controller:baggage-1"
+CONTROLLER = "mec:controller:baggage-1"
 
 
 def free_port(kind=socket.SOCK_STREAM):
@@ -48,7 +48,7 @@ class Tables(Airport):
         tables = self.collection.load("Zhao")
         self.assertEqual({table["controller"].split(":")[2]: len(table["points"]) for table in tables
                           if ":controller:" in table["controller"]},
-                         {"baggage-1": 41, "baggage-2": 81, "escalators": 6, "power": 4, "cooling": 35,
+                         {"baggage-1": 41, "baggage-2": 81, "escalators": 24, "power": 14, "cooling": 39,
                           "airfield-lighting": 15, "boarding-bridges": 12, "fire-alarm": 6})
         self.assertEqual(self.collection.tables(), tables)
 
@@ -70,7 +70,7 @@ class Tables(Airport):
                 (None, {"form": "uint32"}, ("refused.point_twice", "input:3")),
                 (None, {"metric": "speed", "unit": "m/s"}, ("refused.point_twice", f"{'mec:conveyor:cv-t3-001'} speed")),
                 ({"controller": "mec:controller:none"}, None, ("refused.unknown_target", "mec:controller:none")),
-                ({"collected_by": None}, None, ("refused.unknown_target", "None")),
+                ({"controller": None}, None, ("refused.unknown_target", "None")),
                 ({"protocol": "Profinet"}, None, ("refused.bad_type_file", "protocol")),
                 ({"protocol": "BACnet/IP"}, None, ("refused.bad_type_file", "protocol")),
                 ({"address": "127.0.0.1"}, None, ("refused.bad_type_file", "address")),
@@ -94,7 +94,7 @@ class Tables(Airport):
         self.change_file("points/boarding-bridges", lambda content: content.update(address="127.0.0.1:15021"))
         self.assertEqual({key for key, _ in self.problems(self.collection.load, "Li")}, {"refused.point_twice"})
         self.change_file("points/boarding-bridges", lambda content: content.update(unit_id=2))
-        self.assertEqual(len(self.collection.load("Li")), 42)
+        self.assertEqual(len(self.collection.load("Li")), 54)
 
     def test_other_files(self):
         (self.catalogue / "points/broken.json").write_text("{", encoding="utf-8")
@@ -211,7 +211,7 @@ def table(protocol="Modbus TCP", port=1, points=None, **changes):
          "valid": [0, 60], "interval_s": 60},
         {"resource": BELT, "metric": "speed", "address": "input:1", "form": "uint16", "unit": "m/s", "scale": 0.01,
          "valid": [0, 5], "interval_s": 60}]
-    return {"controller": CONTROLLER, "collected_by": COLLECTOR, "protocol": protocol, "address": f"127.0.0.1:{port}",
+    return {"controller": CONTROLLER, "protocol": protocol, "address": f"127.0.0.1:{port}",
             "unit_id": 1, "points": points, **changes}
 
 
@@ -275,7 +275,7 @@ class Reading(Case):
 
 
 class Buffered(Case):
-    """A collection point with one reading per minute and an ACO that can be out of reach."""
+    """What reads the controllers, with one reading per minute and an ACO that can be out of reach."""
 
     def setUp(self):
         super().setUp()
@@ -291,7 +291,7 @@ class Buffered(Case):
                 self.opened.append(Buffer(self.file))
                 self.addCleanup(self.opened[0].close)
             return self.opened[0]
-        return CollectionPoint([Reader(controller.table, controller.answer, None)], {CONTROLLER: {}}, self.take, buffer, 1, 0)
+        return Collector([Reader(controller.table, controller.answer, None)], {CONTROLLER: {}}, self.take, buffer, 1, 0)
 
     def take(self, run, events):
         if self.reachable is True or self.reachable and len(self.received) < self.reachable:

@@ -15,7 +15,7 @@ def add_commands(commands, common, t):
     added.add_argument("--check", action="store_true", help=t("help.load_check"))
     added = command("find", find)
     added.add_argument("--type", metavar="TYPE", help=t("help.find_type"))
-    added.add_argument("--domain", choices=("IT", "MEC", "APT"), help=t("help.find_domain"))
+    added.add_argument("--domain", choices=("IT", "MEC"), help=t("help.find_domain"))
     added.add_argument("--location", metavar="ID", help=t("help.find_location"))
     added.add_argument("--criticality", choices=("P0", "P1", "P2", "P3"), help=t("help.find_criticality"))
     added.add_argument("--tag", metavar="TAG", help=t("help.find_tag"))

@@ -1,6 +1,5 @@
 {
   "controller": "mec:controller:boarding-bridges",
-  "collected_by": "it:collection-point:terminal",
   "protocol": "Modbus TCP",
   "address": "127.0.0.1:15027",
   "points": [

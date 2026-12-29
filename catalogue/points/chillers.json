@@ -1,6 +1,5 @@
 {
   "controller": "mec:controller:cooling",
-  "collected_by": "it:collection-point:terminal",
   "protocol": "BACnet/IP",
   "address": "127.0.0.1:15025",
   "points": [
@@ -38,6 +37,10 @@
     {"resource": "mec:air-handler:halls-1", "metric": "co2", "address": "analog-input:32", "unit": "ppm", "valid": [0, 10000], "interval_s": 300},
     {"resource": "mec:air-handler:halls-2", "metric": "fan_power", "address": "analog-input:33", "unit": "kW", "valid": [0, 100], "interval_s": 300},
     {"resource": "mec:air-handler:halls-3", "metric": "fan_power", "address": "analog-input:34", "unit": "kW", "valid": [0, 100], "interval_s": 300},
-    {"resource": "mec:air-handler:halls-4", "metric": "fan_power", "address": "analog-input:35", "unit": "kW", "valid": [0, 100], "interval_s": 300}
+    {"resource": "mec:air-handler:halls-4", "metric": "fan_power", "address": "analog-input:35", "unit": "kW", "valid": [0, 100], "interval_s": 300},
+    {"resource": "mec:chiller:ch-4", "metric": "stopped", "address": "analog-input:36", "unit": "count", "valid": [0, 1], "interval_s": 60},
+    {"resource": "mec:chiller:ch-4", "metric": "electric_power", "address": "analog-input:37", "unit": "kW", "valid": [0, 2000], "interval_s": 300},
+    {"resource": "mec:chiller:ch-4", "metric": "cooling_power", "address": "analog-input:38", "unit": "kW", "valid": [0, 6000], "interval_s": 300},
+    {"resource": "mec:chiller:ch-4", "metric": "water_temperature", "address": "analog-input:39", "unit": "°C", "valid": [0, 40], "interval_s": 300}
   ]
 }

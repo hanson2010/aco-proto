@@ -10,9 +10,6 @@ QUALITIES = {"good": 0, "uncertain": 1, "bad": 2}
 COVERS = ("metric", "log", "trace", "change")
 LEVELS = ("info", "warning", "error")
 SETTING = ("setting", "before", "after")
-COUNT = {"kind", "source", "resource", "metric", "at", "value", "unit", "quality"}  # all that a count may contain
-FIELD_OF = {"unknown_metric": "metric", "wrong_unit": "unit", "no_time_zone": "at", "clock_ahead": "at",
-            "missing_resource": "resource", "unknown_resource": "resource"}
 
 
 class Unfit(Exception):
@@ -26,32 +23,8 @@ def require(fits, field):
         raise Unfit("bad_field", field=field)
 
 
-class Counts:
-    """Recognises counts of people. They may contain nothing about a person."""
-
-    def __init__(self, resources, known, counters):
-        self.places = counters | {resources[counter]["location"] for counter in counters}
-        self.counters, self.metrics = counters, {name for counter in counters for name in known[counter]}
-
-    def has(self, event):
-        """Also when it names the area instead of the counter, or no resource at all."""
-        def one_of(name, names):
-            return isinstance(event.get(name), str) and event[name] in names
-        return isinstance(event, dict) and event.get("kind") != "source" and (
-            one_of("resource", self.places) or one_of("metric", self.metrics))
-
-    @staticmethod
-    def check(event):
-        """Refuses the whole record. The reason never repeats what it contains."""
-        more = sorted(set(event) - COUNT)
-        if more:
-            raise Unfit("more_than_count", fields=", ".join(more))
-        require(event.get("kind") == "metric", "kind")
-
-
 class Intake:
-    def __init__(self, store, metrics, resources, counts):
-        self.counts = counts
+    def __init__(self, store, metrics, resources):
         self.store, self.metrics, self.resources = store, metrics, resources
         self.points = {(row["resource"], row["metric"]): row["number"]
                        for row in store.rows("SELECT * FROM signals_point")}
@@ -61,15 +34,10 @@ class Intake:
         count = Counter(accepted=0, repeated=0, quarantined=0)
         with self.store.change():
             for event in events:
-                counted = self.counts.has(event)
                 try:
-                    if counted:
-                        self.counts.check(event)
                     count["accepted" if self._store(run, event, now) else "repeated"] += 1
                 except Unfit as unfit:
-                    if counted and unfit.reason in FIELD_OF:
-                        unfit = Unfit("bad_field", field=FIELD_OF[unfit.reason])
-                    self._quarantine(run, {"source": event.get("source")} if counted else event, now, unfit, not counted)
+                    self._quarantine(run, event, now, unfit)
                     count["quarantined"] += 1
         return dict(count)
 
@@ -182,10 +150,10 @@ class Intake:
                                   (run, event["source"], at, now))
         return 1
 
-    def _quarantine(self, run, event, now, unfit, content=True):
+    def _quarantine(self, run, event, now, unfit):
         source = event.get("source") if isinstance(event, dict) else None
         self.store.db.execute(
             "INSERT INTO signals_quarantine (run, arrived, source, reason, reason_values, content)"
             " VALUES (?, ?, ?, ?, ?, ?)",
             (run, now, source if isinstance(source, str) else None, unfit.reason,
-             json.dumps(unfit.values, ensure_ascii=False), json.dumps(event if content else None, ensure_ascii=False)))
+             json.dumps(unfit.values, ensure_ascii=False), json.dumps(event, ensure_ascii=False)))

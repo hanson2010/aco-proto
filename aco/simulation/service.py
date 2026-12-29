@@ -132,16 +132,14 @@ class Simulation:
         for sender in plant.senders:
             if sender not in self.signals.known:
                 raise Refused(problem("refused.no_resource_points", name=name, id=sender))
-            if self.graph.types.resources[sender.split(":")[1]].get("only_counts"):
-                continue  # these send by themselves
             if any((sender, name) not in have for name, metric in self.signals.known[sender].items()
                    if not metric.calculated and not (name == "answer_time" and sender in controllers)):
                 raise Refused(problem("refused.no_points", name=name, id=sender))
         plant.collected = controllers | {resource for resource, _ in have}
         return found
 
-    def _collection_point(self, plant, run, tables, clock):
-        """Controllers and collection point of a run. They meet inside the program, at simulated time."""
+    def _collector(self, plant, run, tables, clock):
+        """Controllers of a run and what reads them. They meet inside the program, at simulated time."""
         def way(table):
             controller = self._controller(plant, table, lambda: clock.now)
             if "answer_time" in self.signals.known[table["controller"]]:
@@ -241,7 +239,7 @@ class Simulation:
     def _steps(self, plant, run, since, stop, real_time):
         """Returns the time of the last step and whether people have to decide before the next one."""
         site, now, began, self.slowest = Site(self, plant, run, since), since, time.monotonic(), 0
-        point = self._collection_point(plant, run, self._tables("", plant), site) if plant.collected else None
+        point = self._collector(plant, run, self._tables("", plant), site) if plant.collected else None
         plan = plant.plan
         days = math.ceil((plant.end - plant.start) / 86400)
         while True:
@@ -278,7 +276,6 @@ class Simulation:
     def _score(self, expected, run):
         found, named = self.judged(expected, run)
         return score(expected, found, self.incidents.show(named["number"]) if named else None,
-                     sorted({item["area"] for item in self.incidents.crowding.list(run)}),
                      sorted({item["resource"] for item in self.incidents.supplies.list(run)}))
 
     def learn(self, runs=None, seed=1, workers=None, *, person):

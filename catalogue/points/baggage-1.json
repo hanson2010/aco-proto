@@ -1,6 +1,5 @@
 {
   "controller": "mec:controller:baggage-1",
-  "collected_by": "it:collection-point:baggage-hall",
   "protocol": "Modbus TCP",
   "address": "127.0.0.1:15021",
   "points": [

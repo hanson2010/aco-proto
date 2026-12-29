@@ -50,10 +50,9 @@ def _wrong(file, table, signals, used, certificates):
         "path": web.PATH.fullmatch(str(table.get("path", "/"))),
         "certificate": "certificate" not in table or protocol and protocol.KIND == "http"
         and _is_file(certificates, table["certificate"])}.items() if not right]
-    for name in ("controller", "collected_by"):
-        identifier = table.get(name)
-        if not isinstance(identifier, str) or identifier not in signals.resources:
-            found.append(problem("refused.unknown_target", file=file, id=str(identifier)))
+    identifier = table.get("controller")
+    if not isinstance(identifier, str) or identifier not in signals.resources:
+        found.append(problem("refused.unknown_target", file=file, id=str(identifier)))
     if address and not ipaddress.IPv4Address(address[0]).is_loopback:
         found.append(problem("refused.not_simulated", file=file, address=table["address"]))
     if found:

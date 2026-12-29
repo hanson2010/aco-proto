@@ -127,8 +127,9 @@ class Cooling:
         self.places = {area: {"limit": resources[area]["fields"]["occupancy_limit"],
                               "fan_kw": sum(resources[unit]["fields"].get("rated_kw", 0) for unit in units)}
                        for area, units in self.units.items() if resources[area]["fields"].get("occupancy_limit")}
-        self.circuits = {item["id"]: self._loads(item["id"], paths) for item in working
+        self.measured = {item["id"]: self._loads(item["id"], paths) for item in working
                          if item["fields"].get("measures_load") and item["fields"].get("rated_a")}
+        self.circuits = {circuit: loads for circuit, loads in self.measured.items() if loads}  # of the chillers: the model knows their load
         self.capacities = [resources[chiller]["fields"]["cooling_kw"] for chiller in self.chillers]
 
     # --- supply
@@ -156,9 +157,12 @@ class Cooling:
         """Present load and that of the next 60 minutes, in % of the limit.
 
         People come from the flight plan, and the weather goes on changing as in the last hour. The model is scaled to the
-        present load. There is no forecast with old data.
+        present load. There is no forecast with old data, and none for circuits without chillers.
         """
-        now, state = self.now(run), self.state(run)
+        now = self.now(run)
+        if circuit not in self.circuits:
+            return {"present": self.at(run, circuit, "load_share", now), "values": []}
+        state = self.state(run)
         present, outside, setting = self.at(run, circuit, "load_share", now), state["outside"], state["setting"]
         moments = range(now // STEP * STEP, now // STEP * STEP + HOUR + 1, STEP)
         people = self.passengers.expected_people(run, moments, self.places)
@@ -207,11 +211,10 @@ class Cooling:
     def state(self, run, at=None):
         """Setting, weather, energy, and people and comfort of each area. What is not known is None."""
         at = self.now(run) if at is None else at
-        counters, areas = self.passengers.areas(run), {}
+        present, areas = self.passengers.at(run, at), {}
         for area, place in self.places.items():
-            people = counters.get(area, {}).get("people")
-            count = people and self.passengers.count(run, (people, "people"), at)
-            areas[area] = {"people": count.value if count else None, "occupied": not count or count.value > self.settings["occupied_from"],
+            people = present.get(area)
+            areas[area] = {"people": people, "occupied": people is None or people > self.settings["occupied_from"],
                            **{name: self._area(run, area, name, at) for name in COMFORT}}
         powers = [self.at(run, resource, metric, at) for resource, metric in self._powers()]
         return {"setting": self.at(run, self.controller, "water_setting", at),
@@ -276,13 +279,15 @@ class Cooling:
         found = [item.value for item in self.readings(run, resource, metric, since + 1, until) if item.quality != BAD]
         return sum(found) / len(found) if len(found) >= DAY // STEP // 2 else None
 
+    def _mean_people(self, run, since, until):
+        found = [self.passengers.at(run, at) for at in range(since // STEP * STEP + STEP, until + 1, STEP)]
+        return {area: None if any(item.get(area) is None for item in found) else sum(item[area] for item in found) / len(found)
+                for area in self.places}
+
     def shares(self, run, chiller, started):
         """Why a chiller needs more energy than on the first day of the run: people, weather, itself and the rest, in kW."""
         now, found = self.now(run), []
         if now - started < 2 * DAY or chiller not in self.chillers or not self.part_of(run):
-            return None
-        counters = self.passengers.areas(run)
-        if any("people" not in counters.get(area, {}) for area in self.places):
             return None
         for until in (started + DAY, now):
             since = until - DAY
@@ -290,8 +295,7 @@ class Cooling:
                           "own": self._mean(run, chiller, "energy_per_cooling", since, until),
                           "outside": self._mean(run, self.controller, "outside_temperature", since, until),
                           "all": [self._mean(run, other, "electric_power", since, until) for other in self.chillers],
-                          "people": {area: self._mean(run, counters[area]["people"][0], "people", since, until)
-                                     for area in self.places}})
+                          "people": self._mean_people(run, since, until)})
         if any(None in (*item["all"], item["own"], item["outside"], *item["people"].values()) for item in found):
             return None
         first, last = found

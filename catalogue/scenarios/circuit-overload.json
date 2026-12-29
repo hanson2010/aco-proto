@@ -1,0 +1,73 @@
+{
+  "name": {
+    "en": "Temporary cooling units overload the power circuit of the east pier",
+    "zh-CN": "临时空调设备导致东指廊供电回路过载"
+  },
+  "start": "2026-12-12T12:00:00+08:00",
+  "minutes": 90,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "mec:controller:power",
+    "mec:power-supply:supply-1",
+    "mec:power-supply:supply-2",
+    "mec:circuit:it-a",
+    "mec:circuit:it-b",
+    "mec:circuit:baggage-1",
+    "mec:circuit:baggage-2",
+    "mec:circuit:reclaim",
+    "mec:circuit:pier-east",
+    "mec:circuit:pier-west",
+    "mec:circuit:transport",
+    "mec:circuit:airfield",
+    "mec:circuit:security",
+    "mec:controller:boarding-bridges",
+    "mec:boarding-bridge:e01",
+    "mec:boarding-bridge:e02",
+    "mec:boarding-bridge:e03",
+    "mec:boarding-bridge:e04",
+    "mec:boarding-bridge:e05",
+    "mec:boarding-bridge:e06",
+    "mec:controller:escalators",
+    "mec:escalator:es-01",
+    "mec:escalator:es-02",
+    "mec:escalator:es-03",
+    "mec:escalator:es-04",
+    "mec:escalator:es-05",
+    "mec:escalator:es-06",
+    "mec:escalator:es-07",
+    "mec:escalator:es-08",
+    "mec:controller:cooling",
+    "mec:chiller:ch-4",
+    "it:application:baggage-control",
+    "it:application:gate-planning",
+    "it:application:baggage-tracking",
+    "it:display:apoc-01",
+    "it:display:apoc-02",
+    "it:display:apoc-03",
+    "it:display:apoc-04",
+    "it:display:apoc-05",
+    "it:display:apoc-06"
+  ],
+  "faults": [
+    {
+      "fault": "circuit-overload",
+      "target": "mec:circuit:pier-east",
+      "at_minute": 15,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:circuit:pier-east",
+    "kind": "overloaded",
+    "trigger": null,
+    "priority": "P1"
+  }
+}

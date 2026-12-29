@@ -53,7 +53,7 @@ class Types:
             return bad("domain")
         if not is_text(definition.get("name")):
             return bad("name")
-        for flag in ("always_safety_critical", "airport_service", "location", "only_counts"):
+        for flag in ("always_safety_critical", "airport_service", "location"):
             if not isinstance(definition.get(flag, False), bool):
                 return bad(flag)
         reserve = definition.get("reserve", {"active": "", "left": ""})  # two metrics

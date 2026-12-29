@@ -29,15 +29,15 @@ class Supplies:
             raise Refused(*problems)
         self.settings = content
 
-    def _watched(self, run):
-        return [circuit for circuit in self.cooling.circuits if circuit in self.signals.expected(run)]
+    def _sending(self, run, circuits):
+        return [circuit for circuit in circuits if circuit in self.signals.expected(run)]
 
     def step(self, run, now):
         """Looks at the expected load every 5 minutes. People get one message for each advice."""
         if self.looked.get(run) == now // STEP:
             return
         self.looked[run] = now // STEP
-        for circuit in self._watched(run):
+        for circuit in self._sending(run, self.cooling.circuits):
             values = self.cooling.loads(run, circuit)["values"]
             if not values:
                 continue
@@ -64,13 +64,14 @@ class Supplies:
     def show(self, run):
         """Present and expected load of every circuit that sends its load, with its advice."""
         found = []
-        for circuit in self._watched(run):
+        for circuit in self._sending(run, self.cooling.measured):
             loads, rows = self.cooling.loads(run, circuit), self.list(run, circuit)
             highest = max(loads["values"], key=lambda item: item["share"], default=None)
             found.append({"resource": circuit, "present": loads["present"], "limit_kw": round(self.cooling.limit_kw(circuit)),
                           "highest": highest and {**highest, "at": times.text(highest["at"])},
                           "advice": next((row for row in rows if row["until"] is None), None),
-                          "earlier": [row for row in rows if row["until"] is not None], "source": self.settings["source"]})
+                          "earlier": [row for row in rows if row["until"] is not None],
+                          "forecast": circuit in self.cooling.circuits, "source": self.settings["source"]})
         return found
 
     def list(self, run, circuit=None):

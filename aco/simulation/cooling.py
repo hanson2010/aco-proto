@@ -15,6 +15,10 @@ class CoolingPlant:
         self.settings = [(-math.inf, plant.scenario["water_setting"])]
         self.known = {}  # the state at the latest times
 
+    def knows(self, resource):
+        """All that it cools with. The load of other circuits does not follow from the cooling."""
+        return resource not in self.cooling.measured or resource in self.cooling.circuits
+
     def change(self, at, setting):
         self.settings.append((at, setting))
         self.known.clear()

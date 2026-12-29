@@ -57,6 +57,8 @@ async function fetched() {
 }
 
 async function detail() {
+  if (S.sheet?.members) S.sheet.states = inBox(S.sheet.members) || S.sheet.states
+  if (S.sheet?.source) await exchanges(S.sheet).catch(() => {})  // the next question to the server tries again
   if (!S.open) return
   const id = S.open
   try {
@@ -66,6 +68,12 @@ async function detail() {
     say('refused', problem.refused, problem.resources)
     if (S.open == id) shut()
   }
+}
+
+/** Reads the data sources that the panel shows: source: {}, or {file, id} for one file and a resource. */
+const exchanges = async sheet => {
+  sheet.found = await api('sources', {...sheet.source, run: S.data?.run?.number})
+  if (!sheet.source.file) sheet.title = t('data_sources')  // the language may be another one now
 }
 
 // --- the side panel: what it shows, and the way back
@@ -80,12 +88,44 @@ function present(at) {
   $('#drawer').scrollTop = top
 }
 
+/** The panel of each page that was left, so that it is there again on the way back: page -> {trail, at}. */
+const panels = new Map()
+const keyOf = ({page, id}) => `${page}/${id || ''}`
+let here = keyOf(routeOf())
+
+/** Another page: keeps the panel of the one left, and takes up the one that this page had. */
+async function turnTo(route) {
+  if (S.route && keyOf(S.route) == here) leave()  // else the page left was not drawn yet, and its panel stands as it was kept
+  if (S.trail.length) panels.set(here, {trail: S.trail, at: S.at})
+  else panels.delete(here)
+  shut()
+  here = keyOf(route)
+  const mine = here, kept = panels.get(here)
+  if (kept) {
+    const {open = null, sheet = null, detail = null} = kept.trail[kept.at]
+    Object.assign(S, kept, {open, sheet, detail})
+  }
+  await load()
+  if (!kept || mine != here || S.trail != kept.trail) return
+  $('#drawer').scrollTop = S.trail[S.at].top || 0
+  if (S.sheet?.args) await fresh()
+}
+
 const leave = () => { if (S.trail[S.at]) S.trail[S.at].top = $('#drawer').scrollTop }
+
+/** The states of resources that share a box of the diagram on this page, or null when there is no such box. */
+function inBox(members) {
+  const box = S.data?.diagram?.boxes.find(one => one.resources.includes(members[0]))
+  return box ? Object.fromEntries(members.map(id => [id, box.state == 'failing' ? 'abnormal' : box.state == 'at_risk' ? 'reached' : stateOf(id, {states: S.data.states})])) : null
+}
+
+/** What a sheet asked the server for, to know the same sheet again. */
+const asked = sheet => JSON.stringify(sheet?.args || sheet?.source)
 
 /** Opens a place, {open: resource} or {sheet}, after the one shown now; what was gone back from is forgotten. */
 function visit(place) {
   leave()
-  const now = S.trail[S.at], same = now && (place.open ? now.open == place.open : place.sheet.args && JSON.stringify(now.sheet?.args) == JSON.stringify(place.sheet.args))
+  const now = S.trail[S.at], same = now && (place.open ? now.open == place.open : asked(place.sheet) && asked(now.sheet) == asked(place.sheet))
   S.trail = [...S.trail.slice(0, same ? S.at : S.at + 1), place].slice(-30)
   present(S.trail.length - 1)
 }
@@ -94,9 +134,10 @@ function visit(place) {
 async function fresh() {
   const sheet = S.sheet
   if (S.open) await detail()
-  else if (sheet?.args) {
+  else if (asked(sheet)) {
     try {
-      sheet.found = (await api('show', {arguments: sheet.args})).lines
+      if (sheet.source) await exchanges(sheet)
+      else sheet.found = (await api('show', {arguments: sheet.args})).lines
     } catch (problem) {
       say('refused', problem.refused, problem.resources)
       if (S.sheet == sheet) shut()
@@ -216,15 +257,16 @@ function restore() {
 
 function header() {
   const page = routeOf().page, here = {incident: 'supervisor', review: 'reviews'}[page] || page, run = S.data?.run
+  const older = S.run != null && !['help', 'settings'].includes(page)  // the browser remembers the choice, so the way back is always here
   put('#top', `<a class="mark" href="#/${home()}">ACO</a><nav>${known() ? NAV.filter(([name]) => !early() || !LATER.has(name)).map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
     <div class="tools">${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? S.public ? `<span class="who">${ic('user')}${esc(S.person)} (${esc(S.people.find(item => item.name == S.person).role_name)})</span><button class="btn lite" data-signout>${T('signout')}</button>`
       : `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
     <span class="seg"><button data-lang="en" aria-pressed="${S.lang == 'en'}">EN</button><button data-lang="zh-CN" aria-pressed="${S.lang == 'zh-CN'}">中文</button></span>
     <button class="btn lite solo" data-theme-to aria-label="${T('theme')}">${ic(S.theme == 'light' ? 'moon' : 'sun')}</button></div>
-    <div class="clock">${run && S.names ? `<b class="num">${clock(run.now, true)}</b>` : ''}<div class="small sub">${run ? T('clock_run', {run: run.number, date: moment(run.now).slice(0, 10)}) : T('simulated')}${hint('simulated')}</div></div>`)
+    <div class="clock">${run && S.names ? `<b class="num">${clock(run.now, true)}</b>` : ''}<div class="small sub">${older ? `<b class="older">${T('run')} ${S.run} · ${T('older_run')}</b>` : run ? T('clock_run', {run: run.number, date: moment(run.now).slice(0, 10)}) : T('simulated')}${hint('simulated')}${older ? ` <button class="plain link" data-look="">${T('latest_run')}</button>` : ''}</div></div>`)
 }
 
-/** What concerns the whole page: the connection, the active run, and which run is shown. */
+/** What concerns the whole page: the connection, the active run, and what waits for people. */
 function strip() {
   if (S.lost == 'restarted' && routeOf().page == 'wall') return location.reload()  // nobody stands at the wall to click
   const {live, data} = S, run = data?.run, parts = []
@@ -233,7 +275,6 @@ function strip() {
     parts.push(`<span class="pulse"></span><span>${T('run_goes_on')}</span>${may('run') ? `<select data-speed aria-label="${T('speed')}">${SPEEDS.map(([value, key]) => `<option value="${value}" ${live.speed == value ? 'selected' : ''}>${T(key)}</option>`).join('')}</select>
       <button class="btn lite" data-stop>${ic('player-stop')}${T('stop_run')}</button>` : ''}`)
   } else if (live.error) parts.push(`<span>${T('run_failed')}${colon()}${esc(live.error)}</span>`)
-  if (S.run != null) parts.push(`<span>${T('older_run', {run: S.run})}</span><button class="btn lite" data-look="">${T('latest_run')}</button>`)
   const asks = !live.active && run?.asks || []
   asks.forEach((item, place) => parts.push(`<span><b>${T('ask_cause', {number: item.number})}</b> ${esc(item.text)}</span><a class="btn main lite" href="#/incident/${item.number}">${ic('user-check')}${T('ask_look')}</a>${
     place == asks.length - 1 && !run.actions && may('run') ? `<button class="btn lite" data-continue="${run.number}">${ic('player-play')}${T('ask_go_on')}</button>` : ''}`))
@@ -313,8 +354,9 @@ const background = values => carryOut(() => api('run', values, true))
 async function reader() {
   await texts()
   // another person or language: only what is shown now is read again, the rest is forgotten
+  panels.clear()
   if (S.trail.length) Object.assign(S, {trail: [S.trail[S.at]], at: 0})
-  if (S.sheet?.args) await fresh()
+  if (asked(S.sheet)) await fresh()
   await load()
   if (!known()) draw()
 }
@@ -382,6 +424,11 @@ const ACTIONS = {
     if (done && 'go' in data && !S.live.active && run?.state == 'waiting' && may('run') && !stops(run)) await ACTIONS.continue(run.number)
   },
   sheet: (value, data) => showSheet(JSON.parse(value), data.title),
+  source: async (value, data) => {
+    visit({sheet: {source: JSON.parse(value), title: data.title}})
+    await fresh()
+  },
+  speakers: value => { S.speakers = value == 'yes'; draw() },  // the data sources by protocol, or who speaks for whom
   export: value => save(JSON.parse(value)),
   r: async id => {
     visit({open: id})
@@ -398,8 +445,7 @@ const ACTIONS = {
   },
   box: number => {
     const box = S.data.diagram.boxes[number]
-    const states = Object.fromEntries(box.resources.map(id => [id, box.state == 'failing' ? 'abnormal' : box.state == 'at_risk' ? 'reached' : stateOf(id, {states: S.data.states})]))
-    visit({sheet: {title: nameOf(box), members: box.resources, states}})
+    visit({sheet: {title: nameOf(box), members: box.resources, states: inBox(box.resources)}})
   },
   close: () => { shut(); draw() },
   help: topic => { location.hash = `#/help/${topic}` },
@@ -412,6 +458,7 @@ const ACTIONS = {
     await api('signout', {}, true).catch(() => {})
     Object.assign(S, {person: null, people: [], names: null, data: null, must_change: false})
     shut()
+    panels.clear()
     draw()
   },
   reset: async name => {
@@ -443,8 +490,11 @@ const ACTIONS = {
   reload: () => location.reload(),
 }
 
+/** Every element with a data- attribute named like an action. */
+const CLICKED = Object.keys(ACTIONS).map(name => `[data-${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}]`).join()
+
 document.addEventListener('click', event => {
-  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-step],[data-jump],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload],[data-help],[data-kind],[data-chart],[data-compare],[data-signout],[data-reset]'); element;) {
+  for (let element = event.target.closest(CLICKED); element;) {
     const name = Object.keys(ACTIONS).find(name => name in element.dataset)
     return void ACTIONS[name](element.dataset[name], element.dataset)
   }
@@ -503,18 +553,19 @@ document.addEventListener('keydown', event => {
   }
 })
 document.addEventListener('mousemove', event => tip(event.target.closest?.('[data-tip]')?.dataset.tip, event))
-// with the keyboard: the explanation of an ⓘ mark shows while it has the focus
+// with the keyboard: the explanation of an ⓘ mark or of a marked text shows while it has the focus
 document.addEventListener('focusin', event => {
-  const found = event.target.closest?.('.hint[data-tip]'), place = found?.getBoundingClientRect()
+  const found = event.target.closest?.('.hint[data-tip], .tipped'), place = found?.getBoundingClientRect()
   tip(found?.dataset.tip, place ? {clientX: place.left, clientY: place.bottom} : event)
 })
-document.addEventListener('focusout', event => { if (event.target.closest?.('.hint')) tip('', event) })
+document.addEventListener('focusout', event => { if (event.target.closest?.('.hint, .tipped')) tip('', event) })
 document.addEventListener('scroll', event => { if (event.target.classList?.contains('gantt-body')) S.chart.left = event.target.scrollLeft }, true)
 addEventListener('resize', () => { mount(); if (S.route?.page == 'wall') fitWall() })
-addEventListener('hashchange', () => { shut(); scrollTo(0, 0)
+addEventListener('hashchange', () => {
+  scrollTo(0, 0)
   header()
   const late = setTimeout(() => $('#page').classList.add('late'), 250)
-  load().finally(() => { clearTimeout(late); $('#page').classList.remove('late') })
+  turnTo(routeOf()).finally(() => { clearTimeout(late); $('#page').classList.remove('late') })
 })
 document.addEventListener('visibilitychange', ask)
 addEventListener('storage', event => {  // another page of the browser shows another run: so does this one

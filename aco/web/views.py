@@ -79,7 +79,7 @@ class Views:
         self.conditions = None, []  # what it was found for, and the result: after some days of readings it takes seconds
         self.wall_conditions = None, 0, []  # for the wall: its run, when, and the result; found again after WALL_CONDITION_S
         self.watch = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
-        self.pages = {"names": self._names, "overview": self._overview_page, "incident": self._incident,
+        self.pages = {"names": self._names, "overview": self._overview_page, "sources": self._sources_page, "incident": self._incident,
                       "supervisor": self._supervisor, "engineer": self._engineer,
                       "resource": self._resource, "wall": self._wall,
                       "reviews": self._reviews, "review": self._review, "simulation": self._simulation, "settings": self._settings,
@@ -187,7 +187,8 @@ class Views:
         except Refused as refusal:  # the pages work without plans
             plans, refused = [], [t(key, **found) for key, found in refusal.problems]
         return {"offset": areas.graph.zone.utcoffset(None).total_seconds(),
-                "resources": {name: [t.content(item["name"]), item["type"], item["criticality"], item["location"]]
+                "resources": {name: [t.content(item["name"]), item["type"], item["criticality"], item["location"],
+                                     bool(areas.signals.known[name])]  # whether something can be measured on it
                               for name, item in areas.signals.resources.items()},
                 "types": {name: [t.content(item["name"]), item["domain"], item.get("airport_service", False)] for name, item in types.items()},
                 # relation types: their name from the source, from the target, and which side a failure affects
@@ -242,14 +243,8 @@ class Views:
     def _limits(areas, run):
         """People and power against their limits: value, highest expected value and limit. The most critical comes first."""
         found, content = [], areas.t.content
-        for item in areas.incidents.crowding.areas(run):
-            if item["limit"]:
-                values = [value["value"] for value in item["forecast"]["values"]]
-                found.append({"resource": item["area"], "unit": "people", "value": item.get("people"), "limit": item["limit"],
-                              "highest": max(values, default=None), "queue": item.get("queue"), "waiting": item.get("waiting_time"),
-                              "measures": [content(text) for text in item["advice"]["measures"]] if item["advice"] else []})
         for item in areas.incidents.supplies.show(run):
-            found.append({"resource": item["resource"], "unit": "%", "value": item["present"], "limit": 100, "limit_kw": item["limit_kw"],
+            found.append({"resource": item["resource"], "value": item["present"], "limit": 100, "limit_kw": item["limit_kw"],
                           "highest": item["highest"] and item["highest"]["share"],
                           "measures": [content(text) for text in item["advice"]["measures"]] if item["advice"] else []})
         return sorted(found, key=lambda item: -max(item["value"] or 0, item["highest"] or 0) / item["limit"])
@@ -306,9 +301,35 @@ class Views:
                 "cooling": bool(areas.actions.cooling.view(number)), "mode": areas.actions.mode()["mode"]}
 
     def _overview_page(self, areas, values, person):
-        """The overview with the data sources, which the wall does not show."""
+        """The overview with whether the data sources of the run answer, which the wall does not show."""
         found = self._overview(areas, values, person)
-        return {**found, "sources": self._sources(areas, found["run"]["number"])} if found["run"] else found
+        if found["run"] is None:
+            return found
+        read = [item for item in self._sources(areas, found["run"]["number"]) if item["exchange"]]
+        controllers = lambda wrong: sorted({item["controller"] for item in read if wrong(item)})
+        return {**found, "sources": {"read": len(read), "lost": self._lost(areas, read), "silent": controllers(lambda item: item["silent"]),
+                                     "alarmed": controllers(lambda item: any(one["alarm"] for one in item["exchange"]["readings"])),
+                                     "speaks": self._speaks(areas)}}
+
+    @staticmethod
+    def _speaks(areas):
+        """controller -> the resources whose readings it answers with, by the loaded measuring points, whatever the run reads."""
+        found = {}
+        for table in areas.collection.tables():
+            found.setdefault(table["controller"], set()).update(point["resource"] for point in table["points"])
+        return {controller: sorted(resources) for controller, resources in sorted(found.items())}
+
+    @staticmethod
+    def _lost(areas, read):
+        """The switch that connects ACO, when none of the controllers read in the run answers any more; the same rule as for incidents."""
+        return areas.collection.way() if read and all(item["silent"] for item in read) else None
+
+    def _sources_page(self, areas, values, person):
+        """All data sources, or one file, or those of a resource, with their last exchange in the run: for the side panel."""
+        run, file = self._run(areas, values), values.get("file")
+        found = self._sources(areas, run["number"], values.get("id")) if run else []
+        return {"at": run and run["at"], "sources": [item for item in found if file in (None, item["file"])], "speaks": self._speaks(areas),
+                "lost": self._lost(areas, [item for item in found if item["exchange"]])}
 
     # --- wall
 
@@ -436,7 +457,6 @@ class Views:
         causes = [{**line, "suggestion": self._suggestion(areas, line["number"])} for line in self._short(areas, shown)]
         return {"run": run, "incidents": incidents, "orders": orders, "actions": actions, "causes": causes,
                 "alarms": self._alarms(areas, run["number"], found), "maintenance": areas.incidents.maintenance()[::-1],
-                "overlaps": sorted({item for advice in areas.incidents.crowding.list(run["number"]) for item in advice["overlaps"]}),
                 "proposed": self._work(areas)[0]}
 
     @staticmethod
@@ -647,13 +667,17 @@ class Views:
         far = sorted([there, [one for _, one in path[:-1]]] for there, path in reached.items() if there not in dict(used))
         linked = [[other, t.content(types.side(kind, source))] for other, kind, source, used in areas.graph.around(name)
                   if used and types.relations[kind]["affected"] == "none"]  # relations along which no failure spreads
-        result = {"id": name, "team": t.content(item["team"]) if item.get("team") else None, "status": t(f"status.{item['status']}"),
+        result = {"id": name, "team": t.content(item["team"]) if item.get("team") else None, "status": t(f"status.{item['status']}") if item.get("status") else None,
                   "needs": named(False), "used": used, "far": far, "linked": linked,
                   "fields": fields(t, types.resources[item["type"]], item["fields"]), "safety": item["safety_critical"],
-                  "state": None, "service": None, "charts": [], "incidents": [], "condition": False}
+                  "state": None, "service": None, "charts": [], "incidents": [], "condition": False, "sources": []}
         if run is None:
             return result
         number, now = run["number"], run["at"]
+        result["sources"] = [{**{key: item[key] for key in ("file", "protocol", "controller", "address", "silent")},
+                              "at": item["exchange"]["at"], "readings": item["exchange"]["readings"]}
+                             for item in self._sources(areas, number, name) if item["exchange"]
+                             and (item["exchange"]["readings"] or name == item["controller"] or name in areas.signals.expected(number))]
         shown = self._open(areas, number)
         result["state"] = areas.incidents.state(number, name)
         for found in shown:
@@ -765,23 +789,26 @@ class Views:
                 "model": model(areas.graph, areas.actions.runbooks.found.values(), areas.signals.metrics.types, t)}
 
     @staticmethod
-    def _sources(areas, run):
+    def _sources(areas, run, resource=None):
         """The measuring-point files with the last exchange of each in the run, without logins. What is wrong is marked: a
         controller that has not answered for three of its intervals (at least a minute), and values with an alarm that has
-        not ended."""
+        not ended. resource: only the files it is read through, with its own readings; of a controller all that it sends."""
         names, exchanges, now = areas.signals.resources, areas.collection.exchanges(run), areas.signals.run(run)["now"]
         name = lambda resource: areas.t.content(names[resource]["name"]) if resource in names else resource
         alarms = {(row["resource"], row["metric"]) for row in areas.incidents.store.rows(
             "SELECT resource, metric FROM incidents_alert WHERE run = ? AND ended IS NULL AND kind != 'missing'", run)}
         found = []
         for table in areas.collection.tables():
+            whole = resource in (None, table["controller"])
+            if not whole and resource not in {point["resource"] for point in table["points"]}:
+                continue
             exchange = exchanges.get(table["file"])
             if exchange:
                 exchange = {**exchange, "readings": [{**one, "alarm": (one["resource"], one["metric"]) in alarms
-                                                      or (one["resource"], None) in alarms} for one in exchange["readings"]]}
+                                                      or (one["resource"], None) in alarms} for one in exchange["readings"] if whole or one["resource"] == resource]}
             wait = max(60, 3 * min((point.get("interval_s", 60) for point in table["points"]), default=60))
             found.append({"file": table["file"], "protocol": table["protocol"], "controller": table["controller"],
-                          "name": name(table["controller"]), "by": name(table["collected_by"]), "address": table["address"],
+                          "name": name(table["controller"]), "address": table["address"],
                           "points": len(table["points"]), "exchange": exchange,
                           "silent": bool(exchange) and now - exchange["at"] > wait})
         return found

@@ -1,5 +1,5 @@
 // Everything that is drawn: meters, flights, the failure path and charts. Plans are in plan.js.
-import {S, t, T, esc, nf, nm, type, resource, metric, unit, clock, moment, seconds, colon} from './core.js'
+import {S, t, T, esc, nf, nm, type, resource, metric, unit, clock, moment, seconds, colon, tipped} from './core.js'
 
 /** value and high: shares of the limit. */
 /** The share of a limit from which a value, now or expected, is near the limit. */
@@ -11,7 +11,7 @@ export const near = item => Math.max(item.value || 0, item.highest || 0) / item.
 export function meter(id, text, value, high, more = '') {
   const widest = 1.25, at = share => `${Math.min(share / widest, 1) * 100}%`
   const state = value >= 1 ? 'bad' : Math.max(value || 0, high || 0) >= NEAR ? 'warn' : ''
-  return `<div class="meter"><button class="plain" data-r="${esc(id)}">${esc(nm(id))}</button><span class="num">${text}</span>
+  return `<div class="meter"><button class="plain" data-r="${esc(id)}">${esc(nm(id))}</button>${tipped(text, t('limits_tip'), 'num')}
     <div class="track" data-tip="${esc(t('limits_tip'))}"><i class="${state}" style="width:${at(value || 0)}"></i><u class="lim" style="left:${at(1)}"></u>${
     high == null ? '' : `<u style="left:${at(high)}"></u>`}</div>${more}</div>`
 }
@@ -19,11 +19,9 @@ export function meter(id, text, value, high, more = '') {
 export function limits(found, withMeasures, empty = 'limits_none') {
   if (!found.length) return `<p class="sub">${T(empty)}</p>`
   return `<div class="small sub">${T('limits_marks')}</div>` + found.map(item => {
-    const text = item.value == null ? T('unknown') : item.unit == 'people'
-      ? T('of_people', {value: nf(item.value), limit: nf(item.limit)}) : T('of_limit', {value: nf(item.value)})
+    const text = item.value == null ? T('unknown') : T('of_limit', {value: nf(item.value)})
     const facts = withMeasures ? [
-      item.highest == null ? '' : T('expected_high', {value: nf(item.highest) + (item.unit == '%' ? '%' : '')}),
-      item.queue == null ? '' : T('in_queue', {count: nf(item.queue), minutes: nf(item.waiting)})].filter(Boolean) : []
+      item.highest == null ? '' : T('expected_high', {value: `${nf(item.highest)}%`})].filter(Boolean) : []
     const more = withMeasures ? `${facts.length ? `<div class="small sub wide">${facts.join('<br>')}</div>` : ''}${
       item.measures.length ? `<ul class="small wide">${item.measures.map(text => `<li>${esc(text)}</li>`).join('')}</ul>` : ''}` : ''
     return meter(item.resource, text, item.value / item.limit, item.highest == null ? null : item.highest / item.limit, more)
@@ -218,7 +216,7 @@ function chartTip(item) {
 
 export const chart = (item, place) => {
   const [name, measure] = metric(item.resource, item.metric), value = nf(item.points.at(-1)[1]) + unit(measure)
-  return `<div class="chart"><h3><span class="tipped" data-tip="${esc(chartTip(item))}">${esc(`${place == 'drawer' ? '' : nm(item.resource) + colon()}${name}`)}</span> <span class="num">${esc(value)}</span></h3>
+  return `<div class="chart"><h3>${tipped(esc(`${place == 'drawer' ? '' : nm(item.resource) + colon()}${name}`), chartTip(item))} <span class="num">${esc(value)}</span></h3>
     <div class="plot" data-place="${place}" data-chart="${esc(`${item.resource}|${item.metric}`)}" role="img" aria-label="${esc(`${name}: ${value}`)}"></div></div>`
 }
 

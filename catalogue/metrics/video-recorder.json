@@ -1,0 +1,14 @@
+{
+  "storage_free": {
+    "name": {
+      "en": "free storage",
+      "zh-CN": "剩余存储空间"
+    },
+    "unit": "%",
+    "interval_s": 300,
+    "abnormal": "low",
+    "smallest_change": 1,
+    "limit": 10,
+    "fixed": true
+  }
+}

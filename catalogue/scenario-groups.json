@@ -19,6 +19,7 @@
     },
     "scenarios": [
       "fence-silent",
+      "camera-offline",
       "door-open",
       "access-slow"
     ]
@@ -59,7 +60,8 @@
     "scenarios": [
       "cooling-day",
       "chiller-wear",
-      "hot-day"
+      "hot-day",
+      "server-room-heat"
     ]
   },
   {
@@ -69,6 +71,7 @@
     },
     "scenarios": [
       "voltage-dip",
+      "circuit-overload",
       "ups-battery-hot",
       "lighting-insulation",
       "terminal-lights-circuits",

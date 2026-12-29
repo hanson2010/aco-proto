@@ -11,7 +11,7 @@ export const S = {
   texts: {}, people: [], rights: {}, names: null, data: null, route: null, live: {active: false, speed: 30}, ran: null, plan: null, unread: 0, plan_up: null,
   open: null, detail: null, sheet: null, // the side panel: a resource, or a title with lines or resources
   trail: [], at: -1, // what the panel showed since it was opened: {open or sheet, detail, top}, and which of them it shows now
-  filter: null, view: null, kind: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
+  filter: null, speakers: false, view: null, kind: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
 }
 
 /** Show an older run, or with null the latest, in this page and the others of the browser (they hear of it as a change of storage). */
@@ -104,3 +104,8 @@ export function stateOf(id, data) {
   return service == 'failing' || state == 'abnormal' ? 'abnormal' : service || data.reach?.has(id) ? 'reached' : state || 'unknown'
 }
 export const cell = (state, rest = '') => `<i class="cell ${state}" ${rest}></i>`
+
+// Everything with a tip shows it alike: text that only explains itself has a dotted underline and the help cursor (tipped),
+// bars and drawings have the help cursor, what can be clicked has the hand, and what leads to the help page has the ⓘ mark (hint, toHelp).
+/** Text with a tip, marked as such. kind: more classes. */
+export const tipped = (text, tip, kind = '') => `<span class="tipped ${kind}" data-tip="${esc(tip)}" tabindex="0">${text}</span>`

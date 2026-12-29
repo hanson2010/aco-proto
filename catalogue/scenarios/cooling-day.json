@@ -55,12 +55,7 @@
     "mec:air-handler:halls-1",
     "mec:air-handler:halls-2",
     "mec:air-handler:halls-3",
-    "mec:air-handler:halls-4",
-    "it:people-counter:departures-hall",
-    "it:people-counter:arrivals-hall",
-    "it:people-counter:baggage-reclaim",
-    "it:people-counter:east-pier",
-    "it:people-counter:west-pier"
+    "mec:air-handler:halls-4"
   ],
   "faults": [],
   "expected": {

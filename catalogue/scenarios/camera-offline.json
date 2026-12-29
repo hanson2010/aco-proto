@@ -1,0 +1,42 @@
+{
+  "name": {
+    "en": "A camera at the fence goes offline",
+    "zh-CN": "围界一台摄像机离线"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 30,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "it:video-recorder:security",
+    "it:camera:fence-north",
+    "it:camera:fence-east",
+    "it:camera:fence-south",
+    "it:camera:fence-west",
+    "it:camera:departures-hall",
+    "it:camera:arrivals-hall",
+    "it:camera:baggage-reclaim",
+    "it:camera:east-pier",
+    "it:camera:west-pier"
+  ],
+  "faults": [
+    {
+      "fault": "camera-offline",
+      "target": "it:camera:fence-north",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:camera:fence-north",
+    "kind": "failed",
+    "trigger": null
+  }
+}

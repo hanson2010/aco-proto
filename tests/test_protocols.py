@@ -8,7 +8,7 @@ import time
 from aco.collection import ipmi, mqtt, opcua, otlp, prometheus, snmp, sql, web
 from aco.collection.answers import BadAnswer, Denied, NoValue, Stated
 from aco.collection.network import Inbox, Network
-from aco.collection.point import CollectionPoint, Reader, exchange, reading
+from aco.collection.point import Collector, Reader, exchange, reading
 from aco.collection.rest import REDFISH, REST
 from aco.collection.tables import PROTOCOLS
 from aco.simulation.equipment import Controller
@@ -27,7 +27,7 @@ def table(protocol, port=1, **changes):
     points = [{"resource": "it:host:x", "metric": f"m{place}", "address": address, "unit": "", "scale": 1, "valid": [0, 1e9],
                "interval_s": 15} for place, address in enumerate(ADDRESSES[protocol])]
     access = {"SNMP": "secret", "REST": "token", "Prometheus": None, "OTLP": None}.get(protocol, "reader:secret")
-    return {"controller": "it:host:x", "collected_by": "it:host:x", "protocol": protocol, "address": f"127.0.0.1:{port}",
+    return {"controller": "it:host:x", "protocol": protocol, "address": f"127.0.0.1:{port}",
             "unit_id": 1, "points": points, **({"access": access} if access else {}), **changes}
 
 
@@ -258,7 +258,7 @@ class OpcUa(Case):
         point, received = {**table("OPC UA")["points"][0], "counter": True}, []
         found, now = table("OPC UA", points=[point]), {"at": 0}
         controller = Controller(found, None, lambda *point: now["at"] * 2, quality=lambda *point: "bad" if now["at"] == 15 else "good")
-        collector = CollectionPoint([Reader(found, controller.answer, None)], {"it:host:x": {}},
+        collector = Collector([Reader(found, controller.answer, None)], {"it:host:x": {}},
                                     lambda run, events: received.extend(events), None, 1, 0)
         for now["at"] in (0, 15, 30):
             collector.step(now["at"])
@@ -307,7 +307,7 @@ class Counters(Case):
         found, values = table("SNMP", points=[point]), iter(counted)
         controller = Controller(found, None, lambda resource, metric: 60 * next(values))
         received = []
-        collector = CollectionPoint([Reader(found, controller.answer, None)], {"it:host:x": {}},
+        collector = Collector([Reader(found, controller.answer, None)], {"it:host:x": {}},
                                     lambda run, events: received.extend(events), None, 1, 0)
         return collector, received
 

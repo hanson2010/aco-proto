@@ -66,10 +66,10 @@ hour of the next three hours, by the expected times of their flights, and name t
 - **THEN** the column of 15:15 is the highest and the wall names 1,406 at 15:15
 
 ### Requirement: Consequences
-The right column SHALL answer three questions, each in its own card and each fact once: which services suffer, with
-their downtime this month against what their target allows and the incidents behind them; which flights are hit, with
-the counts of affected and at-risk flights and the next flights at risk with time, gate, step and incident; and where
-passengers are squeezed, with the most crowded areas against their limit and the queue time.
+The right column SHALL answer two questions, each in its own card and each fact once: which services suffer, with
+their downtime this month against what their target allows and the incidents behind them; and which flights are hit, with
+the counts of affected and at-risk flights and the next flights at risk with time, gate, step and incident, and
+the passengers expected in the next hour.
 
 #### Scenario: Order of services
 - **WHEN** perimeter protection is at risk and the other services are normal

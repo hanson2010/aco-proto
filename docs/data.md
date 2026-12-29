@@ -15,7 +15,6 @@
 | `catalogue/analysis.json` | Limits of the analysis and retention periods |
 | `catalogue/priorities.json` | Minutes until admins are told, and when repeated alerts are combined |
 | `catalogue/flights.json` | What a flight needs and when, flights per hour for each flight load, when its passengers are in each area, and the simulated flight plan |
-| `catalogue/crowding.json` | Possible measures against crowding in each area, and minutes below the limit until the advice ends |
 | `catalogue/cooling.json` | Interval and least saving of cooling proposals, comfort ranges, and the values with which the cooling plant is calculated, all assumptions |
 | `catalogue/learned.json` | Costs, cases and number of runs for `learn`, and repair times and costs for the advice, all assumptions |
 | `catalogue/supplies.json` | Share of a circuit's limit from which ACO warns, minutes below it until the advice ends, and possible measures |

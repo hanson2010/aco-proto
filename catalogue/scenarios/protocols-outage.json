@@ -1,7 +1,7 @@
 {
   "name": {
-    "en": "The collection point of the server rooms loses its connection for 8 minutes",
-    "zh-CN": "机房采集点断开连接 8 分钟"
+    "en": "ACO loses the connection to its data sources for 8 minutes",
+    "zh-CN": "ACO 与数据来源的连接中断 8 分钟"
   },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
@@ -56,7 +56,7 @@
   ],
   "expected": {
     "incidents": 1,
-    "cause": "it:collection-point:server-rooms",
+    "cause": "it:switch:core-b",
     "kind": "silent",
     "trigger": null
   }

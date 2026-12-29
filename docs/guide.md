@@ -233,6 +233,9 @@ python -m aco inspections
 python -m aco inspected mec:light-circuit:runway-edge --note "One lamp replaced"
 ```
 
+In `server-room-heat`, the cooling of a server room fails and its climate sensor reports the heat. In `camera-offline`, a camera at the
+fence stops working. ACO reads whether each camera is online and how many pictures per second it sends, but no pictures.
+
 The limits and the number of inspections per day are assumptions. Check them against the present standards.
 
 With the failures loaded, the incident names the failures that fit the readings, the best first,
@@ -267,7 +270,7 @@ admins are told, and work orders say what to check and decide. If a fence contro
 | `apoc-old-data` | The screens of the Airport Operations Center (APOC) show old data; ACO proposes a restart |
 | `apoc-three-problems` | Terminal lighting, a door and the runway edge lights have a problem within ten minutes: three incidents, P2, P1 and P0 |
 
-## Crowding, cooling and power
+## Cooling and power
 
 In `mode act`, ACO proposes every 60 simulated minutes a chilled water temperature that is expected to save at least 3% of
 the energy of chillers and fans, or to bring an occupied area back into its comfort range. It is a T2
@@ -286,9 +289,9 @@ ACO checks the areas for one hour after a change. If an occupied area leaves 22 
 CO₂, the earlier setting is restored. The saving is an estimate; a saving smaller than the error of the calculation is
 not claimed. In `mode advice`, `cooling` only shows what ACO would propose.
 
-See the load of the circuits that supply the chillers, and the highest load expected within 60 minutes. Before it exceeds 95% of
+See the load of the power circuits. For those that supply the chillers, `supplies` also shows the highest load expected within 60 minutes. Before it exceeds 95% of
 the limit, admins and users receive one message, and `supplies` names the loads that can be reduced and possible measures.
-Beyond the limit an incident is opened. `incidents` shows which overloads, crowded areas and circuits belong to the same
+Beyond the limit an incident is opened. `incidents` shows which overloads and circuits belong to the same
 flight peak:
 
 ```
@@ -297,22 +300,7 @@ python -m aco supplies
 python -m aco incidents
 ```
 
-`areas` shows the number of people in each terminal area and the forecast for the next 30 minutes, which follows from the
-flight plan. Before an area exceeds its limit, admins and users receive one message; a crowded area alone opens no incident.
-`areas AREA` shows the flights with the most passengers there and possible measures:
-
-```
-python -m aco areas
-python -m aco areas apt:area:east-pier
-```
-
-Announced maintenance of something in a crowded area that would begin before the crowd has gone is named there too, and
-admins and users receive one message about it. `maintenance --postpone N`, or Postpone on the Supervisor page, lets it
-wait: until then its alerts are treated as usual. When the area is no longer crowded, it begins and lasts as long as
-announced, never earlier than announced.
-
-Without up-to-date flight data there is no forecast. The times that passengers spend in an area are assumptions. A count that
-contains anything besides counter, metric, value, unit, time and quality is refused, and its content is not stored.
+In `circuit-overload`, temporary cooling units overload the circuit of the east pier, and a work order says how to reduce its load.
 
 `flight-peak-change` hides a faulty change in the same peak: it gets its own incident and a proposal to undo it.
 

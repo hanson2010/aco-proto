@@ -391,23 +391,6 @@
       }
     }
   },
-  "people-counter": {
-    "own_ms": 0,
-    "metrics": {
-      "people": {
-        "from_flights": true,
-        "history": false
-      },
-      "queue": {
-        "from_flights": true,
-        "history": false
-      },
-      "waiting_time": {
-        "from_flights": true,
-        "history": false
-      }
-    }
-  },
   "air-handler": {
     "own_ms": 0,
     "metrics": {
@@ -433,6 +416,9 @@
     "own_ms": 0,
     "metrics": {
       "load_share": {
+        "usual": 68,
+        "daily": 0.08,
+        "noise": 0.005,
         "from_plant": true,
         "history": false
       }
@@ -457,5 +443,45 @@
   "overview": {"own_ms": 30, "metrics": {
     "data_age": {"usual": 5, "daily": 0, "noise": 0.2},
     "response_time": {"usual": 150, "daily": 0, "noise": 0.05}
-  }}
+  }},
+  "climate-sensor": {
+    "own_ms": 0,
+    "metrics": {
+      "temperature": {
+        "usual": 22,
+        "daily": 0,
+        "noise": 0.01
+      },
+      "humidity": {
+        "usual": 45,
+        "daily": 0,
+        "noise": 0.02
+      }
+    }
+  },
+  "camera": {
+    "own_ms": 0,
+    "metrics": {
+      "offline": {
+        "usual": 0,
+        "daily": 0,
+        "noise": 0
+      },
+      "frame_rate": {
+        "usual": 25,
+        "daily": 0,
+        "noise": 0.01
+      }
+    }
+  },
+  "video-recorder": {
+    "own_ms": 0,
+    "metrics": {
+      "storage_free": {
+        "usual": 35,
+        "daily": 0,
+        "noise": 0.002
+      }
+    }
+  }
 }

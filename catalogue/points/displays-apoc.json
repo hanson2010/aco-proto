@@ -1,0 +1,14 @@
+{
+  "controller": "it:overview:apoc",
+  "protocol": "MQTT",
+  "address": "127.0.0.1:15172",
+  "access": "aco-reader:simulated",
+  "points": [
+    {"resource": "it:display:apoc-01", "metric": "data_age", "address": "airport/displays/apoc-01/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:apoc-02", "metric": "data_age", "address": "airport/displays/apoc-02/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:apoc-03", "metric": "data_age", "address": "airport/displays/apoc-03/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:apoc-04", "metric": "data_age", "address": "airport/displays/apoc-04/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:apoc-05", "metric": "data_age", "address": "airport/displays/apoc-05/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15},
+    {"resource": "it:display:apoc-06", "metric": "data_age", "address": "airport/displays/apoc-06/state#/data_age_s", "unit": "s", "scale": 1, "valid": [0, 86400], "interval_s": 15}
+  ]
+}

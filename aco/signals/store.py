@@ -41,6 +41,7 @@ CREATE TABLE signals_flight_change (
 ) STRICT;
 """
 FORECAST = """
+-- Forecasts of earlier versions, which compared them with counts. Only removed after their time.
 CREATE TABLE signals_forecast (
     run INTEGER NOT NULL,
     area TEXT NOT NULL,

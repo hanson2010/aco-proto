@@ -1,6 +1,5 @@
 {
   "controller": "mec:controller:escalators",
-  "collected_by": "it:collection-point:terminal",
   "protocol": "BACnet/IP",
   "address": "127.0.0.1:15023",
   "points": [
@@ -9,6 +8,24 @@
     {"resource": "mec:escalator:es-01", "metric": "chain_vibration", "address": "analog-input:12", "unit": "mm/s", "valid": [0, 50], "interval_s": 300},
     {"resource": "mec:escalator:es-02", "metric": "step_speed", "address": "analog-input:20", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
     {"resource": "mec:escalator:es-02", "metric": "handrail_speed", "address": "analog-input:21", "unit": "%", "valid": [0, 200], "interval_s": 60},
-    {"resource": "mec:escalator:es-02", "metric": "chain_vibration", "address": "analog-input:22", "unit": "mm/s", "valid": [0, 50], "interval_s": 300}
+    {"resource": "mec:escalator:es-02", "metric": "chain_vibration", "address": "analog-input:22", "unit": "mm/s", "valid": [0, 50], "interval_s": 300},
+    {"resource": "mec:escalator:es-03", "metric": "step_speed", "address": "analog-input:30", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
+    {"resource": "mec:escalator:es-03", "metric": "handrail_speed", "address": "analog-input:31", "unit": "%", "valid": [0, 200], "interval_s": 60},
+    {"resource": "mec:escalator:es-03", "metric": "chain_vibration", "address": "analog-input:32", "unit": "mm/s", "valid": [0, 50], "interval_s": 300},
+    {"resource": "mec:escalator:es-04", "metric": "step_speed", "address": "analog-input:40", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
+    {"resource": "mec:escalator:es-04", "metric": "handrail_speed", "address": "analog-input:41", "unit": "%", "valid": [0, 200], "interval_s": 60},
+    {"resource": "mec:escalator:es-04", "metric": "chain_vibration", "address": "analog-input:42", "unit": "mm/s", "valid": [0, 50], "interval_s": 300},
+    {"resource": "mec:escalator:es-05", "metric": "step_speed", "address": "analog-input:50", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
+    {"resource": "mec:escalator:es-05", "metric": "handrail_speed", "address": "analog-input:51", "unit": "%", "valid": [0, 200], "interval_s": 60},
+    {"resource": "mec:escalator:es-05", "metric": "chain_vibration", "address": "analog-input:52", "unit": "mm/s", "valid": [0, 50], "interval_s": 300},
+    {"resource": "mec:escalator:es-06", "metric": "step_speed", "address": "analog-input:60", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
+    {"resource": "mec:escalator:es-06", "metric": "handrail_speed", "address": "analog-input:61", "unit": "%", "valid": [0, 200], "interval_s": 60},
+    {"resource": "mec:escalator:es-06", "metric": "chain_vibration", "address": "analog-input:62", "unit": "mm/s", "valid": [0, 50], "interval_s": 300},
+    {"resource": "mec:escalator:es-07", "metric": "step_speed", "address": "analog-input:70", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
+    {"resource": "mec:escalator:es-07", "metric": "handrail_speed", "address": "analog-input:71", "unit": "%", "valid": [0, 200], "interval_s": 60},
+    {"resource": "mec:escalator:es-07", "metric": "chain_vibration", "address": "analog-input:72", "unit": "mm/s", "valid": [0, 50], "interval_s": 300},
+    {"resource": "mec:escalator:es-08", "metric": "step_speed", "address": "analog-input:80", "unit": "m/s", "valid": [0, 2], "interval_s": 60},
+    {"resource": "mec:escalator:es-08", "metric": "handrail_speed", "address": "analog-input:81", "unit": "%", "valid": [0, 200], "interval_s": 60},
+    {"resource": "mec:escalator:es-08", "metric": "chain_vibration", "address": "analog-input:82", "unit": "mm/s", "valid": [0, 50], "interval_s": 300}
   ]
 }

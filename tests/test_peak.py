@@ -6,7 +6,7 @@ from aco.pkg import times
 from .support import HOUR, NOW, Airport, slow
 from .test_actions import Recovery
 
-CIRCUIT, OTHER, PIER = "mec:circuit:chillers-1", "mec:circuit:chillers-2", "apt:area:east-pier"
+CIRCUIT, OTHER = "mec:circuit:chillers-1", "mec:circuit:chillers-2"
 CORE, DATABASE = "it:application:fids-core", "it:database:fids-01"
 NOON = NOW + 12 * HOUR
 
@@ -26,7 +26,7 @@ class Power(Airport):
         """The cooling plant alone on a hot day."""
         content = self.simulation.files.scenario("flight-peak")
         senders = [item for item in content["senders"] if item.split(":")[1] in (
-            "chiller", "air-handler", "circuit", "people-counter") or item == "mec:controller:cooling"]
+            "chiller", "air-handler", "circuit") or item == "mec:controller:cooling"]
         return self.simulation.run(self.scenario("flight-peak", **{
             "senders": senders, "traces": [], "faults": [], "step_s": 60, "weather": {"mean": mean, "swing": 4},
             "expected": {"incidents": 0}, **changes}))["run"]
@@ -63,7 +63,8 @@ class Power(Airport):
         self.assertLess(advice["since"], times.text(first))
         self.assertLess(advice["since"], incident["opened"])
         self.assertEqual((incident["cause"], incident["cause_kind"]), (CIRCUIT, "overloaded"))
-        self.assertEqual(self.actions.list(incident=incident["number"]), [])  # a safety-critical resource: people act
+        advice, = self.actions.list(incident=incident["number"])  # a safety-critical resource: people act
+        self.assertEqual((advice["runbook"], advice["tier"], advice["state"]), ("relieve-circuit", "T3", "advised"))
         self.assertTrue(self.actions.work_orders(incident=incident["number"]))
 
     def test_wrong_files(self):
@@ -87,12 +88,11 @@ class Peak(Recovery):
         run = self.start("flight-peak-unrelated")["run"]
         self.assertTrue(self.result["score"]["right"], self.result["score"])
         self.assertEqual(self.incidents.peaks(run), [
-            {"since": times.text(NOON + HOUR), "incidents": [1], "areas": [PIER], "circuits": [CIRCUIT]}])
+            {"since": times.text(NOON + HOUR), "incidents": [1], "circuits": [CIRCUIT]}])
         shown = self.incidents.show(1)
         self.assertEqual((shown["cause"], shown["cause_kind"], shown["trigger"]["state"]), (CORE, "overloaded", "none"))
         self.assertEqual({item["runbook"] for item in self.actions.list(run=run)}, {"add-capacity"})  # no undo, no restart
         airport, technical = (self.run_aco("incident", "1", "--view", view)[1] for view in ("business", "technical"))
-        self.assertIn("Have a technician stand by in the east pier", airport)
         self.assertNotIn("Start chiller 3", airport)
         self.assertIn("Start chiller 3", technical)
         self.assertIn("No change was recorded", technical)

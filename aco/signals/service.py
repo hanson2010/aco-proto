@@ -6,7 +6,7 @@ from ..pkg.errors import Refused, problem
 from . import queries
 from .cooling import Cooling
 from .flights import DAY, Flights
-from .intake import Counts, Intake
+from .intake import Intake
 from .metrics import Metrics
 from .passengers import Passengers
 from .passengers import inside as people_inside  # noqa: F401 the simulation uses the same times
@@ -22,19 +22,19 @@ class Signals:
         self.metrics, self.paths = Metrics(catalogue, graph), graph.paths()
         self.people = graph.people
         self.resources = {item["id"]: item for item in graph.find()}
+        unknown = {item["type"] for item in self.resources.values()} - set(graph.types.resources)
+        if unknown:  # loaded with an earlier catalogue
+            raise Refused(problem("refused.old_types", types=", ".join(sorted(unknown))))
         self.known = {identifier: self.metrics.of(item) for identifier, item in self.resources.items()}
         self.store = Store(database, create=create)
-        counters = {identifier for identifier, item in self.resources.items()
-                    if graph.types.resources[item["type"]].get("only_counts")}
-        self.intake = Intake(self.store, self.metrics, self.known, Counts(self.resources, self.known, counters))
+        self.intake = Intake(self.store, self.metrics, self.known)
         self._expected, self._points = {}, {}
         try:
             def now(run):
                 return self.run(run)["now"]
 
             self.flights = Flights(self.store, catalogue, self.resources, graph.zone, now)
-            self.passengers = Passengers(self.store, catalogue, self.resources, counters, self.flights, self.readings,
-                                         self.expected, now)
+            self.passengers = Passengers(self.store, catalogue, self.resources, self.flights, now)
             self.cooling = Cooling(catalogue, self.resources, self.passengers, self.readings, self.expected, now,
                                    self.paths)
         except Refused:
@@ -87,7 +87,7 @@ class Signals:
         return self.take(run, events)
 
     def points(self, run):
-        """Collection point -> the resources whose readings arrive through it."""
+        """Resource that a source names as its way -> the resources whose readings arrive through it."""
         if run not in self._points:
             self._points[run] = {
                 row["point"]: [item for item in json.loads(row["resources"] or "[]") if item in self.expected(run)]

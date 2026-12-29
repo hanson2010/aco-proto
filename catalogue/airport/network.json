@@ -2,7 +2,7 @@
   "resources": [
     {"id": "it:switch:core-a", "name": {"en": "Core switch A", "zh-CN": "A 核心交换机"}, "criticality": "P0", "location": "apt:room:server-room-a", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Core 1", "ports": 96, "role": "core"}},
     {"id": "it:firewall:a", "name": {"en": "Firewall A", "zh-CN": "A 防火墙"}, "criticality": "P0", "location": "apt:room:server-room-a", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Firewall 1"}},
-    {"id": "it:switch:core-b", "name": {"en": "Core switch B", "zh-CN": "B 核心交换机"}, "criticality": "P0", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Core 1", "ports": 96, "role": "core"}},
+    {"id": "it:switch:core-b", "name": {"en": "Core switch B", "zh-CN": "B 核心交换机"}, "criticality": "P0", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Core 1", "ports": 96, "role": "core", "connects_aco": true}},
     {"id": "it:firewall:b", "name": {"en": "Firewall B", "zh-CN": "B 防火墙"}, "criticality": "P0", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "standby", "fields": {"model": "Sample Firewall 1"}},
     {"id": "it:network-link:east-main", "name": {"en": "Main link east pier", "zh-CN": "东指廊主用链路"}, "criticality": "P1", "location": "apt:room:network-room-east", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"capacity_gbps": 10}},
     {"id": "it:network-link:east-standby", "name": {"en": "Standby link east pier", "zh-CN": "东指廊备用链路"}, "criticality": "P1", "location": "apt:room:network-room-east", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "standby", "fields": {"capacity_gbps": 10}},
@@ -48,8 +48,7 @@
     {"id": "it:access-point:halls-05", "name": {"en": "Access point halls 5", "zh-CN": "大厅 5 号无线接入点"}, "criticality": "P3", "location": "apt:area:departures-hall", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Wireless 6"}},
     {"id": "it:access-point:halls-06", "name": {"en": "Access point halls 6", "zh-CN": "大厅 6 号无线接入点"}, "criticality": "P3", "location": "apt:area:departures-hall", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Wireless 6"}},
     {"id": "it:access-point:halls-07", "name": {"en": "Access point halls 7", "zh-CN": "大厅 7 号无线接入点"}, "criticality": "P3", "location": "apt:area:departures-hall", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Wireless 6"}},
-    {"id": "it:access-point:halls-08", "name": {"en": "Access point halls 8", "zh-CN": "大厅 8 号无线接入点"}, "criticality": "P3", "location": "apt:area:departures-hall", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Wireless 6"}},
-    {"id": "it:collection-point:server-rooms", "name": {"en": "Collection point server rooms", "zh-CN": "机房采集点"}, "criticality": "P1", "location": "apt:room:server-room-b", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service"}
+    {"id": "it:access-point:halls-08", "name": {"en": "Access point halls 8", "zh-CN": "大厅 8 号无线接入点"}, "criticality": "P3", "location": "apt:area:departures-hall", "team": {"en": "IT operations", "zh-CN": "信息运维组"}, "status": "in_service", "fields": {"model": "Sample Wireless 6"}}
   ],
   "relations": [
     {"source": "it:switch:core-a", "type": "RUNS_ON", "target": "it:rack:a06"},
@@ -130,7 +129,6 @@
     {"source": "it:access-point:halls-07", "type": "DEPENDS_ON", "target": "it:switch:access-halls-3"},
     {"source": "it:access-point:halls-07", "type": "SERVES", "target": "apt:service:passenger-wifi"},
     {"source": "it:access-point:halls-08", "type": "DEPENDS_ON", "target": "it:switch:access-halls-4"},
-    {"source": "it:access-point:halls-08", "type": "SERVES", "target": "apt:service:passenger-wifi"},
-    {"source": "it:collection-point:server-rooms", "type": "DEPENDS_ON", "target": "it:switch:core-b"}
+    {"source": "it:access-point:halls-08", "type": "SERVES", "target": "apt:service:passenger-wifi"}
   ]
 }

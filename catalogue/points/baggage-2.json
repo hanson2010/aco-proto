@@ -1,6 +1,5 @@
 {
   "controller": "mec:controller:baggage-2",
-  "collected_by": "it:collection-point:baggage-hall",
   "protocol": "OPC UA",
   "address": "127.0.0.1:15022",
   "access": "aco-reader:simulated",

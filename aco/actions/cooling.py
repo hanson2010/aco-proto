@@ -34,10 +34,10 @@ class CoolingAdvice:
     # --- what to propose
 
     def _people(self, run, state):
-        """The highest of the present count and the forecast for each area. None when a number is not known."""
+        """The highest of the present estimate and the forecast for each area. None when a number is not known."""
         forecasts, found = self.signals.passengers.make(run), {}
         for area, item in state["areas"].items():
-            values = [value["value"] for value in forecasts.get(area, {}).get("values", ())]
+            values = forecasts.get(area)
             if not values or item["people"] is None:
                 return None
             found[area] = max(item["people"], *values)

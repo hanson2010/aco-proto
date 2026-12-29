@@ -46,6 +46,7 @@ FAMILIES = {  # texts whose names are put together from a value
     "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "lane": ("services", "IT", "MEC", "places"),
     "was": ("failing", "at_risk", "unknown"), "agreement": ("first", "other", "outside"),
     "origin": ("agreed", "against", "confirmed", "unconfirmed"), "quality": ("uncertain", "bad"),
+    "speak": ("others_about", "dumb_about", "alone_about", "could_about", "never_about"),
     "source": ("point", "address", "raw", "scale", "value"),
     "source_tip": ("point", "address", "raw", "scale", "value"), "chart_tip": ("high", "low", "both"), "chart_limit": ("high", "low", "both"),
     "change_alarm": ("alarm", "over"), "change_maintenance": ("begins", "ends"),
@@ -144,6 +145,7 @@ class Requests(Client, Airport):
         self.assertIn(["length (m)", "24"], found["fields"])
         self.assertFalse(found["safety"])
         self.assertTrue(self.get("resource", id="mec:ups:it-a")["safety"])
+        self.assertIsNone(self.get("resource", id="apt:room:server-room-a")["status"])  # a place has none
 
     def test_relations_around_a_resource(self):
         """Every relation is named from the resource itself; what is reached only through others is kept apart."""
@@ -407,6 +409,13 @@ class Texts(Case):
         self.assertEqual(set(listed), kinds)
         self.assertEqual(len(listed), len(set(listed)))
 
+    def test_kinds_on_the_business_plan_exist(self):
+        code = (server.PAGES / "pages.js").read_text(encoding="utf-8")
+        shown = set(re.findall(r"'([\w-]+)'", re.search(r"const PUBLIC = \[(.*?)\]", code, re.S)[1]))
+        self.assertLessEqual(shown, {path.stem for path in (CATALOGUE / "types").glob("*.json")})
+        self.assertIn("display", shown)
+        self.assertFalse(shown & {"camera", "access-point", "controller", "switch"})
+
     def test_decisions_need_the_rights_that_the_areas_check(self):
         """The help page lists who may decide what: the same rights as the areas check, for commands that the pages offer."""
         code = "".join(path.read_text(encoding="utf-8") for path in (server.PAGES.parent.parent).rglob("*.py"))
@@ -447,7 +456,7 @@ class Plans(Case):
         kept = {name: item for name, item in self.resources.items() if not name.startswith(("apt:area:east-pier", "it:"))}
         plans = {item["id"]: item for item in read_plans(CATALOGUE, kept, i18n.Translator("en"))}
         self.assertNotIn("east-pier", plans)
-        self.assertEqual([shape.get("r") for shape in plans["server-room-a"]["shapes"]], [None, "mec:ups:it-a", "mec:fire-panel:server-room-a"])
+        self.assertEqual([shape.get("r") for shape in plans["server-room-a"]["shapes"]], [None, "mec:ups:it-a", "mec:fire-panel:server-room-a", "mec:climate-sensor:server-room-a"])
         self.assertTrue(all(shape.get("plan") != "east-pier" for item in plans.values() for shape in item["shapes"]))
 
     def test_wrong_file_is_refused(self):
@@ -808,20 +817,32 @@ class DataSources(Client, WithModel):
         self.collection.load("Li")
         Client.open(self)
         self.begin()  # a scenario that hands its data to ACO directly: nothing is read over the network
-        found = self.get("overview")
+        overview, found = self.get("overview"), self.get("sources")
+        speaks = overview["sources"].pop("speaks")
+        self.assertEqual(overview["sources"], {"read": 0, "lost": None, "silent": [], "alarmed": []})
+        self.assertEqual(speaks, found["speaks"])
+        self.assertEqual(speaks["mec:controller:baggage-1"], [*(f"mec:conveyor:cv-t3-00{number}" for number in range(1, 5)), "mec:sorter:st-1"])
+        self.assertEqual(speaks["it:switch:core-a"], ["it:switch:core-a"])
         self.assertEqual(len(found["sources"]), len(list((CATALOGUE / "points").glob("*.json"))))
         self.assertEqual(len({item["protocol"] for item in found["sources"]}), 11)
         self.assertTrue(all(item["exchange"] is None and item["points"] for item in found["sources"]))
         self.assertNotIn("simulated", json.dumps(found["sources"]))  # no logins
         reading = {"resource": "mec:power-supply:supply-1", "metric": "load_percent"}
         shown = {"file": "power.json", "at": 0, "question": {"hex": "00", "size": 1}, "answer": {"hex": "01", "size": 1}, "readings": [reading]}
-        self.collection.store.keep_exchanges([{**shown, "run": found["run"]["number"]}, {**shown, "file": "ups-a.json", "run": 99}])
-        files = {item["file"]: item for item in self.get("overview")["sources"]}
+        self.collection.store.keep_exchanges([{**shown, "run": overview["run"]["number"]}, {**shown, "file": "ups-a.json", "run": 99}])
+        files = {item["file"]: item for item in self.get("sources")["sources"]}
         sources = {name: item["exchange"] for name, item in files.items()}
         self.assertEqual((sources["power.json"]["answer"]["hex"], sources["ups-a.json"]), ("01", None))  # only of this run
         self.assertEqual((files["power.json"]["silent"], files["ups-a.json"]["silent"]), (True, False))  # its last answer is long before the run's time
         self.assertEqual(sources["power.json"]["readings"], [{**reading, "alarm": False}])
-        self.assertNotIn("sources", self.get("help"))
+        controller = "mec:controller:power"
+        self.assertEqual(self.get("overview")["sources"], {"read": 1, "lost": "it:switch:core-b", "silent": [controller], "alarmed": [], "speaks": speaks})  # nothing at all answers
+        self.collection.store.keep_exchanges([{**shown, "file": "fire-alarm.json", "at": 2**40, "run": overview["run"]["number"]}])
+        self.assertEqual({name: self.get("overview")["sources"][name] for name in ("lost", "silent")}, {"lost": None, "silent": [controller]})
+        own, whole, other = (self.get("resource", id=name)["sources"] for name in (reading["resource"], controller, "mec:circuit:chillers-1"))
+        self.assertEqual([(item["controller"], len(item["readings"])) for item in (*own, *whole, *other)], [(controller, 1), (controller, 1)])
+        self.assertEqual(self.get("resource", id="it:switch:core-a")["sources"], [])  # not read in this run
+        self.assertEqual([item["file"] for item in self.get("sources", file="power.json")["sources"]], ["power.json"])
 
 
 class Condition(Client, WithModel):

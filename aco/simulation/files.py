@@ -38,7 +38,7 @@ class Files:
                     self._bad("usual.json", f"{kind}.{name}.follows")
                 if not isinstance(metric.get("follows_baggage", False), bool):
                     self._bad("usual.json", f"{kind}.{name}.follows_baggage")
-                for item in ("from_flights", "from_plant", "history"):
+                for item in ("from_plant", "history"):
                     if not isinstance(metric.get(item, False), bool):
                         self._bad("usual.json", f"{kind}.{name}.{item}")
                 for item in ("day_to_day", "standby"):
@@ -195,10 +195,6 @@ class Files:
             if identifier in known and {
                     name for name, metric in known[identifier].items() if not metric.calculated} - set(self.usual.get(kind[0], {}).get("metrics", {})):
                 self._bad("usual.json", kind[0])
-        if not content.get("flights") and any(
-                metric.get("from_flights") for identifier in content["senders"]
-                for metric in self.usual.get(str(identifier).split(":")[1:2][0], {}).get("metrics", {}).values()):
-            self._bad(file, "flights")  # without them nobody can be counted
         for identifier in content["senders"]:
             for name, metric in known.get(identifier, {}).items():
                 if metric.interval % content.get("step_s", STEP):

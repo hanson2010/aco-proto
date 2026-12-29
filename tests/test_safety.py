@@ -71,6 +71,35 @@ class Scenarios(Airport):
         self.assertEqual([item["kind"] for item in self.incidents.show(1)["events"]].count("refused"), 1)
         self.assertEqual(shown["nearby"], [])
 
+    def test_overloaded_circuit(self):
+        self.run_scenario("circuit-overload")
+        self.assertTrue(self.result["score"]["right"], self.result)
+        order = self.orders()["work_order.advice"]
+        self.assertEqual(order["resource"], "mec:circuit:pier-east")
+        self.assertIn("switch off what can wait", order["steps"][0]["en"])
+        loads = {item["resource"]: item for item in self.incidents.supplies.show(1)}
+        self.assertEqual(len(loads), 10)
+        self.assertEqual([name for name, item in loads.items() if item["present"] > 100], ["mec:circuit:pier-east"])
+        self.assertTrue(all(item["highest"] is None and not item["advice"] for item in loads.values()))  # no forecast without chillers
+        self.assertIn("ACO can only calculate one for circuits that supply chillers", self.run_aco("supplies")[1])
+
+    def test_hot_server_room(self):
+        self.run_scenario("server-room-heat")
+        self.assertTrue(self.result["score"]["right"], self.result)
+        shown, orders = self.incidents.show(1), self.orders()
+        self.assertEqual((shown["cause_kind"], shown["priority"]), ("reported", "P0"))
+        self.assertLess(shown["opened"], shown["alerts"][-1]["started"])  # found at 27 °C, long before the safety limit
+        self.assertEqual(set(orders), {"work_order.advice", "work_order.report_advice"})
+        self.assertIn("cooling units", orders["work_order.advice"]["steps"][1]["en"])
+
+    def test_camera_offline(self):
+        self.run_scenario("camera-offline")
+        self.assertTrue(self.result["score"]["right"], self.result)
+        shown = self.incidents.show(1)
+        self.assertEqual({(item["resource"], item["metric"]) for item in shown["alerts"]},
+                         {("it:camera:fence-north", "offline"), ("it:camera:fence-north", "frame_rate")})
+        self.assertIn("neighboring camera or a patrol", self.orders()["work_order.advice"]["steps"][0]["en"])
+
     def test_hot_battery_and_fire_alarm(self):
         self.run_scenario("ups-battery-hot")
         self.assertTrue(self.result["score"]["right"], self.result)

@@ -1,13 +1,12 @@
-"""People in the areas: the latest counts, and a forecast for the next 30 minutes from the flight plan."""
+"""People in the areas, now and in the next 30 minutes: an estimate from the flight plan. Nobody is counted."""
 from pathlib import Path
 
 from ..pkg.errors import Refused, problem
 from ..pkg.files import is_number, read_json
 
-AHEAD, STEP, DAY = 1800, 300, 86400
+AHEAD, STEP = 1800, 300
 PIER = "pier"  # the area in which the gate of the flight is
-USUAL_SHARE, USUAL_LEAST = 0.25, 50  # of the range, while too little is known about earlier forecasts
-SURE = 0.9  # share of the earlier errors that the range covers
+KEPT = 2000  # times whose estimate is remembered
 
 
 def part(minute, since, until):
@@ -58,41 +57,15 @@ def inside(stays, resources, flight, area, at):
 
 
 class Passengers:
-    """now: function that gives the present time of a run; expected: what sends data in a run."""
+    """now: function that gives the present time of a run."""
 
-    def __init__(self, store, folder, resources, counters, flights, readings, expected, now):
-        self.store, self.resources, self.flights, self.readings = store, resources, flights, readings
-        self.expected, self.now = expected, now
+    def __init__(self, store, folder, resources, flights, now):
+        self.store, self.resources, self.flights, self.now = store, resources, flights, now
         self.stays = read_stays(folder, resources)
         self.longest = max((abs(minute) for stay in self.stays for minute in (*stay["enters"], *stay["leaves"])), default=0)
-        self.counters = sorted(name for name in counters if resources[name]["location"])
-        self.last = {}  # run -> time of its last forecast
-
-    def areas(self, run):
-        """Area -> metric -> (counter, interval), of the counters that send data in the run."""
-        found, present = {}, self.expected(run)
-        for counter in self.counters:
-            for name, metric in present.get(counter, {}).items():
-                found.setdefault(self.resources[counter]["location"], {})[name] = counter, metric.interval
-        return found
-
-    def count(self, run, place, at):
-        """The newest reading of a counter that is not missing at this time, or None."""
-        (counter, interval), metric = place
-        found = [item for item in self.readings(run, counter, metric, at - 3 * interval + 1, at) if item.quality != 2]
-        return found[-1] if found else None
-
-    def present(self, run):
-        """Area -> metric -> value, or None when it is unknown, and the time of the newest count."""
-        now, found = self.now(run), {}
-        for area, metrics in self.areas(run).items():
-            values = {name: self.count(run, (place, name), now) for name, place in metrics.items()}
-            counter, _ = metrics.get("people", next(iter(metrics.values())))
-            last = [item.at for item in self.readings(run, counter, "people", now - DAY, now) if item.quality != 2]
-            found[area] = {**{name: item and item.value for name, item in values.items()}, "at": last[-1] if last else None}
-        return found
-
-    # --- forecast
+        piers = {resources[gate]["location"] for gate in flights.equipment}
+        self.areas = sorted({area for stay in self.stays for area in (piers if stay["area"] == PIER else [stay["area"]])})
+        self.known = {}  # (run, state of its flights) -> time -> area -> people
 
     def _flights(self, run, since, until):
         wide = self.longest * 60
@@ -101,88 +74,41 @@ class Passengers:
         return [{**item, "changed": changed.get(item["number"])}
                 for item in self.flights.between(run, since - wide, until + wide + 1)]
 
-    def _value(self, flights, area, at):
-        return sum(flight["passengers"] * inside(self.stays, self.resources, flight, area, at) for flight in flights)
+    def _estimate(self, run, moments):
+        """Time -> area -> people by the flight plan, however old it is."""
+        state = tuple(self.store.rows("SELECT (SELECT count(*) FROM signals_flight WHERE run = ?1),"
+                                      " (SELECT count(*) FROM signals_flight_change WHERE run = ?1)", run)[0])
+        if (run, state) not in self.known or len(self.known[run, state]) > KEPT:
+            self.known = {(run, state): {}}
+        known = self.known[run, state]
+        missing = [at for at in moments if at not in known]
+        if missing:
+            flights = self._flights(run, min(missing), max(missing))
+            for at in missing:
+                known[at] = {area: sum(flight["passengers"] * inside(self.stays, self.resources, flight, area, at)
+                                       for flight in flights) for area in self.areas}
+        return {at: known[at] for at in moments}
 
     def expected_people(self, run, moments, areas):
-        """Time -> area -> people by the flight plan, also further ahead than the forecast. None without up-to-date data."""
+        """Time -> area -> people, also further ahead than the forecast. None without up-to-date data."""
         plan = self.flights.plan(run)
         if not plan or plan["old"]:
             return None
-        flights = self._flights(run, min(moments), max(moments))
-        return {at: {area: self._value(flights, area, at) for area in areas} for at in moments}
+        return {at: {area: people.get(area, 0) for area in areas} for at, people in self._estimate(run, list(moments)).items()}
+
+    def at(self, run, at):
+        """Area -> people at a time up to now. Empty without a flight plan, None for each when its data was old then."""
+        plan = self.flights.plan(run)
+        if not plan:
+            return {}
+        if at - plan["confirmed"] > self.flights.settings["old_after_minutes"] * 60:
+            return dict.fromkeys(self.areas)
+        return self._estimate(run, [at])[at]
 
     def make(self, run):
-        """Area -> state (known, unsure or old), and value with range for every 5 minutes of the next 30.
-
-        The times are full 5 minutes, like those of the counts.
-        """
-        now, plan, found = self.now(run) // STEP * STEP, self.flights.plan(run), {}
-        present = self.present(run)
+        """Area -> people at every full 5 minutes of the next 30. Empty without up-to-date data."""
+        now, plan = self.now(run) // STEP * STEP, self.flights.plan(run)
         if not plan or plan["old"]:
-            return {area: {"state": "old", "values": []} for area in present}
-        flights = self._flights(run, now, now + AHEAD)
-        for area, values in present.items():
-            width = self._width(run, area, now)
-            expected = []
-            for at in range(now + STEP, now + AHEAD + 1, STEP):
-                value = self._value(flights, area, at)
-                spread = max(USUAL_LEAST, USUAL_SHARE * value) if width is None else width
-                expected.append({"at": at, "value": round(value), "low": round(max(0, value - spread)),
-                                 "high": round(value + spread)})
-            before = self.store.rows("SELECT * FROM signals_forecast WHERE run = ? AND area = ? AND at <= ?"
-                                     " ORDER BY at DESC LIMIT 1", run, area, now)
-            count = values.get("people")
-            unsure = count is not None and before and before[0]["at"] > now - STEP \
-                and not before[0]["low"] <= count <= before[0]["high"]
-            found[area] = {"state": "unsure" if unsure else "known", "assumed": width is None, "values": expected}
-        return found
-
-    def step(self, run):
-        """Keeps the forecast for the end of the time, every 5 minutes. Returns all forecasts, or None between them."""
-        now = self.now(run) // STEP
-        if self.last.get(run) == now or not self.areas(run):
-            return None
-        self.last[run] = now
-        found = self.make(run)
-        with self.store.change():
-            for area, item in found.items():
-                if item["values"]:
-                    last = item["values"][-1]
-                    self.store.db.execute("INSERT OR IGNORE INTO signals_forecast VALUES (?, ?, ?, ?, ?, ?)",
-                                          (run, area, last["at"], last["value"], last["low"], last["high"]))
-        return found
-
-    def _errors(self, run, area, now):
-        """(forecast, count) of every forecast of the last day whose time has come."""
-        place = self.areas(run)[area].get("people")
-        if not place:
-            return []
-        counts = {item.at // STEP * STEP: item.value for item in self.readings(run, place[0], "people", now - DAY, now) if item.quality != 2}
-        return [(row, counts[row["at"]]) for row in self.store.rows(
-            "SELECT * FROM signals_forecast WHERE run = ? AND area = ? AND at > ? AND at <= ? ORDER BY at",
-            run, area, now - DAY, now) if row["at"] in counts]
-
-    def _width(self, run, area, now):
-        """Half of the range from the errors of one day, or None."""
-        found = self._errors(run, area, now)
-        if len(found) < DAY // STEP * SURE:
-            return None
-        errors = sorted(abs(row["value"] - count) for row, count in found)
-        return errors[min(len(errors) - 1, int(len(errors) * SURE))]
-
-    def accuracy(self, run, area):
-        """How good the forecasts of the last day were, or None."""
-        found = self._errors(run, area, self.now(run))
-        if not found:
-            return None
-        return {"count": len(found), "error": round(sum(abs(row["value"] - count) for row, count in found) / len(found)),
-                "inside": round(100 * sum(row["low"] <= count <= row["high"] for row, count in found) / len(found))}
-
-    def involved(self, run, area, at, most=3):
-        """The flights with most passengers in the area at this time."""
-        shares = [(round(flight["passengers"] * inside(self.stays, self.resources, flight, area, at)), flight)
-                  for flight in self._flights(run, at, at)]
-        shares.sort(key=lambda item: (-item[0], item[1]["number"]))
-        return [{**self.flights.shown({name: value for name, value in flight.items() if name != "changed"}, self.now(run)),
-                 "people": people} for people, flight in shares[:most] if people]
+            return {}
+        found = self._estimate(run, range(now + STEP, now + AHEAD + 1, STEP)).values()
+        return {area: [round(people[area]) for people in found] for area in self.areas}

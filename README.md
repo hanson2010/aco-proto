@@ -2,7 +2,7 @@
 
 A prototype that describes the IT components and the MEC (electromechanical) equipment of an airport, shows how a failure spreads
 between them, finds the likely cause of simulated faults, undoes them after approval, finds conveyors and
-escalators that wear, warns before a terminal area becomes crowded or a power circuit reaches its limit, and proposes settings that save cooling energy. It comes with a fictional airport. All data, equipment and actions are simulated.
+escalators that wear, warns before a power circuit reaches its limit, and proposes settings that save cooling energy. It comes with a fictional airport. All data, equipment and actions are simulated.
 
 | Term | Meaning |
 |---|---|
@@ -68,7 +68,7 @@ if not set), and the `ACO_LLM_` variables connect an LLM ([LLM support](docs/llm
 
 | Page | Content |
 |---|---|
-| Overview | For managers, what needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, a plan colored by services, and Gates and passengers: the flights at each gate and, below them, the passengers departing and arriving each quarter hour. The technical view shows IT components and MEC equipment, a plan colored by equipment, load against limits with the measures, cooling, and the data sources by protocol with the last question and answer of each controller in the run |
+| Overview | For managers, what needs attention now: open incidents, and power circuits near their limit. The business view shows airport services with their availability this month, a plan of what passengers and bags use, colored by services, and Gates and passengers: the flights at each gate and, below them, the passengers departing and arriving each quarter hour. The technical view shows IT components and MEC equipment, a plan colored by equipment, load against limits with the measures, cooling, and whether all data sources answer; Data sources opens them by protocol, with the last question and answer of each controller in the run, or shows which resource speaks for which others and which have no data source. A resource opens in a side panel, with its own data source |
 | Supervisor | For the supervisor of a shift: causes to confirm or to have checked by an engineer on site, actions to approve, work that reviews propose, the open work of the engineers, all incidents of the run, maintenance windows, and the areas where a fire alarm stops ACO's actions (the alarm itself opens an incident). An incident opens on its own page: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
 | Engineer | For the engineers on site: work orders, first the checks of a cause with their result to enter; inspections, follow-up work, and the condition of equipment that wears |
 | Simulation | Start, continue or end a run, change its speed, and choose what ACO may do in every run: act, or only advise (propose and rehearse actions, carried out by people as work orders). When ACO may act, a run stops until you continue it when an action needs approval and, unless you switch this off at the start, when a cause needs confirming. A comparison run (fixed limits only, or ACO proposes no actions) does not count in the figures; the Reviews page compares it with a finished run of the same scenario and seed |
@@ -144,7 +144,7 @@ whoever can use them there can act as any name with `--by`.
 
 | Document | Content |
 |---|---|
-| [Guide](docs/guide.md) | Commands by task: incidents, actions, equipment, crowding, cooling, power and figures |
+| [Guide](docs/guide.md) | Commands by task: incidents, actions, equipment, cooling, power and figures |
 | [Protocols](docs/protocols.md) | Protocols, measuring points, simulated faults and real-time readings |
 | [Reference](docs/reference.md) | Scores, tiers and risks, options and language |
 | [LLM support](docs/llm.md) | Documents, `ask` and the connection to an LLM |

@@ -1,13 +1,11 @@
 """Compares the incidents of a run with the expected answer, after the run has ended."""
 
 
-def score(expected, incidents, shown, crowded=(), supplies=()):
+def score(expected, incidents, shown, supplies=()):
     """incidents: the list of a run without merged ones; shown: the one with the expected cause, or else with the expected
     priority, or else the first, or None;
-    crowded: the areas with advice; supplies: the circuits with advice."""
+    supplies: the circuits with advice."""
     checks = [{"check": "incidents", "expected": expected["incidents"], "found": len(incidents)}]
-    if crowded or "crowded" in expected:
-        checks.append({"check": "crowded", "expected": sorted(expected.get("crowded", [])), "found": list(crowded)})
     if supplies or "supplies" in expected:
         checks.append({"check": "supplies", "expected": sorted(expected.get("supplies", [])), "found": list(supplies)})
     if shown and expected["incidents"]:

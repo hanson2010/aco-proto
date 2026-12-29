@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "A camera goes offline",
+    "zh-CN": "摄像机离线"
+  },
+  "target": {
+    "metrics": {
+      "offline": {
+        "to": 1
+      },
+      "frame_rate": {
+        "to": 0
+      }
+    }
+  }
+}

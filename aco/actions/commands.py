@@ -195,13 +195,13 @@ def _plant(words, screen, found):
     t = words.t
 
     def number(value, unit):
-        return t("areas.unknown") if value is None else cli.amount(t, round(value, 1), unit)
+        return t("supplies.unknown") if value is None else cli.amount(t, round(value, 1), unit)
 
     screen.text("cooling.title", setting=number(found["setting"], "°C"), low=found["low"], high=found["high"],
                 outside=number(found["outside"], "°C"), energy=number(found["energy_kw"], "kW"))
     for item in found["areas"]:
         screen.text("cooling.area", 1, area=words.name(item["area"]),
-                    people=t("areas.unknown") if item["people"] is None else round(item["people"]),
+                    people=t("supplies.unknown") if item["people"] is None else round(item["people"]),
                     temperature=number(item["temperature"], "°C"), humidity=number(item["humidity"], "%"),
                     co2=number(item["co2"], "ppm"))
         if item["outside"]:

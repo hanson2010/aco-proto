@@ -26,9 +26,6 @@ def add_commands(commands, common, t):
     for name, run in (("services", services), ("noise", noise), ("supplies", supplies)):
         command(name, run).add_argument("--run", metavar="NUMBER", type=int, help=t("help.run_number"),
                                         dest="run_number")
-    added = command("areas", areas)
-    added.add_argument("area", metavar="AREA", nargs="?", help=t("help.areas_area"))
-    added.add_argument("--run", metavar="NUMBER", type=int, help=t("help.run_number"), dest="run_number")
     added = command("condition", condition)
     added.add_argument("id", metavar="ID", nargs="?", help=t("help.id"))
     added.add_argument("--run", metavar="NUMBER", type=int, help=t("help.run_number"), dest="run_number")
@@ -44,7 +41,6 @@ def add_commands(commands, common, t):
     added.add_argument("--until", metavar="TIME", help=t("help.maintenance_until"))
     added.add_argument("--note", metavar="TEXT", help=t("help.maintenance_note"))
     added.add_argument("--end", metavar="NUMBER", type=int, help=t("help.maintenance_end"))
-    added.add_argument("--postpone", metavar="NUMBER", type=int, help=t("help.maintenance_postpone"))
     added = command("choices", choices)
     added.add_argument("--priority", metavar="P0,P1", help=t("help.choices_priority"))
     added.add_argument("--service", metavar="ID,ID", help=t("help.choices_service"))
@@ -74,9 +70,6 @@ def incidents(area, options, screen):
                     opened=screen.time(item["opened"]), alerts=item["alerts"], cause=cause_text(words, item))
     if not found:
         screen.text("incident.none")
-    for item in area.crowding.list(area.signals.run(options.run_number)["number"]):
-        if item["until"] is None:
-            screen.line(crowding_text(words, item))
     for item in area.supplies.list(area.signals.run(options.run_number)["number"]):
         if item["until"] is None:
             screen.line(supply_text(words, item))
@@ -88,7 +81,7 @@ def peak_text(words, item):
     """What belongs to one flight peak."""
     t = words.t
     parts = [t("peak.incident", number=number) for number in item["incidents"]]
-    parts += [t("peak.area", area=words.name(area)) for area in item["areas"]] + [words.name(circuit) for circuit in item["circuits"]]
+    parts += [words.name(circuit) for circuit in item["circuits"]]
     return t("peak.line", since=words.screen.time(item["since"]), parts=", ".join(parts))
 
 
@@ -105,7 +98,7 @@ def _supply(words, screen, item, indent):
     for load in item["loads"]:
         screen.text("supplies.load", indent + 1, resource=words.resource(load["resource"]), kw=load["kw"])
     for measure in item["measures"]:
-        screen.text("areas.measure", indent + 1, text=measure)
+        screen.text("supplies.measure", indent + 1, text=measure)
 
 
 def supplies(area, options, screen):
@@ -116,11 +109,11 @@ def supplies(area, options, screen):
     words = Words(area.signals, screen)
     for item in found:
         screen.text("supplies.title", resource=words.resource(item["resource"]), limit=item["limit_kw"],
-                    present=screen.t("areas.unknown") if item["present"] is None else cli.amount(screen.t, item["present"], "%"))
+                    present=screen.t("supplies.unknown") if item["present"] is None else cli.amount(screen.t, item["present"], "%"))
         if item["highest"]:
             screen.text("supplies.forecast", 1, time=screen.time(item["highest"]["at"]), share=item["highest"]["share"])
         else:
-            screen.text("supplies.old", 1)
+            screen.text("supplies.old" if item["forecast"] else "supplies.no_forecast", 1)
         if item["advice"]:
             _supply(words, screen, item["advice"], 1)
         for row in item["earlier"]:
@@ -129,60 +122,6 @@ def supplies(area, options, screen):
         screen.text("supplies.source", source=screen.t.content(found[0]["source"]))
     else:
         screen.text("supplies.none")
-
-
-def crowding_text(words, item):
-    time = words.screen.time
-    return words.t("areas.advice" if item["until"] is None else "areas.earlier", area=words.name(item["area"]),
-                   expected=time(item["expected"]), highest=item["highest"], limit=item["limit"],
-                   since=time(item["since"]), until=item["until"] and time(item["until"]))
-
-
-def areas(area, options, screen):
-    found = area.crowding.areas(area.signals.run(options.run_number)["number"], options.area)
-    if screen.as_json:
-        screen.data(found)
-        return
-    t, words = screen.t, Words(area.signals, screen)
-
-    def number(value, unit=None):
-        return t("areas.unknown") if value is None else t("areas.minutes", minutes=value) if unit else t.format(round(value))
-
-    for item in found:
-        screen.text("areas.title" if item["limit"] else "areas.title_no_limit", area=words.name(item["area"]), id=item["area"],
-                    people=number(item.get("people")), limit=item["limit"])
-        if item["counted"]:
-            screen.text("areas.counted", 1, time=screen.time(item["counted"]))
-        if "queue" in item:
-            screen.text("areas.queue", 1, queue=number(item["queue"]), waiting=number(item.get("waiting_time"), "min"))
-        forecast = item["forecast"]
-        for value in forecast["values"] if options.area else forecast["values"][-1:]:
-            screen.text("areas.forecast", 1, time=screen.time(value["at"]), value=value["value"], low=value["low"],
-                        high=value["high"])
-        if forecast["state"] != "known":
-            screen.text(f"areas.{forecast['state']}", 1)
-        elif forecast["assumed"] and options.area:
-            screen.text("areas.assumed", 1)
-        if item["advice"]:
-            screen.line(crowding_text(words, item["advice"]), 1)
-        if not options.area:
-            continue
-        if item["advice"]:
-            for measure in item["advice"]["measures"]:
-                screen.text("areas.measure", 2, text=measure)
-            for number in item["advice"]["overlaps"]:
-                screen.text("areas.overlap", 2, number=number)
-        flights = item["advice"]["flights"] if item["advice"] else item["flights"]
-        if flights:
-            screen.text("areas.flights", 1)
-        for flight in flights:
-            screen.text("areas.flight", 2, flight=words.flight(flight), people=flight["people"])
-        for row in item["earlier"]:
-            screen.line(crowding_text(words, row), 1)
-        if item["accuracy"]:
-            screen.text("areas.accuracy", 1, **item["accuracy"])
-    if not found:
-        screen.text("areas.none")
 
 
 def cause_text(words, item):
@@ -452,10 +391,6 @@ def _business_view(words, screen, found):
         screen.text("incident.advice", text=advice)
     if found["peak"]:
         screen.line(peak_text(words, found["peak"]))
-        for item in found["peak"]["crowding"]:
-            screen.line(crowding_text(words, item), 1)
-            for measure in item["measures"]:
-                screen.text("areas.measure", 2, text=measure)
     screen.text("incident.progress")
     for item in found["events"]:
         screen.line(event_text(words, item), 1)
@@ -704,8 +639,6 @@ def learned(area, options, screen):
 def maintenance(area, options, screen):
     if options.end is not None:
         area.end_maintenance(options.end, options.by)
-    elif options.postpone is not None:
-        area.postpone_maintenance(options.postpone, options.by)
     elif options.resources:
         since, until = (cli.moment(text, screen.zone) for text in (options.since, options.until))
         if since is None or until is None:
@@ -720,11 +653,6 @@ def maintenance(area, options, screen):
         screen.text("maintenance.ended" if item["ended_by"] else "maintenance.line", number=item["number"],
                     resources=", ".join(map(words.resource, item["resources"])), since=screen.time(item["since"]),
                     until=screen.time(item["until"]), note=item["note"], person=item["ended_by"] or item["person"])
-        if item["waits_for"]:
-            screen.text("maintenance.waits", 1, person=item["postponed_by"], area=words.name(item["waits_for"]))
-        elif item["planned"]:
-            screen.text("maintenance.postponed", 1, person=item["postponed_by"], since=screen.time(item["planned"][0]),
-                        until=screen.time(item["planned"][1]))
     if not found:
         screen.text("maintenance.none")
 

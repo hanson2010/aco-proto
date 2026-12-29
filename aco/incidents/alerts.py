@@ -71,7 +71,7 @@ class Watcher:
     def _maintenance(self, now):
         """Alerts that are still active when the announced work ends now belong to an incident."""
         self.planned = {}
-        for row in self.store.rows("SELECT * FROM incidents_maintenance WHERE ended_by IS NULL AND held IS NULL AND since <= ?1"
+        for row in self.store.rows("SELECT * FROM incidents_maintenance WHERE ended_by IS NULL AND since <= ?1"
                                    " AND until > ?1 ORDER BY number", now):
             self.planned |= dict.fromkeys(json.loads(row["resources"]), row["number"])
         found = []
@@ -218,7 +218,7 @@ class Watcher:
                 yield self._start(resource, name, "missing", since, now)
 
     def _silent(self, silent, now):
-        """One alert for all resources that are silent behind one collection point or one silent resource."""
+        """One alert for all resources that are silent behind one resource, named by the source or silent itself."""
         points = self.signals.points(self.run)
         lost = {point: [item for item in behind] for point, behind in points.items()
                 if behind and all(item in silent for item in behind)}

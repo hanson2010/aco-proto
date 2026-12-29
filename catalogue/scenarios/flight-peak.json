@@ -1,7 +1,7 @@
 {
   "name": {
-    "en": "A flight peak strains flight information, the east pier and the power of the chillers",
-    "zh-CN": "航班高峰同时影响航班信息、东指廊和冷水机组供电"
+    "en": "A flight peak strains flight information and the power of the chillers",
+    "zh-CN": "航班高峰同时影响航班信息和冷水机组供电"
   },
   "start": "2026-12-12T12:00:00+08:00",
   "minutes": 150,
@@ -62,11 +62,6 @@
     "mec:air-handler:halls-2",
     "mec:air-handler:halls-3",
     "mec:air-handler:halls-4",
-    "it:people-counter:departures-hall",
-    "it:people-counter:arrivals-hall",
-    "it:people-counter:baggage-reclaim",
-    "it:people-counter:east-pier",
-    "it:people-counter:west-pier",
     "mec:circuit:chillers-1",
     "mec:circuit:chillers-2"
   ],
@@ -100,9 +95,6 @@
     "cause": "it:application:fids-core",
     "kind": "overloaded",
     "trigger": null,
-    "crowded": [
-      "apt:area:east-pier"
-    ],
     "supplies": [
       "mec:circuit:chillers-1"
     ],

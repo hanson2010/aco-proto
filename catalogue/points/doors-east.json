@@ -1,6 +1,5 @@
 {
   "controller": "mec:door-controller:east",
-  "collected_by": "it:collection-point:terminal",
   "protocol": "BACnet/IP",
   "address": "127.0.0.1:15045",
   "points": [

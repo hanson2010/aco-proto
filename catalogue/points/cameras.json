@@ -1,0 +1,27 @@
+{
+  "controller": "it:video-recorder:security",
+  "protocol": "SNMP",
+  "address": "127.0.0.1:15035",
+  "access": "aco-read",
+  "points": [
+    {"resource": "it:video-recorder:security", "metric": "storage_free", "address": "1.3.6.1.4.1.32473.3.1.0", "unit": "%", "scale": 0.1, "valid": [0, 100], "interval_s": 300},
+    {"resource": "it:camera:fence-north", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.1", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:fence-north", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.1", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15},
+    {"resource": "it:camera:fence-east", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.2", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:fence-east", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.2", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15},
+    {"resource": "it:camera:fence-south", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.3", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:fence-south", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.3", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15},
+    {"resource": "it:camera:fence-west", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.4", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:fence-west", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.4", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15},
+    {"resource": "it:camera:departures-hall", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.5", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:departures-hall", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.5", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15},
+    {"resource": "it:camera:arrivals-hall", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.6", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:arrivals-hall", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.6", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15},
+    {"resource": "it:camera:baggage-reclaim", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.7", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:baggage-reclaim", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.7", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15},
+    {"resource": "it:camera:east-pier", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.8", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:east-pier", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.8", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15},
+    {"resource": "it:camera:west-pier", "metric": "offline", "address": "1.3.6.1.4.1.32473.3.2.1.9", "unit": "count", "scale": 1, "valid": [0, 1], "interval_s": 15},
+    {"resource": "it:camera:west-pier", "metric": "frame_rate", "address": "1.3.6.1.4.1.32473.3.2.2.9", "unit": "1/s", "scale": 0.1, "valid": [0, 120], "interval_s": 15}
+  ]
+}

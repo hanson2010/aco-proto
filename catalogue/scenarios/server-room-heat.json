@@ -1,0 +1,38 @@
+{
+  "name": {
+    "en": "The cooling of server room A fails and the room heats up",
+    "zh-CN": "A 机房制冷失效，室温持续上升"
+  },
+  "start": "2026-12-12T08:00:00+08:00",
+  "minutes": 180,
+  "step_s": 15,
+  "through_points": true,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "normal"
+    }
+  ],
+  "senders": [
+    "mec:climate-sensor:server-room-a",
+    "mec:climate-sensor:server-room-b",
+    "mec:ups:it-a",
+    "mec:ups:it-b",
+    "it:host:a-01",
+    "it:host:b-01"
+  ],
+  "faults": [
+    {
+      "fault": "room-cooling-fails",
+      "target": "mec:climate-sensor:server-room-a",
+      "at_minute": 20,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "mec:climate-sensor:server-room-a",
+    "kind": "reported",
+    "trigger": null
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": {
+    "en": "Reduce the load of the power circuit",
+    "zh-CN": "降低供电回路负载"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "circuit"
+    ],
+    "kinds": [
+      "overloaded"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Find the largest loads on {target} and what was plugged in recently, and switch off what can wait",
+      "zh-CN": "查找{target}上负载最大的设备和最近接入的设备，关闭可以延后使用的设备"
+    },
+    {
+      "en": "Check the breaker, cables and connections in the distribution board for heat",
+      "zh-CN": "检查配电柜内的断路器、电缆和接头是否发热"
+    },
+    {
+      "en": "Move the remaining load to another circuit, or agree with its users on when each device may run",
+      "zh-CN": "将其余负载转移到其他回路，或与使用方商定错峰使用时间"
+    },
+    {
+      "en": "If the breaker trips, do not switch it on again before the load is reduced",
+      "zh-CN": "如断路器跳闸，在降低负载之前不得重新合闸"
+    }
+  ]
+}

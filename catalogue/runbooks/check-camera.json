@@ -1,0 +1,32 @@
+{
+  "name": {
+    "en": "Check the camera and watch its area",
+    "zh-CN": "检查摄像机并看守其区域"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "camera"
+    ],
+    "kinds": [
+      "failed",
+      "degraded",
+      "silent"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Watch the area of {target} with a neighboring camera or a patrol until it works again",
+      "zh-CN": "在{target}恢复之前，用相邻摄像机或巡逻人员看守其区域"
+    },
+    {
+      "en": "Check the supply, the data cable and the lens of {target}",
+      "zh-CN": "检查{target}的供电、数据线缆和镜头"
+    },
+    {
+      "en": "After the repair, check that a live picture arrives and is recorded",
+      "zh-CN": "修复后确认实时画面正常并已录像"
+    }
+  ]
+}

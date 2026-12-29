@@ -199,7 +199,7 @@ RUN_COMMANDS = ("scenarios", "run", "runs", "incidents", "incident", "confirm-ca
                 "noise", "maintenance", "choices", "request", "report", "reviews", "review", "accept", "decline",
                 "follow-ups", "follow-up", "load-points", "points", "collect", "equipment", "condition",
                 "load-failures", "failures", "flights", "quiet", "alarms", "alarm-over", "inspections", "inspected",
-                "areas", "cooling", "supplies", "learn", "learned", "assistant", "load-documents", "ask", "explain",
+                "cooling", "supplies", "learn", "learned", "assistant", "load-documents", "ask", "explain",
                 "suggest", "lessons", "draft-report", "answers", "judge", "drafts", "accept-draft", "decline-draft", "measure", "figures", "compare",
                 "serve", "reset")
 
@@ -445,7 +445,6 @@ class TextsOfRuns(Artificial, Airport):
 
     def outputs_of_scenarios(self, by):
         """Long lists, a standby and the work orders for its repair."""
-        self.own_scenario("crowded-pier", "crowded-pier-delayed")
         outputs = []
         self.output("mode", "act", *by)
         for scenario, cause in (("stalled-feed", "it:message-service:airport"), ("pier-network", "it:switch:dist-east")):
@@ -458,10 +457,9 @@ class TextsOfRuns(Artificial, Airport):
             outputs += [self.output("continue"), self.output("action", number), self.output("incident", incident),
                         self.output("review", incident), self.output("services"), self.output("work-orders")]
         outputs += [self.output("run", "pier-network-no-standby"), self.output("work-orders"),
-                    self.output("run", "quiet-night"), self.output("areas"), self.output("run", "crowded-pier"),
-                    self.output("areas"), self.output("areas", "apt:area:east-pier"), self.output("incidents"),
-                    self.output("messages", "--by", "WANG"), self.output("run", "crowded-pier-delayed"),
-                    self.output("areas", "apt:area:west-pier"), self.output("cooling"), self.output("cooling", "--results")]
+                    self.output("run", "quiet-night"), self.output("incidents"),
+                    self.output("messages", "--by", "WANG"),
+                    self.output("cooling"), self.output("cooling", "--results")]
         self.output("load-points", *by)
         self.change_file("scenarios/cooling-day", lambda content: content.update(minutes=125))
         outputs += [self.output("run", "cooling-day"), self.output("cooling")]

@@ -1,0 +1,11 @@
+{
+  "controller": "it:application:fids-search",
+  "protocol": "OTLP",
+  "address": "127.0.0.1:15182",
+  "points": [
+    {"resource": "it:application:fids-search", "metric": "response_time", "address": "fids-search/http.server.request.duration.p95", "unit": "ms", "scale": 1000, "valid": [0, 600000], "interval_s": 15},
+    {"resource": "it:application:fids-search", "metric": "error_share", "address": "fids-search/http.server.error.ratio", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-search", "metric": "cpu_share", "address": "fids-search/process.cpu.utilization", "unit": "%", "scale": 100, "valid": [0, 100], "interval_s": 15},
+    {"resource": "it:application:fids-search", "metric": "requests", "address": "fids-search/http.server.requests", "unit": "1/s", "scale": 1, "valid": [0, 1000000], "interval_s": 15, "counter": true}
+  ]
+}

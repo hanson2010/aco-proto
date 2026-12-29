@@ -62,11 +62,6 @@
     "mec:air-handler:halls-2",
     "mec:air-handler:halls-3",
     "mec:air-handler:halls-4",
-    "it:people-counter:departures-hall",
-    "it:people-counter:arrivals-hall",
-    "it:people-counter:baggage-reclaim",
-    "it:people-counter:east-pier",
-    "it:people-counter:west-pier",
     "mec:circuit:chillers-1",
     "mec:circuit:chillers-2"
   ],
@@ -106,9 +101,6 @@
     "cause": "it:database:fids-01",
     "kind": "degraded",
     "trigger": "it:database:fids-01",
-    "crowded": [
-      "apt:area:east-pier"
-    ],
     "supplies": [
       "mec:circuit:chillers-1"
     ]

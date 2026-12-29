@@ -1,6 +1,5 @@
 {
   "controller": "it:database:airport",
-  "collected_by": "it:collection-point:server-rooms",
   "protocol": "JDBC/PostgreSQL",
   "address": "127.0.0.1:15152",
   "access": "aco-reader:simulated",

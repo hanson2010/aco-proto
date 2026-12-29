@@ -196,6 +196,13 @@ class Commands(Airport):
         self.assertIn("Readings removed: 0", self.run_aco("expire")[1])
         self.assertEqual(json.loads(self.run_aco("expire", "--json", "--run", str(run))[1])["metric"], 0)
 
+    def test_airport_of_an_earlier_version(self):
+        self.open()
+        self.signals.start_run(NOW)
+        with self.graph_area.store.db as db:
+            db.execute("UPDATE graph_resource SET type = 'antenna' WHERE id = ?", (GATEWAY,))
+        self.assertIn("(unknown types: antenna). Load it again", self.run_aco("quarantine")[2])
+
     def test_refusals(self):
         self.open()
         self.signals.start_run(NOW)

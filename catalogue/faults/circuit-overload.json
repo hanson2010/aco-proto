@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "More and more devices are plugged into a power circuit",
+    "zh-CN": "供电回路上接入的设备越来越多"
+  },
+  "target": {
+    "metrics": {
+      "load_share": {
+        "rise": {
+          "per_s": 0.01,
+          "clears_s": 600
+        }
+      }
+    }
+  }
+}

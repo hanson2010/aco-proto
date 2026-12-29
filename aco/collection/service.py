@@ -4,7 +4,7 @@ from pathlib import Path
 from ..pkg import times
 from ..pkg.errors import Refused, problem
 from .network import Inbox, Network
-from .point import CollectionPoint, Reader
+from .point import Collector, Reader
 from .store import Buffer, Store
 from .tables import PROTOCOLS, network_address, read_tables
 
@@ -54,21 +54,23 @@ class Collection:
             self._buffer = Buffer(self.buffer_file)
         return self._buffer
 
+    def way(self):
+        """The switch that connects ACO, or None. When nothing at all arrives, it is named and not each silent controller."""
+        return next((name for name, item in sorted(self.signals.resources.items()) if item["fields"].get("connects_aco")), None)
+
     def sources(self, tables):
-        """What each collection point covers."""
-        found = {}
+        """What is read through these tables, as one source."""
+        found = set()
         for table in tables:
-            found.setdefault(table["collected_by"], set()).update(
-                [table["controller"]] if "answer_time" in self.signals.known[table["controller"]] else [],
-                (point["resource"] for point in table["points"]))
-        return [{"covers": ["metric"], "resources": sorted(resources), "point": point, "state": "readable"}
-                for point, resources in found.items()]
+            found.update([table["controller"]] if "answer_time" in self.signals.known[table["controller"]] else [],
+                         (point["resource"] for point in table["points"]))
+        return [{"covers": ["metric"], "resources": sorted(found), "point": self.way(), "state": "readable"}] if found else []
 
     def point(self, run, start, tables, send=None, hand_over=None):
         """send(table): the way to its controller, otherwise the network. hand_over: otherwise directly to ACO."""
         ways = [send(table) for table in tables] if send else self._ways(tables)
         readers = [Reader(table, way, self._refused) for table, way in zip(tables, ways)]
-        return CollectionPoint(readers, self.signals.known, hand_over or self.signals.take, self.buffer, run, start,
+        return Collector(readers, self.signals.known, hand_over or self.signals.take, self.buffer, run, start,
                                at_once=send is None, show=self._show)
 
     def _show(self, exchanges):

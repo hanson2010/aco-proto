@@ -1,6 +1,5 @@
 {
   "controller": "mec:fence-controller:north",
-  "collected_by": "it:collection-point:terminal",
   "protocol": "Modbus TCP",
   "address": "127.0.0.1:15047",
   "points": [

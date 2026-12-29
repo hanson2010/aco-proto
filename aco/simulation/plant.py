@@ -166,9 +166,7 @@ class Plant:
 
     def value(self, resource, metric, at):
         usual = self.usual[resource.split(":")[1]]["metrics"][metric]
-        if usual.get("from_flights"):
-            return self.people.value(resource, metric, at)
-        if usual.get("from_plant"):
+        if usual.get("from_plant") and self.cooling.knows(resource):
             return self.cooling.value(resource, metric, at)
         if usual.get("needs_updates") and self.scenario.get("flight_updates") == "none":
             return 0
@@ -204,9 +202,6 @@ class Plant:
     def _sent(self, resource):
         """Its metrics without those that ACO calculates."""
         return [(name, metric) for name, metric in self.signals.known[resource].items() if not metric.calculated]
-
-    def _counts(self, resource):
-        return any(metric.get("from_flights") for metric in self.usual[resource.split(":")[1]]["metrics"].values())
 
     # --- events
 
@@ -261,7 +256,7 @@ class Plant:
             for name, metric in () if collected else self._sent(resource):
                 if passed % metric.interval == 0:
                     yield self._reading(resource, name, metric, at)
-            if passed % LOG_EVERY == 0 and not self._counts(resource):
+            if passed % LOG_EVERY == 0:
                 yield self._event("log", "logs", at, resource=resource, level="info", text="running")
         for effect in self.effects:
             if effect.active(at) and effect.strength > 0 and not self._silent(effect.resource, passed):
@@ -321,7 +316,7 @@ class Plant:
                 and item.get("protocol", table["protocol"]) == table["protocol"]]
 
     def connected(self, at):
-        """Whether ACO can be reached from the collection points."""
+        """Whether the readings reach ACO."""
         return not any(self._during(item, at - self.start) for item in self.scenario["connection_lost"])
 
     def _silent(self, resource, passed):

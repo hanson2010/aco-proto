@@ -1,6 +1,5 @@
 {
   "controller": "it:switch:dist-halls",
-  "collected_by": "it:collection-point:server-rooms",
   "protocol": "SNMP",
   "address": "127.0.0.1:15105",
   "access": "aco-read",

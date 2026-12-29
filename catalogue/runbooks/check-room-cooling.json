@@ -1,0 +1,30 @@
+{
+  "name": {
+    "en": "Check the cooling of the server room",
+    "zh-CN": "检查机房制冷"
+  },
+  "tier": "T3",
+  "when": {
+    "types": [
+      "climate-sensor"
+    ],
+    "kinds": [
+      "reported"
+    ]
+  },
+  "targets": "cause",
+  "steps": [
+    {
+      "en": "Compare the reading of {target} with a hand-held thermometer",
+      "zh-CN": "用手持温度计核对{target}的读数"
+    },
+    {
+      "en": "Check the cooling units of the room: running, filters clean, no water on the floor",
+      "zh-CN": "检查机房空调：是否运行、滤网是否清洁、地面有无积水"
+    },
+    {
+      "en": "Bring in mobile cooling, or move load to the other server room, before the servers switch off by themselves",
+      "zh-CN": "在服务器自动关机前，启用移动制冷设备或将负载转移到另一机房"
+    }
+  ]
+}

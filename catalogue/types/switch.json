@@ -32,6 +32,13 @@
         "distribution",
         "access"
       ]
+    },
+    "connects_aco": {
+      "kind": "boolean",
+      "name": {
+        "en": "connects ACO",
+        "zh-CN": "连接 ACO"
+      }
     }
   }
 }

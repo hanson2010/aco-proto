@@ -1,6 +1,5 @@
 {
   "controller": "it:host:a-03",
-  "collected_by": "it:collection-point:server-rooms",
   "protocol": "Prometheus",
   "address": "127.0.0.1:15123",
   "points": [

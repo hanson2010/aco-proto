@@ -10,7 +10,6 @@ from .advice import repair_advice
 from .alerts import Watcher, alone
 from .availability import Availability, read_targets
 from .causes import Analysis
-from .crowding import Crowding
 from .experience import suggest
 from .failures import read_failures
 from .knowledge import Knowledge
@@ -55,7 +54,6 @@ class Incidents:
         self.availability = Availability(self.store, signals, targets, graph.zone)
         self.telling = Telling(self.store, self.people, signals.resources, self.settings)
         try:
-            self.crowding = Crowding(self.store, signals, self.people, catalogue)
             self.supplies = Supplies(self.store, signals, self.people, catalogue)
             self.learned = Learned(self.store, signals, self.normals, catalogue, graph.types.resources)
         except Refused:
@@ -106,7 +104,6 @@ class Incidents:
             self.telling.look(incident, now)
         if judged:
             self._warn(run, now)
-        self.crowding.step(run, now)
         self.supplies.step(run, now)
 
     def _second(self, incident, alert):
@@ -473,27 +470,22 @@ class Incidents:
         return {"result": "to_confirm" if (doubt or out) and content["result"] == "likely" else content["result"], "doubt": doubt}
 
     def peaks(self, run):
-        """What belongs to the same flight peak: overloads, crowding and circuits near their limit. They stay separate.
-
-        Each belongs to the peak that lasts at its first sign or expected time, or else to a crowding that is expected then.
+        """What belongs to the same flight peak, the one that lasts at the first sign or expected time: overloads and circuits
+        near their limit. They stay separate.
         """
         def seconds(text):
             return int(times.parse(text).timestamp())
 
-        crowded, found = self.crowding.list(run), {}
+        found = {}
         items = [("incidents", item["number"], item["first"]) for item in self.list(run)
                  if item["state"] != "merged" and item["result"] != "unknown"
                  and (item["confirmed"] or {"kind": item["cause_kind"]})["kind"] == "overloaded"]
-        items += [("areas", item["area"], item["expected"]) for item in crowded]
         items += [("circuits", item["resource"], item["expected"]) for item in self.supplies.list(run)]
         for name, value, text in items:
             at = seconds(text)
             since = self.signals.peak_since(run, at)
-            if since is None:
-                since = next((seconds(item["since"]) for item in crowded if seconds(item["since"]) <= at
-                              and (item["until"] is None or seconds(item["until"]) > at)), None)
             if since is not None:
-                place = found.setdefault(since, {"incidents": [], "areas": [], "circuits": []})[name]
+                place = found.setdefault(since, {"incidents": [], "circuits": []})[name]
                 if value not in place:
                     place.append(value)
         return [{"since": times.text(since), **parts} for since, parts in sorted(found.items())]
@@ -502,8 +494,7 @@ class Incidents:
         """The flight peak of this incident with the advice that belongs to it, or None."""
         run = incident["run"]
         found = next((item for item in self.peaks(run) if incident["number"] in item["incidents"]), None)
-        return found and {**found, "crowding": [item for item in self.crowding.list(run) if item["area"] in found["areas"]],
-                          "supplies": [item for item in self.supplies.list(run) if item["resource"] in found["circuits"]]}
+        return found and {**found, "supplies": [item for item in self.supplies.list(run) if item["resource"] in found["circuits"]]}
 
     @staticmethod
     def _confirmed(incident):
@@ -882,18 +873,10 @@ class Incidents:
     # --- announced maintenance
 
     def maintenance(self):
-        """Every announced maintenance. waits_for: the area of the crowd that it waits for; planned: when it was announced
-        for, if it was postponed."""
-        areas = {row["number"]: row["area"] for row in self.store.rows("SELECT number, area FROM incidents_crowding")}
-        return [{**{name: row[name] for name in ("number", "note", "person", "recorded", "ended_by", "postponed_by")},
-                 "resources": json.loads(row["resources"]), **{name: times.text(row[name]) for name in ("since", "until")},
-                 "waits_for": areas.get(row["held"]),
-                 "planned": row["planned"] and [times.text(value) for value in json.loads(row["planned"])]}
+        """Every announced maintenance."""
+        return [{**{name: row[name] for name in ("number", "note", "person", "recorded", "ended_by")},
+                 "resources": json.loads(row["resources"]), **{name: times.text(row[name]) for name in ("since", "until")}}
                 for row in self.store.rows("SELECT * FROM incidents_maintenance ORDER BY number")]
-
-    def postpone_maintenance(self, number, person):
-        """Lets announced maintenance wait until the crowd that overlaps it has gone. Returns the area of the crowd."""
-        return self.crowding.postpone(number, person)
 
     def announce(self, resources, since, until, note, person):
         """since and until: seconds. Returns the number of the maintenance."""

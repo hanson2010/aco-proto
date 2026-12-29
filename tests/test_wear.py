@@ -10,7 +10,7 @@ from aco.simulation.service import Simulation
 
 from .support import BELT, DAY, HOUR, NOW, Airport, BeltReadings, write_json, slow
 
-STANDBY, COLLECTOR = "mec:conveyor:cv-t3-005", "it:collection-point:baggage-hall"
+STANDBY, COLLECTOR = "mec:conveyor:cv-t3-005", "it:switch:core-b"
 CONTROLLER = "mec:controller:baggage-1"
 WEAR = ("motor_current", "vibration", "temperature", "belt_tension")
 

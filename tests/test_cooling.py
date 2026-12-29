@@ -7,7 +7,7 @@ from aco.signals.cooling import Model
 from .support import DAY, NOW, Airport, resource, slow
 
 EAST, CONTROLLER, CHILLER = "apt:area:east-pier", "mec:controller:cooling", "mec:chiller:ch-1"
-PANEL, COUNTER = "mec:fire-panel:east", "it:people-counter:east-pier"
+PANEL = "mec:fire-panel:east"
 VALUES = {"areas": {EAST: {"cooling_kw": 1800, "base_kw": 400, "outside_kw_per_k": 100}}, "per_person_kw": 0.2,
           "setpoint_c": 24, "cop": 5, "cop_per_water_k": 0.04, "cop_per_outside_k": 0.01, "part_loss": 0.4,
           "cooling_per_water_k": 0.02, "least_flow": 0.2, "humidity": {"base": 50, "per_water_k": 2, "per_outside_k": 0.5, "full_area": 10},
@@ -162,17 +162,17 @@ class Advice(Airport):
 
     @slow
     def test_old_data_and_open_incidents(self):
-        self.night(silent=[{"resource": COUNTER, "at_minute": 5}])
-        self.assertEqual((self.proposals(), self.view()["reason"]), ([], "old_data"))
-        self.assertIn("not up to date", self.run_aco("cooling")[1])
         self.night(minutes=20)
+        old = {**self.signals.flights.plan(1), "old": True, "confirmed": 0}
+        with mock.patch.object(self.actions.cooling.signals.flights, "plan", return_value=old):
+            self.assertEqual(self.actions.cooling.best(1)[1], "old_data")
         with mock.patch.object(self.actions.cooling, "_disturbed", return_value=True):
-            self.assertEqual(self.actions.cooling.best(2)[1], "incident")
+            self.assertEqual(self.actions.cooling.best(1)[1], "incident")
         with mock.patch.object(self.actions.cooling.incidents, "open", return_value=[{"number": 1}]):
             for target, ended, expected in ((CHILLER, None, True), (CHILLER, "x", False), ("it:database:fids-01", None, False),
                                             ("mec:circuit:chillers-1", None, True)):
                 with mock.patch.object(self.actions.cooling.incidents, "show", return_value={"alerts": [{"resource": target, "ended": ended}]}):
-                    self.assertEqual(self.actions.cooling._disturbed(2), expected)
+                    self.assertEqual(self.actions.cooling._disturbed(1), expected)
 
     @slow
     def test_doors_are_left_to_the_controllers(self):

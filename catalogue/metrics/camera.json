@@ -1,0 +1,27 @@
+{
+  "offline": {
+    "name": {
+      "en": "is offline",
+      "zh-CN": "离线"
+    },
+    "unit": "count",
+    "interval_s": 15,
+    "abnormal": "high",
+    "smallest_change": 0,
+    "limit": 0,
+    "shows": "state",
+    "fixed": true
+  },
+  "frame_rate": {
+    "name": {
+      "en": "pictures per second",
+      "zh-CN": "每秒画面数"
+    },
+    "unit": "1/s",
+    "interval_s": 15,
+    "abnormal": "low",
+    "smallest_change": 1,
+    "limit": 5,
+    "fixed": true
+  }
+}

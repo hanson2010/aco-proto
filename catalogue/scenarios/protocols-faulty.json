@@ -109,14 +109,14 @@
       "how": "cut"
     },
     {
-      "controller": "it:collection-point:server-rooms",
+      "controller": "it:application:fids-core",
       "protocol": "OTLP",
       "at_minute": 12,
       "minutes": 0.5,
       "how": "cut"
     },
     {
-      "controller": "it:collection-point:server-rooms",
+      "controller": "it:application:fids-display",
       "protocol": "MQTT",
       "at_minute": 13,
       "minutes": 0.5,

@@ -80,8 +80,6 @@
     "supplies": "show the load of power circuits and what is expected in the next hour",
     "cooling": "show the cooling plant, the comfort of the areas and the proposed setting",
     "cooling_results": "show earlier changes with the energy saved",
-    "areas": "show people, queue and forecast of the terminal areas",
-    "areas_area": "show everything about this area",
     "alarms": "show the fire alarm state of every area",
     "alarm-over": "allow actions again in an area after a fire alarm",
     "alarm_area": "area, such as apt:area:baggage-hall",
@@ -126,7 +124,7 @@
     "show": "show one resource",
     "find": "list resources",
     "find_type": "resource type, such as conveyor",
-    "find_domain": "IT, MEC or APT (airport services and places)",
+    "find_domain": "IT or MEC",
     "find_location": "location, including everything inside it",
     "find_criticality": "P0 (highest) to P3",
     "find_tag": "tag",
@@ -215,7 +213,6 @@
     "maintenance_until": "end of the maintenance",
     "maintenance_note": "what is done",
     "maintenance_end": "number of the maintenance that ends now",
-    "maintenance_postpone": "number of the maintenance that waits until the crowd that overlaps it has gone",
     "choices": "show or change what you are notified about and your usual view",
     "choices_priority": "priorities, such as P0,P1; an empty text means no messages",
     "choices_service": "airport services; an empty text means all",
@@ -293,7 +290,6 @@
     "bad_learning": "The number of runs and the seed must be at least 1.",
     "nothing_to_learn": "There is no resource of type {{type}} with a model and with limits for its wear.",
     "setting_range": "Action {{number}}: {{value}} °C is outside the range that the equipment allows, {{low}} to {{high}} °C.",
-    "no_counter": "{{id}} has no people counter in this run.",
     "no_alarm": "{{id}} has no fire alarm that can be ended.",
     "alarm_active": "The panel still reports the fire alarm in {{id}}.",
     "no_inspection": "{{id}} has no regular inspection in this run.",
@@ -340,6 +336,7 @@
     "unknown_end": "{{entry}}: {{id}} does not exist.",
     "still_needed": "{{id}} cannot be removed, because {{entry}} from source {{source}} needs it.",
     "unknown_resource": "{{id}} does not exist.",
+    "old_types": "The airport in the database is from an earlier version (unknown types: {{types}}). Load it again: aco load catalogue/airport --source airport, then: aco load-points",
     "unknown_entry": "{{entry}} does not exist.",
     "no_conflict": "There is no open conflict with the number {{number}}.",
     "no_name": "A name is needed for the record.",
@@ -407,7 +404,6 @@
     "incident_taken": "{{person}} has already taken charge of incident {{number}}.",
     "bad_span": "Give a start and a later end.",
     "no_maintenance": "There is no active maintenance with the number {{number}}.",
-    "no_crowd_overlap": "Maintenance {{number}} does not begin during an expected crowd in its area, so it is not postponed.",
     "same_admin": "{{person}} has already approved action {{number}}. A different admin is needed.",
     "run_ended": "Run {{run}} has ended.",
     "runbook_unfit": "The runbook {{name}} does not fit the cause of incident {{number}}.",
@@ -513,7 +509,6 @@
   "run": {
     "fixed_limits": "With fixed limits only, for comparison",
     "without_actions": "Without actions by ACO, for comparison",
-    "wrong_crowded": "areas with advice about crowding: expected {{expected}}, found {{found}}",
     "wrong_priority": "priority: expected {{expected}}, found {{found}}",
     "wrong_failure": "failure: expected {{expected}}, found {{found}}",
     "day": "Simulated day {{day}} of {{days}}",
@@ -721,7 +716,6 @@
     "alert_failed": "Received alerts: not available. Sources: {{sources}}"
   },
   "quarantine": {
-    "more_than_count": "a count of people also contains: {{fields}}. Nothing of its content was stored",
     "line": "{{time}}, source {{source}}: {{reason}}",
     "none": "No data was rejected.",
     "missing_resource": "no resource is named",
@@ -1045,9 +1039,7 @@
   "maintenance": {
     "line": "{{number}}. {{since}} to {{until}}: {{resources}}. {{note}} (announced by {{person}})",
     "ended": "{{number}}. {{since}} to {{until}}: {{resources}}. {{note}} (ended early by {{person}})",
-    "none": "No maintenance is announced.",
-    "waits": "Postponed by {{person}}: begins when {{area}} is no longer crowded",
-    "postponed": "Postponed by {{person}} because of a crowd; announced for {{since}} to {{until}}"
+    "none": "No maintenance is announced."
   },
   "choices": {
     "title": "{{name}}, {{role}}",
@@ -1250,26 +1242,6 @@
     "none": "This run has nothing that is inspected regularly.",
     "saved": "Inspection of {{resource}} recorded by {{person}}."
   },
-  "areas": {
-    "title": "{{area}} ({{id}}): {{people}} people, limit {{limit}}",
-    "title_no_limit": "{{area}} ({{id}}): {{people}} people",
-    "unknown": "unknown",
-    "minutes": "{{minutes}} min",
-    "counted": "Last count: {{time}}",
-    "queue": "Queue: {{queue}}, waiting time: {{waiting}}",
-    "forecast": "Forecast for {{time}}: {{value}} people ({{low}} to {{high}})",
-    "old": "No forecast: the flight data is old",
-    "unsure": "The forecast is unsure: the present count differs from what was expected",
-    "assumed": "The range is an assumption until forecasts of one day can be compared with counts",
-    "advice": "{{area}}: crowding expected at {{expected}}, up to {{highest}} people, limit {{limit}}",
-    "earlier": "{{area}}: earlier advice from {{since}} to {{until}}, up to {{highest}} people, limit {{limit}}",
-    "measure": "Possible measure: {{text}}",
-    "overlap": "Maintenance {{number}} would begin during the crowd. To postpone it: maintenance --postpone {{number}}",
-    "flights": "Flights with the most passengers there:",
-    "flight": "{{flight}}, of them here: {{people}}",
-    "accuracy": "Forecasts of the last 24 hours: {{count}}, mean error {{error}} people, {{inside}}% within the range",
-    "none": "No people were counted in this run."
-  },
   "cooling": {
     "state_verified": "kept, comfort was good for one hour",
     "state_undone": "undone, an area left its comfort range",
@@ -1279,7 +1251,7 @@
     "check": "Check: for {{check}}",
     "waits": "If nobody approves it, it expires after one interval and the setting stays as it is.",
     "title": "Chilled water: {{setting}} (allowed: {{low}} to {{high}} °C). Outside: {{outside}}. Chillers and fans: {{energy}}",
-    "area": "{{area}}: people: {{people}}, {{temperature}}, humidity {{humidity}}, CO₂ {{co2}}",
+    "area": "{{area}}: people (estimated): {{people}}, {{temperature}}, humidity {{humidity}}, CO₂ {{co2}}",
     "temperature": "temperature",
     "humidity": "humidity",
     "co2": "CO₂",
@@ -1315,8 +1287,11 @@
     "more_rest": "Not explained: {{value}} kW"
   },
   "supplies": {
+    "unknown": "unknown",
+    "measure": "Possible measure: {{text}}",
     "title": "{{resource}}: {{present}} of its limit of {{limit}} kW",
     "forecast": "Highest expected in the next 60 minutes: {{share}}% at {{time}}",
+    "no_forecast": "No forecast: ACO can only calculate one for circuits that supply chillers",
     "old": "No forecast: flight data or readings of the cooling plant are missing or old",
     "advice": "{{resource}}: up to {{highest}}% of the limit expected, above the warning value from {{expected}}",
     "earlier": "{{resource}}: earlier advice from {{since}} to {{until}}, up to {{highest}}% of the limit",
@@ -1326,8 +1301,7 @@
   },
   "peak": {
     "line": "Flight peak since {{since}}: {{parts}}",
-    "incident": "incident {{number}}",
-    "area": "crowding in {{area}}"
+    "incident": "incident {{number}}"
   },
   "learned": {
     "made": "Version {{number}}, learned from {{runs}} simulated runs:",
@@ -1753,7 +1727,7 @@
     "source_none_read": "No exchanges were kept for this run. Scenarios that read through measuring points, such as protocols-quiet, show here what ACO asked and what came back.",
     "data_sources": "Data sources",
     "source_unread": "Not read in this run: {{count}} of {{all}} files. They appear here in a run that reads them.",
-    "source_tip_file": "Controller {{id}}, read by {{by}}. Open it for the last question and answer in this run.",
+    "source_tip_file": "Controller {{id}}. Open it for the last question and answer in this run.",
     "source_tip_question": "The bytes that ACO sent to ask for the values, as they went over the network. Logins are replaced by as many stars.",
     "source_tip_answer": "The bytes that the controller sent back. ACO takes the values of the points from them.",
     "source_tip_hex": "Each line: the place of its first byte, 16 bytes in hexadecimal, and the same bytes as characters, with · where a byte is no character.",
@@ -1779,7 +1753,7 @@
     "source_no_values": "The answer held no value for these points.",
     "source_points_one": "{{count}} point",
     "source_points": "{{count}} points",
-    "source_file": "File {{file}}, read by {{by}}.",
+    "source_file": "File {{file}}.",
     "source_example": "Address of a point",
     "quality_uncertain": "uncertain",
     "quality_bad": "bad",
@@ -1830,11 +1804,9 @@
     "limits_tip": "Bar: the present value against the limit, the faint mark. Strong mark: the highest value expected. Amber from 90% of the limit, red at it.",
     "limits_marks": "Strong mark: highest value expected. Faint mark: limit.",
     "limits_below": "Below 90% of the limit: {{count}}",
-    "limits_none": "No people or power readings in this run.",
-    "of_people": "{{value}} of {{limit}} people",
+    "limits_none": "No power readings in this run.",
     "of_limit": "{{value}}% of its limit",
     "expected_high": "Highest value expected: {{value}}",
-    "in_queue": "People in the queue: {{count}}, waiting time: {{minutes}} min",
     "flights": "Flights",
     "flights_none": "This run has no flights.",
     "flights_affected": "{{flights}} flights and an estimated {{passengers}} passengers depend on failing services",
@@ -2007,10 +1979,6 @@
     "maintenance_windows": "Maintenance windows",
     "maintenance_none": "No maintenance is announced.",
     "maintenance_add": "Announce maintenance",
-    "maintenance_waits": "postponed by {{person}}: begins when {{area}} is no longer crowded",
-    "maintenance_postponed": "postponed by {{person}} because of a crowd, announced for {{since}} – {{until}}",
-    "maintenance_overlap": "would begin while the area is crowded",
-    "postpone": "Postpone until the crowd has gone",
     "from": "From",
     "to": "Until",
     "note": "Note",
@@ -2130,8 +2098,8 @@
     "run_wrong": "Not found",
     "run_shown": "Shown",
     "run_look": "Show",
-    "older_run": "You see the older run {{run}}.",
-    "latest_run": "Show the latest run",
+    "older_run": "older run",
+    "latest_run": "Latest run",
     "mode": "What ACO may do",
     "mode_act": "Act",
     "mode_advice": "Only advise",
@@ -2235,8 +2203,6 @@
     "wall_flights_hit_one": "1 flight hit",
     "wall_flights_risk": "{{count}} at risk",
     "wall_flights_none": "No flight hit or at risk.",
-    "wall_passengers": "Passengers",
-    "wall_queue": "queue {{count}} min",
     "wall_more": "and {{count}} more",
     "wall_ago_h": "{{count}} h ago",
     "wall_latest": "Latest changes",
@@ -2281,7 +2247,6 @@
     "chart_key_departing": "Departing passengers",
     "chart_key_arriving": "Arriving passengers",
     "gate_chart": "Gates and passengers",
-    "wall_older": "older run",
     "wall_ago_at": "opened {{ago}}",
     "wall_reaches": "Equipment at risk",
     "wall_inc_services": "Services",
@@ -2293,6 +2258,34 @@
     "source_tip_alarm": "An alarm on this value has not ended.",
     "source_tip_silent": "The controller has not answered for three of its intervals: the values below are its last ones.",
     "source_since": "No answer since then.",
+    "board_unread": "No data in this run",
+    "board_without": "No data source: {{count}}",
+    "board_without_tip": "No loaded measuring point covers these. If a failure affects one of them, it stands above with the others.",
+    "speak_protocols": "By protocol",
+    "speak_whom": "Who speaks for whom",
+    "speak_for_one": "for {{count}} other",
+    "speak_for": "for {{count}} others",
+    "speak_itself": "also for itself",
+    "speak_others": "Speak for others: {{count}}",
+    "speak_others_about": "ACO reads these, and they answer for the machines behind them. If one goes silent, all of those lose their data.",
+    "speak_dumb": "Spoken for by another: {{count}}",
+    "speak_dumb_about": "ACO never reads these itself. Open one to see who speaks for it.",
+    "speak_alone": "Speak only for themselves: {{count}}",
+    "speak_alone_about": "ACO reads each of these directly, and it reports only on itself.",
+    "speak_could": "No data source, but could be measured: {{count}}",
+    "speak_could_about": "ACO knows what to measure on them, but no loaded measuring point covers them. Some scenarios hand ACO data about them directly.",
+    "speak_never": "No data source, and nothing defined to measure: {{count}}",
+    "speak_never_about": "ACO only knows how they relate to others: a failure can affect them or come from them, but no reading shows it.",
+    "part_source": "Data source",
+    "sources_none": "not used in this run",
+    "sources_fine_one": "{{count}} read, answering",
+    "sources_fine": "{{count}} read, all answering",
+    "source_through": "read through {{name}}",
+    "source_direct": "read directly",
+    "source_sent": "Values it sent last: {{count}}",
+    "source_counts": "counter",
+    "source_last": "Last question and answer",
+    "source_lost": "Nothing answers any more. Check the connection of ACO at {{names}}",
     "source_stopped": "Stopped answering: {{names}}",
     "source_alarmed": "Values in alarm: {{names}}",
     "source_wrong": "{{count}} with problems",
@@ -2345,12 +2338,13 @@
       "resource": "A resource of the model: its type, state, attributes and relations. Read each relation from this resource along the arrow, such as: this door serves staff access. What stands above relies on what stands below. The page of an incident shows how a failure spreads.",
       "open_incidents": "Incidents that are not closed, the most urgent first. Each one groups the alerts of one problem.",
       "earlier_incidents": "Closed and merged incidents of this run.",
-      "all_resources": "Every IT component and piece of MEC equipment, in the colour of its state: abnormal, depends on the cause, normal, or no data.",
+      "all_resources": "Every IT component and piece of MEC equipment, in the colour of its state: abnormal, depends on the cause, normal, or no data in this run. Those without any data source are in a fold.",
       "plan": "A plan of the airport. Each shape is a place or device in the colour of its state; a place shows the worst state inside it. Click a place to open its plan.",
+      "plan_business": "The airport with what passengers and bags use, in the colour of the airport services. A technical device is shown only if a service is in trouble because of it. Rooms with technical equipment open in the technical view.",
       "alarms": "A fire alarm is an alert like any other: it opens an incident with an urgent work order. This card shows where it stops ACO: while the alarm lasts, and until an admin says the area is safe, ACO starts, continues and undoes no action there.",
       "lane_services": "Airport services and whether they work, are at risk or fail, with their availability this month.",
-      "near_limits": "Terminal areas and power circuits at 90% of their limit or more, now or expected soon. The technical view shows all of them with the measures.",
-      "data_sources": "The measuring-point files by protocol: what ACO asked each controller last in this run, the answer, and the readings made of them. The help topic explains each protocol.",
+      "near_limits": "Power circuits at 90% of their limit or more, now or expected soon. The technical view shows all of them with the measures.",
+      "data_sources": "Whether the controllers that ACO reads in this run still answer. Open it for all of them by protocol, with the last question and answer of each. The side panel of a resource shows its own data source.",
       "path": "How the failure spreads along the relations: from the suspected cause on the left to the airport services on the right. The arrows are thicker between resources that are abnormal.",
       "evidence": "The readings behind the alerts, with their usual range and limit. A dashed line marks a change that may have triggered the incident.",
       "timeline": "Everything that happened in this incident, in time order: alerts, decisions, actions and messages.",
@@ -2361,7 +2355,7 @@
       "llm": "An LLM can explain the incident, suggest a runbook or draft a report. It only suggests: check its answers.",
       "orders": "Work orders: what people have to do on site. They stay open until someone closes them with a note.",
       "maintenance_windows": "Announced maintenance. Alerts of these resources are recorded but open no incident while it lasts.",
-      "limits": "Load of circuits and people in areas against their limits.",
+      "limits": "Load of power circuits against their limits.",
       "condition": "Condition of equipment that wears: 1 at the normal value, 0 at the limit, with the estimated time until the limit.",
       "inspections": "Inspections of airfield lighting that are due or missed. Missed ones are reported to admins and users.",
       "cooling": "The chilled water temperature that ACO proposes to save energy or keep occupied areas comfortable, and its results.",
@@ -2416,11 +2410,11 @@
       },
       "model_events": {
         "title": "Events",
-        "text": "Events are what happens to resources over time. Each has a time, and most of them a resource:\n\n- Readings of metrics, logs, traces and changes of settings, as the sources send them.\n- Alerts, when a reading leaves its usual range or a limit, when data stops, or when a log or a report says so.\n- Incidents, which group the alerts of one problem, with their causes, priority, actions and review.\n- Announced maintenance, fire alarms, inspections, and advice about crowding and power.\n- Flights, and the aircraft that stand at the gates between them.\n\nThe records of incidents and actions can only be added to, never changed. The gate chart on the overview shows the events of gates over time."
+        "text": "Events are what happens to resources over time. Each has a time, and most of them a resource:\n\n- Readings of metrics, logs, traces and changes of settings, as the sources send them.\n- Alerts, when a reading leaves its usual range or a limit, when data stops, or when a log or a report says so.\n- Incidents, which group the alerts of one problem, with their causes, priority, actions and review.\n- Announced maintenance, fire alarms, inspections, and advice about power.\n- Flights, and the aircraft that stand at the gates between them.\n\nThe records of incidents and actions can only be added to, never changed. The gate chart on the overview shows the events of gates over time."
       },
       "data_sources": {
         "title": "Data sources",
-        "text": "ACO learns about the airport from readings. In the simulation, the IT components and MEC equipment answer over eleven protocols, as real ones do. A reading travels in four steps:\n\n- A controller answers on the network: a switch, a server, a baggage or building controller, a database or a message broker. Applications that send by themselves send to an address of ACO.\n- A measuring-point file, one for each controller, states the protocol, the network address, and for each point where its value lies, its scale, its valid range and how often it is read.\n- A collection point asks the controllers every 5 seconds for the points that are due. It only reads: every other request is refused and recorded. It multiplies each raw value by the scale, takes the growth per second of a counter, and marks a value outside the valid range as bad.\n- ACO stores the reading with its resource, metric, time, value, unit and quality. While ACO cannot be reached, the collection point keeps the readings for up to 72 hours and delivers them later.\n\nFrom then on it makes no difference which protocol a reading came by. The technical view of the overview lists the loaded measuring-point files by protocol. For the run it shows, each file has the last question of ACO, the answer and the readings made of them; logins are replaced by stars. Only scenarios that read through measuring points, such as protocols-quiet, and collect in real time read over the network. The other scenarios hand their data to ACO directly.\n\nEach protocol is explained below."
+        "text": "ACO learns about the airport from readings. In the simulation, the IT components and MEC equipment answer over eleven protocols, as real ones do. A reading travels in four steps:\n\n- A controller answers on the network: a switch, a server, a baggage or building controller, a database or a message broker. Applications that send by themselves send to an address of ACO.\n- A measuring-point file, one for each controller, states the protocol, the network address, and for each point where its value lies, its scale, its valid range and how often it is read.\n- ACO asks the controllers every 5 seconds for the points that are due. It only reads: every other request is refused and recorded. It multiplies each raw value by the scale, takes the growth per second of a counter, and marks a value outside the valid range as bad.\n- ACO stores the reading with its resource, metric, time, value, unit and quality. While a reading cannot be stored, it is kept for up to 72 hours and added later.\n\nFrom then on it makes no difference which protocol a reading came by. The technical view of the overview says whether all controllers answer, and Data sources there opens the loaded measuring-point files by protocol; the side panel of a resource shows its own data source. For the run shown, each file has the last question of ACO, the answer and the readings made of them; logins are replaced by stars. Only scenarios that read through measuring points, such as protocols-quiet, and collect in real time read over the network. The other scenarios hand their data to ACO directly.\n\nEach protocol is explained below."
       },
       "model_actions": {
         "title": "Actions and work orders",
@@ -2456,11 +2450,11 @@
       },
       "maintenance": {
         "title": "Maintenance, condition and wear",
-        "text": "Announce maintenance in advance: alerts of those resources are then recorded but open no incident until it ends. Maintenance that would begin during an expected crowd in the same area can be postponed until the crowd has gone.\n\nEquipment that wears, such as conveyors and escalators, has a condition from 1, normal for the present load, to 0, the limit, with an estimate of when the limit is reached. ACO advises to keep watching, to inspect or to repair, and names a quiet time for the repair.\n\nClose a work order with what was found and, if so, the part that was replaced."
+        "text": "Announce maintenance in advance: alerts of those resources are then recorded but open no incident until it ends.\n\nEquipment that wears, such as conveyors and escalators, has a condition from 1, normal for the present load, to 0, the limit, with an estimate of when the limit is reached. ACO advises to keep watching, to inspect or to repair, and names a quiet time for the repair.\n\nClose a work order with what was found and, if so, the part that was replaced."
       },
-      "crowding": {
-        "title": "Flights, crowding, cooling and power",
-        "text": "ACO knows the flight plan of the run. An aircraft arrives, stays at one gate for at least its turn time, from 45 minutes for the smallest to 90 for the largest, and leaves as the next flight number. A late arrival delays its departure. The airport is closed from 00:00 to 06:00: aircraft that land late in the evening stay overnight and leave in the morning. The business view shows the aircraft at each gate and the flights that an incident affects or could affect, with their estimated passengers. Flight data older than 15 minutes counts as unknown.\n\nFrom the flights, ACO forecasts the number of people in each terminal area for the next 30 minutes. Before an area exceeds its limit, admins and users are told, with possible measures.\n\nACO also watches the load of the circuits that supply the chillers. In Act mode it proposes a chilled water temperature that saves energy or keeps occupied areas comfortable; a proposal that nobody approves expires after 60 minutes."
+      "flights": {
+        "title": "Flights, cooling and power",
+        "text": "ACO knows the flight plan of the run. An aircraft arrives, stays at one gate for at least its turn time, from 45 minutes for the smallest to 90 for the largest, and leaves as the next flight number. A late arrival delays its departure. The airport is closed from 00:00 to 06:00: aircraft that land late in the evening stay overnight and leave in the morning. The business view shows the aircraft at each gate and the flights that an incident affects or could affect, with their estimated passengers. Flight data older than 15 minutes counts as unknown.\n\nACO watches the load of the circuits that supply the chillers. In Act mode it proposes a chilled water temperature that saves energy or keeps occupied areas comfortable; a proposal that nobody approves expires after 60 minutes. For this, ACO estimates the people in each area from the flights; nobody is counted."
       },
       "simulation": {
         "title": "Simulation and runs",
@@ -2476,7 +2470,7 @@
       },
       "plans": {
         "title": "Plans of the airport",
-        "text": "The overview shows plans of the airport. Each shape is a place or device in the colour of its state, and a place shows the worst state of everything in it.\n\nClick a place to open its plan; the small site plan beside it shows where you are. Click a device to see its details."
+        "text": "The overview shows plans of the airport. Each shape is a place or device in the colour of its state, and a place shows the worst state of everything in it.\n\nClick a place to open its plan; the small site plan beside it shows where you are. Click a device to see its details.\n\nThe business view uses the same plans but shows only places and what passengers and bags use. A technical device appears there only if an airport service is in trouble because of it, and rooms with technical equipment do not open."
       }
     },
     "protocol": {
@@ -2652,10 +2646,6 @@
       "safety_critical": {
         "name": "Safety-critical",
         "text": "Equipment on which ACO only gives advice, such as power, lifts or fire alarms."
-      },
-      "crowding": {
-        "name": "Crowding",
-        "text": "More people expected in an area than its limit."
       },
       "view": {
         "name": "View",

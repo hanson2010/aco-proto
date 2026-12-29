@@ -1,7 +1,6 @@
 {
   "resources": [
     {"id": "mec:controller:escalators", "name": {"en": "Escalator controller", "zh-CN": "扶梯控制器"}, "criticality": "P1", "location": "apt:area:departures-hall", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service", "fields": {"protocol": "BACnet/IP"}},
-    {"id": "it:collection-point:terminal", "name": {"en": "Collection point terminal", "zh-CN": "航站楼采集点"}, "criticality": "P1", "location": "apt:room:network-room-hall", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service"},
     {"id": "mec:escalator:es-01", "name": {"en": "Escalator 1", "zh-CN": "1 号自动扶梯"}, "criticality": "P1", "location": "apt:area:departures-hall", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service", "fields": {"model": "Sample Escalator 2", "rated_speed_mps": 0.5}},
     {"id": "mec:escalator:es-02", "name": {"en": "Escalator 2", "zh-CN": "2 号自动扶梯"}, "criticality": "P1", "location": "apt:area:departures-hall", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service", "fields": {"model": "Sample Escalator 2", "rated_speed_mps": 0.5}},
     {"id": "mec:escalator:es-03", "name": {"en": "Escalator 3", "zh-CN": "3 号自动扶梯"}, "criticality": "P1", "location": "apt:area:departures-hall", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service", "fields": {"model": "Sample Escalator 2", "rated_speed_mps": 0.5}},
@@ -37,7 +36,6 @@
   ],
   "relations": [
     {"source": "mec:circuit:transport", "type": "POWERS", "target": "mec:controller:escalators"},
-    {"source": "it:collection-point:terminal", "type": "DEPENDS_ON", "target": "it:switch:core-b"},
     {"source": "mec:circuit:transport", "type": "POWERS", "target": "mec:escalator:es-01"},
     {"source": "mec:escalator:es-01", "type": "SERVES", "target": "apt:service:passenger-movement"},
     {"source": "mec:circuit:transport", "type": "POWERS", "target": "mec:escalator:es-02"},

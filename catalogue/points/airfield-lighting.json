@@ -1,6 +1,5 @@
 {
   "controller": "mec:controller:airfield-lighting",
-  "collected_by": "it:collection-point:terminal",
   "protocol": "Modbus TCP",
   "address": "127.0.0.1:15026",
   "points": [

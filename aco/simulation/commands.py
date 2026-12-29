@@ -158,8 +158,6 @@ def _word(t, check, value):
     """Identifiers and numbers stay as they are; the other values are words."""
     if check == "kind" or check == "not_allowed":
         return t(f"state.{value}" if value in ("abnormal", "normal") else f"cause.{value}")
-    if check == "crowded":
-        return ", ".join(value) or t("run.none")
     if value in ("unknown", "none"):
         return t(f"run.{value}")
     return value

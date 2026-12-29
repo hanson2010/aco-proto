@@ -60,8 +60,8 @@ failure of ACO does not change how the equipment runs.
 - **THEN** the conveyor keeps running as before
 
 ### Requirement: Lost connection
-The system SHALL keep readings at the collection point for up to 72 hours while the connection to
-ACO is lost, and deliver them with their original times afterwards.
+The system SHALL keep readings that cannot be stored for up to 72 hours while the connection is lost, and add them with their
+original times afterwards.
 
 #### Scenario: Connection returns
 - **WHEN** the connection returns after 2 hours

@@ -79,22 +79,68 @@ The system SHALL keep the open incident and all entered data when a person chang
 - **THEN** the same incident is shown in Chinese and the note is kept
 
 ### Requirement: Data sources on the overview
-The technical view of the overview SHALL list, as the last card of its right column, the measuring-point files that were read in the
-run shown, by protocol, each with its controller, address and number of points, and SHALL count the files that were not
-read. For each listed file it SHALL show the last exchange: the question and the answer as bytes or text, and each reading
-with its address, raw value, scale, value and quality. The mark of the card SHALL lead to the help topic about data sources.
+The technical view of the overview SHALL say in one line how many data sources were read in the run shown and whether all
+answer, and name the controllers that stopped answering and those with values in alarm, each a link to its side panel. The
+line SHALL open, in the side panel, the measuring-point files that were read in the run, by protocol, each with its
+controller, address and number of points, and SHALL count the files that were not read. For each listed file it SHALL show
+the last exchange: the question and the answer as bytes or text, and each reading with its address, raw value, scale, value
+and quality. The mark of the line SHALL lead to the help topic about data sources.
 
 #### Scenario: After a run through measuring points
-- **WHEN** a person opens the technical view during or after a run of `protocols-quiet`
+- **WHEN** a person opens Data sources in the technical view during or after a run of `protocols-quiet`
 - **THEN** each of the eleven protocols shows its files that were read, each with the bytes of its last exchange and the
-  readings made of them, and the card says how many of the loaded files were not read
+  readings made of them, and the panel says how many of the loaded files were not read
 
 #### Scenario: Run that reads directly
 - **WHEN** the run shown handed its data to ACO directly
-- **THEN** the card lists no files and says that no exchanges were kept for this run
+- **THEN** the line says that data sources are not used in this run
+
+### Requirement: Data source of a resource
+The side panel of a resource that was read over a protocol in the run shown SHALL say through which protocol, controller and
+address, when it was last read, and whether the controller stopped answering, and SHALL open the last question and answer
+with only the readings of this resource. The side panel of a controller SHALL show the readings of all resources it answers
+for, each a link to its resource. A resource that was not read over a protocol in the run SHALL have no such part.
+
+#### Scenario: Conveyor behind a controller
+- **WHEN** a person opens conveyor CV-T3-009 in a run of `protocols-quiet`
+- **THEN** the panel says that it was read through Baggage controller 2 over OPC UA, with a link to that controller
+
+### Requirement: Who speaks for whom
+The list of data sources SHALL have a view, by the loaded measuring points, of the IT components and MEC equipment that answer for others, with those others; those that another one answers for; those that answer only for themselves; and those
+that no measuring point covers, apart by whether metrics are defined for their type. Each SHALL be a link to its side panel.
+
+#### Scenario: Baggage controller
+- **WHEN** a person opens the view with the sample airport
+- **THEN** Baggage controller 1 stands among those that speak for others, with its four conveyors and its sorter
+
+### Requirement: Resources without a data source
+The technical view of the overview SHALL count the IT components and MEC equipment that no measuring point covers and that
+have no other state in the run in a fold of their lane, and SHALL show all others by type, with "No data in this run" for
+those that a measuring point covers but that have no state.
+
+#### Scenario: Affected without a data source
+- **WHEN** a failure affects a virtual machine, which no measuring point covers
+- **THEN** it stands with the others and not in the fold
+
+### Requirement: Older run marked at the clock
+While the pages show an older run, the line under the clock SHALL say so with its number, and lead back to the latest run,
+on every page but the help and the settings. The strip above the pages SHALL only tell what goes on or waits for people.
+
+#### Scenario: Forgotten choice
+- **WHEN** a person chose run 2 of 6, and opens ACO again in the same browser the next day
+- **THEN** the pages show run 2, marked as an older run under the clock, and one click shows run 6
+
+### Requirement: One style for tips and links to help
+The web pages SHALL mark everything that explains itself in one way: text that only has a tip has a dotted underline and
+the help cursor and shows its tip with the keyboard focus too, bars and drawings with a tip have the help cursor, and what
+can be clicked has the hand. What leads to the help page SHALL carry the ⓘ mark, in one colour; no other link has it.
+
+#### Scenario: Type of a resource
+- **WHEN** a person opens a resource in the side panel
+- **THEN** its type has the same mark as the titles of the cards, and a click opens the type on the help page
 
 ### Requirement: Tips in the data sources
-In the card of data sources, protocols, files, the question, the answer, their bytes and the columns of the readings SHALL
+In the data sources, protocols, files, the question, the answer, their bytes and the columns of the readings SHALL
 explain themselves when the pointer rests on them, in the chosen language.
 
 #### Scenario: Scale
@@ -135,13 +181,20 @@ the way the failure spreads.
 ### Requirement: Finding the way in the side panel
 The side panel SHALL lead back and forward through what it showed since it was opened: resources, lists of resources and
 texts such as the history. Each button SHALL name where it leads, and a place gone back to SHALL be scrolled to where it was
-left. Closing the panel or changing the page SHALL forget the way. The name of what is shown, these buttons and the
+left. Closing the panel SHALL forget the way. Each page SHALL keep its own panel while the browser shows
+other pages: on the way back it is open again with what it showed, read anew, scrolled to where it was left and with its
+way back and forward. Another person or language, or loading the page anew, SHALL forget the panels of the other pages. The
+name of what is shown, these buttons and the
 close button SHALL stay in sight while the panel scrolls, with links to its parts where it has several: condition,
 readings and relations.
 
 #### Scenario: Back from a neighbour
 - **WHEN** a person opens a conveyor, follows a relation to its sorter and goes back
 - **THEN** the panel shows the conveyor again, scrolled to where it was, and offers the way forward to the sorter
+
+#### Scenario: Another page and back
+- **WHEN** a person opens a chiller on Overview, looks at Engineer and returns to Overview
+- **THEN** the panel is closed on Engineer, and on Overview shows the chiller again
 
 ### Requirement: Condition in the side panel
 The side panel of a machine whose wear is watched in the run shown SHALL show its condition: the value, each measure
@@ -186,6 +239,19 @@ is hurt through it; the rest of what serves that service SHALL show normal.
 #### Scenario: One side of the fence
 - **WHEN** perimeter protection is at risk because the north fence controller stopped sending
 - **THEN** the business view shows the north fence sections at risk and the other sections normal
+
+### Requirement: Plan without technical devices
+The plan of the business view SHALL keep the drawing of the technical view, and show places, aircraft and what passengers and bags
+use. It SHALL show another device only when an airport service is hurt through it. Rooms with only technical devices SHALL NOT open
+a plan.
+
+#### Scenario: Quiet pier
+- **WHEN** no service is in trouble and a person opens the east pier in the business view
+- **THEN** its gates, boarding bridges and flight displays are shown, and no wireless access points, cameras or controllers
+
+#### Scenario: Server room
+- **WHEN** a person clicks server room A in the business view
+- **THEN** the side panel of the room opens and not its plan
 
 ### Requirement: Explained services and incidents
 In the business view each incident SHALL name its cause, and each service SHALL name the incidents that put it at risk or

@@ -26,9 +26,13 @@
       {"r": "mec:fence-section:south-3", "line": [340, 620, 20, 620], "plan": "airfield"},
       {"r": "mec:fence-section:west-3", "line": [20, 220, 20, 20], "plan": "airfield"},
       {"r": "mec:fence-controller:north", "dot": [340, 37], "plan": "airfield"},
+      {"r": "it:camera:fence-north", "dot": [380, 37], "plan": "airfield"},
       {"r": "mec:fence-controller:east", "dot": [940, 220], "plan": "airfield"},
+      {"r": "it:camera:fence-east", "dot": [940, 256], "plan": "airfield"},
       {"r": "mec:fence-controller:south", "dot": [100, 590], "plan": "airfield"},
+      {"r": "it:camera:fence-south", "dot": [905, 590], "plan": "airfield"},
       {"r": "mec:fence-controller:west", "dot": [60, 220], "plan": "airfield"},
+      {"r": "it:camera:fence-west", "dot": [60, 256], "plan": "airfield"},
       {"look": "plane", "dot": [168, 244], "size": 52, "turn": 180, "gate": "apt:gate:w06"},
       {"look": "plane", "dot": [222, 244], "size": 52, "turn": 180, "gate": "apt:gate:w05"},
       {"look": "plane", "dot": [278, 244], "size": 52, "turn": 180, "gate": "apt:gate:w04"},
@@ -87,9 +91,13 @@
       {"r": "mec:fence-section:south-3", "line": [340, 540, 20, 540]},
       {"r": "mec:fence-section:west-3", "line": [20, 193, 20, 20]},
       {"r": "mec:fence-controller:north", "dot": [500, 56]},
+      {"r": "it:camera:fence-north", "dot": [540, 56]},
       {"r": "mec:fence-controller:east", "dot": [944, 280]},
+      {"r": "it:camera:fence-east", "dot": [944, 316]},
       {"r": "mec:fence-controller:south", "dot": [500, 504]},
+      {"r": "it:camera:fence-south", "dot": [540, 504]},
       {"r": "mec:fence-controller:west", "dot": [56, 280]},
+      {"r": "it:camera:fence-west", "dot": [56, 316]},
       {"r": "apt:runway:09-27", "box": [100, 70, 800, 60]},
       {"mark": "09", "dot": [150, 100], "turn": 90},
       {"mark": "27", "dot": [850, 100], "turn": -90},
@@ -182,9 +190,9 @@
       {"r": "it:access-point:east-07", "dot": [800, 272]},
       {"r": "it:access-point:east-08", "dot": [920, 272]},
       {"r": "mec:door-controller:east", "dot": [260, 304]},
-      {"r": "it:people-counter:east-pier", "dot": [420, 304]},
-      {"r": "mec:fire-panel:east", "dot": [580, 304]},
-      {"r": "mec:lighting-controller:east", "dot": [740, 304]},
+      {"r": "mec:fire-panel:east", "dot": [420, 304]},
+      {"r": "mec:lighting-controller:east", "dot": [580, 304]},
+      {"r": "it:camera:east-pier", "dot": [740, 304]},
       {"r": "mec:door:east-1", "dot": [20, 250]},
       {"r": "mec:door:east-2", "dot": [190, 150]},
       {"r": "mec:door:east-3", "dot": [510, 150]},
@@ -238,9 +246,9 @@
       {"r": "it:access-point:west-07", "dot": [200, 272]},
       {"r": "it:access-point:west-08", "dot": [80, 272]},
       {"r": "mec:door-controller:west", "dot": [740, 304]},
-      {"r": "it:people-counter:west-pier", "dot": [580, 304]},
-      {"r": "mec:fire-panel:west", "dot": [420, 304]},
-      {"r": "mec:lighting-controller:west", "dot": [260, 304]},
+      {"r": "mec:fire-panel:west", "dot": [580, 304]},
+      {"r": "mec:lighting-controller:west", "dot": [420, 304]},
+      {"r": "it:camera:west-pier", "dot": [260, 304]},
       {"r": "mec:door:west-1", "dot": [980, 250]},
       {"r": "mec:door:west-2", "dot": [810, 150]},
       {"r": "mec:door:west-3", "dot": [490, 150]},
@@ -307,7 +315,7 @@
       {"look": "wall", "line": [320, 470, 880, 470]},
       {"look": "wall", "line": [950, 470, 980, 470]},
       {"look": "caption", "dot": [212, 486], "mark": {"en": "ENTRANCES FROM THE KERB", "zh-CN": "\u4ece\u8def\u8fb9\u8fdb\u5165"}},
-      {"r": "it:people-counter:departures-hall", "dot": [280, 470]}
+      {"r": "it:camera:departures-hall", "dot": [230, 430]}
     ]},
     {"id": "arrivals-hall", "location": "apt:area:arrivals-hall", "size": [1000, 420], "shapes": [
       {"look": "floor", "box": [20, 20, 960, 380]},
@@ -357,7 +365,7 @@
       {"look": "wall", "line": [320, 370, 880, 370]},
       {"look": "wall", "line": [950, 370, 980, 370]},
       {"look": "caption", "dot": [28, 386], "mark": {"en": "TO THE KERB", "zh-CN": "\u901a\u5f80\u8def\u8fb9"}},
-      {"r": "it:people-counter:arrivals-hall", "dot": [280, 370]}
+      {"r": "it:camera:arrivals-hall", "dot": [60, 330]}
     ]},
     {"id": "baggage-reclaim", "location": "apt:area:baggage-reclaim", "size": [1000, 480], "shapes": [
       {"look": "floor", "box": [20, 20, 960, 440]},
@@ -375,7 +383,7 @@
       {"look": "wall", "line": [20, 440, 440, 440]},
       {"look": "wall", "line": [560, 440, 980, 440]},
       {"look": "caption", "dot": [28, 452], "mark": {"en": "TO THE ARRIVALS HALL", "zh-CN": "\u901a\u5f80\u5230\u8fbe\u5927\u5385"}},
-      {"r": "it:people-counter:baggage-reclaim", "dot": [500, 440]}
+      {"r": "it:camera:baggage-reclaim", "dot": [900, 60]}
     ]},
     {"id": "baggage-hall", "location": "apt:area:baggage-hall", "size": [1000, 520], "shapes": [
       {"look": "floor", "box": [20, 20, 960, 480]},
@@ -410,7 +418,6 @@
       {"r": "mec:bag-reader:03", "dot": [650, 340]},
       {"r": "mec:bag-reader:04", "dot": [650, 380]},
       {"r": "mec:controller:baggage-2", "dot": [740, 420]},
-      {"r": "it:collection-point:baggage-hall", "dot": [740, 470]},
       {"r": "mec:fire-panel:baggage", "dot": [870, 470]}
     ]},
     {"id": "apoc", "location": "apt:room:apoc", "size": [800, 300], "shapes": [
@@ -446,7 +453,9 @@
       {"r": "it:switch:core-a", "box": [855, 100, 100, 36]},
       {"r": "it:firewall:a", "box": [855, 146, 100, 36]},
       {"r": "mec:ups:it-a", "box": [95, 310, 270, 50], "label": true},
-      {"r": "mec:fire-panel:server-room-a", "dot": [455, 335]}
+      {"r": "mec:fire-panel:server-room-a", "dot": [455, 335]},
+      {"r": "mec:climate-sensor:server-room-a", "dot": [535, 335]},
+      {"r": "it:video-recorder:security", "dot": [605, 335]}
     ]},
     {"id": "server-room-b", "location": "apt:room:server-room-b", "size": [1000, 400], "shapes": [
       {"look": "tiles", "box": [20, 20, 960, 360], "mark": {"en": "RAISED FLOOR", "zh-CN": "\u67b6\u7a7a\u5730\u677f"}},
@@ -469,7 +478,7 @@
       {"r": "it:firewall:b", "box": [855, 146, 100, 36]},
       {"r": "mec:ups:it-b", "box": [95, 310, 270, 50], "label": true},
       {"r": "mec:fire-panel:server-room-b", "dot": [455, 335]},
-      {"r": "it:collection-point:server-rooms", "dot": [605, 335]}
+      {"r": "mec:climate-sensor:server-room-b", "dot": [535, 335]}
     ]},
     {"id": "network-room-east", "location": "apt:room:network-room-east", "size": [800, 300], "shapes": [
       {"look": "tiles", "box": [20, 20, 760, 260]},
@@ -542,7 +551,6 @@
       {"look": "patch", "line": [476, 85, 476, 140]},
       {"look": "patch", "line": [465, 85, 465, 158]},
       {"look": "patch", "line": [479, 85, 479, 176]},
-      {"r": "it:collection-point:terminal", "dot": [730, 70]},
       {"r": "mec:controller:boarding-bridges", "dot": [730, 145]},
       {"r": "mec:controller:fire-alarm", "dot": [730, 220]}
     ]},

@@ -1,4 +1,4 @@
-"""The collection point: asks the controllers and keeps the readings until ACO has them."""
+"""Asks the controllers and keeps the readings until ACO has them."""
 import base64
 import math
 import sqlite3
@@ -86,7 +86,7 @@ class Reader:
         return found, answered
 
 
-class CollectionPoint:
+class Collector:
     def __init__(self, readers, known, hand_over, buffer, run, start, at_once=False, show=None):
         """hand_over(run, events): returns False while ACO cannot be reached. buffer(): opens the buffer.
 

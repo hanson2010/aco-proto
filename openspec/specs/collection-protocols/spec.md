@@ -48,7 +48,7 @@ and read it again when the fault ends.
 - **THEN** one incident names it as best candidate and states that the cause is unknown
 
 ### Requirement: Last exchange
-The collection point SHALL keep, for each run and measuring-point file, the last question that it sent for readings, the answer,
+The system SHALL keep, for each run and measuring-point file, the last question that it sent for readings, the answer,
 the time, and the readings made of them with their raw values. Logins SHALL be replaced by as many stars in the kept bytes. Questions and
 answers longer than 4 KB SHALL be kept only to that length.
 
@@ -61,13 +61,13 @@ answers longer than 4 KB SHALL be kept only to that length.
 - **THEN** no exchange is kept for it
 
 ### Requirement: Problems among the data sources
-The data sources card SHALL show, without opening anything, the controllers that have not answered for three of their
-intervals, at least a minute, and the files with values whose alarm has not ended: on the card, on their protocol and on
-their file, which come first. In the last exchange such values SHALL be marked as in alarm.
+The overview (technical view) SHALL show, without opening anything, the controllers that have not answered for three of their
+intervals, at least a minute, and those with values whose alarm has not ended. The list of data sources SHALL show both
+on their protocol and on their file, which come first. In the last exchange such values SHALL be marked as in alarm.
 
 #### Scenario: Silent fence controller
 - **WHEN** the north fence controller last answered 20 minutes ago and is read every 15 seconds
-- **THEN** the card says that it stopped answering, and its file says "no answer for 20 min"
+- **THEN** the overview says that it stopped answering, and its file says "no answer for 20 min"
 
 #### Scenario: Hot server
 - **WHEN** the processor temperature of host-a-03 has an alarm that has not ended

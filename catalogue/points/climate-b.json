@@ -1,0 +1,10 @@
+{
+  "controller": "mec:climate-sensor:server-room-b",
+  "protocol": "SNMP",
+  "address": "127.0.0.1:15034",
+  "access": "aco-read",
+  "points": [
+    {"resource": "mec:climate-sensor:server-room-b", "metric": "temperature", "address": "1.3.6.1.4.1.32473.2.1.0", "unit": "°C", "scale": 0.1, "valid": [-40, 80], "interval_s": 60},
+    {"resource": "mec:climate-sensor:server-room-b", "metric": "humidity", "address": "1.3.6.1.4.1.32473.2.2.0", "unit": "%", "scale": 0.1, "valid": [0, 100], "interval_s": 60}
+  ]
+}

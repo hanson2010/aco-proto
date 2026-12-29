@@ -1,0 +1,35 @@
+{
+  "temperature": {
+    "name": {
+      "en": "air temperature",
+      "zh-CN": "空气温度"
+    },
+    "unit": "°C",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 0.5,
+    "limit": 27,
+    "shows": "report",
+    "fixed": true,
+    "safety_limit": {
+      "high": 35,
+      "advice": {
+        "en": "Decide now: restore the cooling of the room or shut down servers in order",
+        "zh-CN": "请立即决定：恢复机房制冷或按顺序关闭服务器"
+      }
+    }
+  },
+  "humidity": {
+    "name": {
+      "en": "relative humidity",
+      "zh-CN": "相对湿度"
+    },
+    "unit": "%",
+    "interval_s": 60,
+    "abnormal": "high",
+    "smallest_change": 2,
+    "limit": 65,
+    "shows": "report",
+    "fixed": true
+  }
+}

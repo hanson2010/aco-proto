@@ -14,11 +14,12 @@ const AREAS = {floor: 'floor', room: 'room'}
 
 /** Line icons for the badges and devices: they take the color of the text. */
 const ICONS = {
+  camera: '<rect x="3" y="7" width="12" height="9" rx="2"/><path d="M15 10.5l6-3v8l-6-3M9 16v4M6 20h6"/>',
+  thermometer: '<path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v8"/>',
   screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   wifi: '<path d="M4.5 9.5a11 11 0 0 1 15 0M7.5 12.7a6.5 6.5 0 0 1 9 0M10.4 15.8a2 2 0 0 1 3.2 0M12 18.8v.1"/>',
   door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M4 21h16M14.5 12.5v.1"/>',
   card: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14.5h3"/>',
-  people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.3"/><path d="M16 14.2a4.5 4.5 0 0 1 5.5 4.3"/>',
   flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-3.4 2.6-5.3 3.6-8.6.4 1.7 1.3 2.8 2.2 3.4C11.7 6.7 13 4 15.6 3c-.4 2.8.6 4.7 1.7 6.4 1 1.5 1.7 3 1.7 5.1 0 3.6-2.8 6.5-7 6.5z"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
@@ -70,22 +71,22 @@ const LOOK_OF = {
   'boarding-bridge': 'bridge', 'conveyor-line': 'belt', circuit: 'cable', 'network-link': 'fibre',
 }
 const ICON_OF = {
-  display: 'screen', 'access-point': 'wifi', door: 'door', 'door-controller': 'card', 'people-counter': 'people',
-  'fire-panel': 'flame', 'lighting-controller': 'bulb', controller: 'chip', 'bag-reader': 'scan', 'collection-point': 'antenna',
+  display: 'screen', 'access-point': 'wifi', door: 'door', 'door-controller': 'card', camera: 'camera', 'video-recorder': 'disk', 'climate-sensor': 'thermometer',
+  'fire-panel': 'flame', 'lighting-controller': 'bulb', controller: 'chip', 'bag-reader': 'scan',
   'fence-controller': 'shield', chiller: 'snow', pump: 'pump', 'cooling-tower': 'steam', generator: 'gen', ups: 'battery',
   transformer: 'coil', 'power-supply': 'plug', 'air-handler': 'fan', 'light-regulator': 'bulb', switch: 'ports',
   firewall: 'brick', storage: 'disk', host: 'server', sorter: 'sort', 'sorting-exit': 'chute', 'baggage-belt': 'bag',
   lift: 'lift', escalator: 'escalator',
 }
 /** Devices on a wall or in a cabinet, drawn as a small box rather than a round badge. */
-const CABINET = new Set(['switch', 'controller', 'door-controller', 'lighting-controller', 'fence-controller', 'fire-panel', 'collection-point'])
+const CABINET = new Set(['switch', 'controller', 'door-controller', 'lighting-controller', 'fence-controller', 'fire-panel'])
 /** The box of a device drawn as a box rather than a round badge: left, top, width, height. A door stands on its sill, at the point. */
 function boxOf(type, x, y) {
-  const [w, h] = CABINET.has(type) ? [40, 30] : type == 'display' ? [36, 22] : type == 'door' ? [32, 30] : type == 'people-counter' ? [38, 22] : []
+  const [w, h] = CABINET.has(type) ? [40, 30] : type == 'display' ? [36, 22] : type == 'door' ? [32, 30] : []
   return w ? [x - w / 2, type == 'door' ? y - h + 6 : y - h / 2, w, h] : null
 }
 
-/** A device at a point: a cabinet, a flight display, a people counter, a door with its swing, or a round badge with its icon. */
+/** A device at a point: a cabinet, a flight display, a door with its swing, or a round badge with its icon. */
 function point(type, x, y) {
   const box = boxOf(type, x, y)
   if (!box) return `<circle class="halo" cx="${x}" cy="${y}" r="13"/><circle class="badge" cx="${x}" cy="${y}" r="9"/>${icon(ICON_OF[type] || 'chip', x, y, 11)}`
@@ -94,11 +95,6 @@ function point(type, x, y) {
     let rows = ''
     for (const at of [top + 7, top + 11, top + 15]) rows += `M${f(left + 6)} ${f(at)}H${f(left + (at == top + 11 ? 22 : 30))}`
     return around + rect(left + 3, top + 3, w - 6, h - 6, 1, 'face') + path(rows, 'facerows')
-  }
-  if (type == 'people-counter') {  // a ceiling sensor with two lenses that see in depth
-    const middle = top + h / 2
-    return around + [left + 10, left + w - 10].map(cx => `<circle class="lens" cx="${f(cx)}" cy="${f(middle)}" r="5.5"/><circle class="pupil" cx="${f(cx)}" cy="${f(middle)}" r="2"/>`).join('')
-      + `<circle class="led" cx="${f(x)}" cy="${f(middle)}" r="1.6"/>`
   }
   if (type == 'door') {
     const hinge = left + 6, sill = top + h - 6, leaf = w - 12
@@ -389,9 +385,9 @@ function marked(found, marks) {
   return out.join('')
 }
 
-/** The places of a plan whose contents are all on it too. */
+/** The places of a plan whose contents are all on it too. drawn: all its shapes, when only some are shown. */
 function shownWhole(found) {
-  const drawn = new Set(found.shapes.map(item => item.r)), whole = new Set(), missing = new Set()
+  const drawn = new Set((found.drawn || found.shapes).map(item => item.r)), whole = new Set(), missing = new Set()
   for (const id of Object.keys(S.names.resources)) (drawn.has(id) ? whole : missing).add(resource(id)[3])
   return new Set([...whole].filter(place => place && !missing.has(place) && drawn.has(place)))
 }

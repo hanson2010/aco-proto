@@ -1,0 +1,8 @@
+{
+  "domain": "MEC",
+  "name": {
+    "en": "Temperature and humidity sensor",
+    "zh-CN": "温湿度传感器"
+  },
+  "fields": {}
+}

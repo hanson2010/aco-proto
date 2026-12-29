@@ -42,7 +42,7 @@ const mark = place => hint(place)
 /** Something that opens, and stays open when the page is drawn again. */
 /** tip: shown when the pointer rests on the label. */
 /** mark: HTML after the label, such as what is wrong in what folds. */
-export const fold = (key, label, content, tip = '', mark = '') => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary${tip ? ` data-tip="${esc(tip)}"` : ''}>${esc(label)}${mark}</summary>${content}</details>`
+export const fold = (key, label, content, tip = '', mark = '') => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary>${tip ? `<span class="tipped" data-tip="${esc(tip)}">${esc(label)}</span>` : esc(label)}${mark}</summary>${content}</details>`
 
 /** help: the place, for an ⓘ mark with its explanation (see HELP). */
 export const card = (title, content, {aside = '', kind = '', help} = {}) =>
@@ -54,15 +54,15 @@ export const cardOf = (key, content, options = {}) => card(t(key), content, {hel
 export const HELP_GROUPS = {
   model: ['ontology', 'model_types', 'model_resources', 'model_relations', 'model_rules', 'model_events', 'data_sources'],
   incidents: ['loop', 'incidents', 'priority', 'model_actions', 'model_decisions'],
-  airport: ['plans', 'safety', 'maintenance', 'crowding'],
+  airport: ['plans', 'safety', 'maintenance', 'flights'],
   working: ['views', 'simulation', 'reviews', 'llm'],
 }
 export const TOPICS = ['start', ...Object.values(HELP_GROUPS).flat()]
 export const HELP = {
-  open_incidents: 'incidents', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', gate_chart: 'crowding', alarms: 'safety',
-  lane_services: 'model_resources', near_limits: 'crowding', data_sources: 'data_sources', path: 'incidents', evidence: 'incidents', timeline: 'loop',
+  open_incidents: 'incidents', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', plan_business: 'plans', gate_chart: 'flights', alarms: 'safety',
+  lane_services: 'model_resources', near_limits: 'flights', data_sources: 'data_sources', path: 'incidents', evidence: 'incidents', timeline: 'loop',
   possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', orders: 'model_actions',
-  maintenance_windows: 'maintenance', limits: 'crowding', condition: 'maintenance', inspections: 'safety', cooling: 'crowding',
+  maintenance_windows: 'maintenance', limits: 'flights', condition: 'maintenance', inspections: 'safety', cooling: 'flights',
   reviews: 'reviews', review: 'reviews', records: 'reviews', follow_ups: 'reviews', proposed_work: 'reviews', figures: 'reviews', compare: 'reviews', run_new: 'simulation',
   runs: 'simulation', mode: 'model_actions', own: 'views', choice: 'priority', messages: 'priority', people: 'model_decisions', steps: 'loop',
   action: 'model_actions', order: 'model_actions', simulated: 'simulation', scenario: 'simulation', speed: 'simulation', seed: 'simulation',
@@ -76,6 +76,8 @@ export function hint(place) {
   const text = S.texts[`explain.tip.${place}`]
   return text ? `<button type="button" class="hint" data-help="${HELP[place]}" data-tip="${esc(`${text} ${t('help_more')}`)}" aria-label="${esc(text)}">${ic('info-circle')}</button>` : ''
 }
+/** Text that leads to a type on the help page, with the same mark. */
+export const toHelp = (text, kind, tip) => `<button type="button" class="hint named" data-kind="${esc(kind)}" data-tip="${esc(tip)}">${esc(text)}${ic('info-circle')}</button>`
 export const none = key => `<p class="sub">${T(key)}</p>`
 
 /** A whole page with nothing to show yet: a heading, a sentence, actions or a command. Short, so it is centered. */

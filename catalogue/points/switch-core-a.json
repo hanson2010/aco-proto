@@ -1,6 +1,5 @@
 {
   "controller": "it:switch:core-a",
-  "collected_by": "it:collection-point:server-rooms",
   "protocol": "SNMP",
   "address": "127.0.0.1:15101",
   "access": "aco-read",

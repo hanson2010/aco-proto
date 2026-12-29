@@ -1,6 +1,5 @@
 {
   "controller": "mec:ups:it-a",
-  "collected_by": "it:collection-point:terminal",
   "protocol": "SNMP",
   "address": "127.0.0.1:15031",
   "access": "aco-read",

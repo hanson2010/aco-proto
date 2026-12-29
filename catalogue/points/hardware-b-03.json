@@ -1,6 +1,5 @@
 {
   "controller": "it:host:b-03",
-  "collected_by": "it:collection-point:server-rooms",
   "protocol": "IPMI",
   "address": "127.0.0.1:15132",
   "access": "aco-reader:simulated",

@@ -1,6 +1,5 @@
 {
-  "controller": "it:collection-point:server-rooms",
-  "collected_by": "it:collection-point:server-rooms",
+  "controller": "it:application:fids-display",
   "protocol": "MQTT",
   "address": "127.0.0.1:15171",
   "access": "aco-reader:simulated",

@@ -270,7 +270,7 @@ class Silent(Feed):
         self.assertEqual({item["kind"] for item in self.alerts()}, {"missing"})
         self.assertTrue(self.incidents.show(1)["candidates"])
 
-    def test_collection_point(self):
+    def test_nothing_arrives_through_a_resource(self):
         point = "it:switch:core-a"
         conveyors = [f"mec:conveyor:cv-t3-{number:03}" for number in range(1, 13)]
         self.assertLessEqual({point, *conveyors}, set(self.signals.resources))
@@ -343,12 +343,11 @@ class Maintenance(Feed):
         self.assertEqual(len(self.incidents.list(self.run_number)), 1)
         self.assertEqual(self.problems(self.incidents.end_maintenance, number, "Zhao")[0][0], "refused.no_maintenance")
 
-    def test_postponed_hides_nothing(self):
-        """Maintenance that waits for a crowd has not begun."""
-        number = self.announce()
-        self.incidents.store.update("maintenance", number, held=1, planned="[0, 1]", postponed_by="Zhao")
+    def test_postponed_in_an_earlier_version(self):
+        """Maintenance that an earlier version let wait for a crowd counts at its announced time."""
+        self.incidents.store.update("maintenance", self.announce(), held=1, planned="[0, 1]", postponed_by="Zhao")
         self.abnormal(6)
-        self.assertEqual(len(self.incidents.list(self.run_number)), 1)
+        self.assertEqual(self.incidents.list(self.run_number), [])
 
     def test_other_resources_are_treated_as_usual(self):
         self.announce("it:host:a-02")

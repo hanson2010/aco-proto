@@ -129,7 +129,7 @@ CREATE TABLE incidents_use (
 ) STRICT;
 CREATE INDEX incidents_use_run ON incidents_use (run, resource);
 """
-# Advice before an area becomes crowded. most: the limit of the area; below: since when the forecast is below it again.
+# Of earlier versions, no longer written: advice before an area became crowded. most: the limit of the area; below: since when the forecast is below it again.
 CROWDING = """
 CREATE TABLE incidents_crowding (
     number INTEGER PRIMARY KEY,
@@ -162,7 +162,7 @@ CREATE TABLE incidents_supply (
 ) STRICT;
 CREATE INDEX incidents_supply_run ON incidents_supply (run, resource);
 """
-# Maintenance postponed because of a crowd. held: the crowding advice that it waits for; planned: [since, until] as announced.
+# Of earlier versions, no longer read: maintenance postponed because of a crowd. held: the crowding advice that it waits for; planned: [since, until] as announced.
 # ends: the last time at which the forecast of a crowding advice was above the limit.
 POSTPONED = """
 ALTER TABLE incidents_maintenance ADD COLUMN held INTEGER;

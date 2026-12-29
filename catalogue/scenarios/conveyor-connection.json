@@ -1,7 +1,7 @@
 {
   "name": {
-    "en": "The connection to the collection point is lost for 2 hours",
-    "zh-CN": "与采集点的连接中断 2 小时"
+    "en": "ACO loses the connection to all controllers for 2 hours",
+    "zh-CN": "ACO 与所有控制器的连接中断 2 小时"
   },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 240,
@@ -62,7 +62,7 @@
   "faults": [],
   "expected": {
     "incidents": 1,
-    "cause": "it:collection-point:baggage-hall",
+    "cause": "it:switch:core-b",
     "kind": "silent",
     "trigger": null
   }

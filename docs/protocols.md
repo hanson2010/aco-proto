@@ -7,17 +7,17 @@ ACO reads the simulated airport over these protocols:
 | Modbus TCP | Industrial equipment, older | First baggage hall controller, power, airfield lighting, boarding bridges, fence controllers | No login |
 | OPC UA | Industrial equipment, newer | Second baggage hall controller | Binary over TCP; name and password, without encryption |
 | BACnet/IP | Building equipment | Chillers, air handlers, escalators, fire alarms, terminal lighting, staff doors | No login |
-| SNMP | Network and power devices | Core and distribution switches, access switches of the east pier, UPS of the server rooms | 2c, community |
+| SNMP | Network and power devices | Core and distribution switches, access switches of the east pier, UPS and climate sensors of the server rooms, video recorder with its cameras | 2c, community |
 | IPMI | Server hardware, older | Hardware of server `b-03` | 1.5 with MD5; not 2.0 |
 | Redfish | Server hardware, successor of IPMI | Hardware of server `a-03` | HTTPS, name and password |
 | Prometheus | Software; ACO fetches the metrics | Servers `a-01`, `a-03`, `b-01`, `b-03`, flight information gateway | Text format of Prometheus and OpenMetrics |
-| OTLP (OpenTelemetry) | Software; it sends its metrics by itself | Seven applications | Metrics over HTTP as JSON; not gRPC or Protobuf |
+| OTLP (OpenTelemetry) | Software; it sends its metrics by itself | Ten applications | Metrics over HTTP as JSON; not gRPC or Protobuf |
 | JDBC/PostgreSQL | Databases | Databases `airport`, `fids-01` | Protocol 3 of PostgreSQL, without Java; password as text or MD5, not SCRAM |
 | REST | General purpose | Airport message service | JSON over HTTPS, token |
-| MQTT | General purpose; devices publish messages to a broker | Displays of the east pier | 3.1.1, name and password |
+| MQTT | General purpose; devices publish messages to a broker | Displays of the east pier and the operations center | 3.1.1, name and password |
 
-The help topic Data sources on the web pages explains each protocol. The card Data sources on the overview (technical view) shows,
-for each measuring-point file, the last question of ACO in the run, the answer and the readings made of them. Logins are
+The help topic Data sources on the web pages explains each protocol. Data sources at the top of the overview (technical view) opens,
+for each measuring-point file, the last question of ACO in the run, the answer and the readings made of them; the side panel of a resource shows those of its own. Logins are
 replaced by as many stars.
 
 ## Measuring points
@@ -27,7 +27,6 @@ One file in `catalogue/points/` describes one network address. `address` can onl
 | Field of the file | Meaning |
 |---|---|
 | `controller` | The resource that answers |
-| `collected_by` | The collection point |
 | `protocol` | A protocol of the table below |
 | `access` | OPC UA: `user:password`, or nothing for a login without a name. SNMP: community, `public` if it is missing. HTTP: `user:password` or a token. Others: `user:password` |
 | `certificate` | Redfish, Prometheus, REST: file in `catalogue/certificates/`; ACO then uses HTTPS |
@@ -71,7 +70,7 @@ python -m aco run protocols-quiet
 | `protocols-pier` | A switch fails, and the displays behind it send nothing |
 | `protocols-server-fan` | The fan of a server fails and its processor gets hot |
 | `protocols-sensor` | The vibration sensor of a conveyor breaks and gives 40 mm/s, which its controller marks as bad. ACO reports missing data, not a fault of the conveyor |
-| `protocols-outage` | A collection point loses its connection to ACO for 8 minutes and delivers the readings later |
+| `protocols-outage` | ACO loses the connection to its data sources for 8 minutes and adds the readings later |
 | `protocols-login` | The message service refuses the login. ACO states that the cause is unknown, because the service goes on writing logs |
 | `protocols-faulty` | Counters begin again at 0, and answers are cut off, missing or refused for half a minute: no incident |
 

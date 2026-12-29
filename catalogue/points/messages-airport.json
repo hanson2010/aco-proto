@@ -1,6 +1,5 @@
 {
   "controller": "it:message-service:airport",
-  "collected_by": "it:collection-point:server-rooms",
   "protocol": "REST",
   "address": "127.0.0.1:15161",
   "access": "simulated-token",

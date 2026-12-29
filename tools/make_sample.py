@@ -128,7 +128,7 @@ def power():
             ("airfield", "Airfield lighting station", "助航灯光站", "2a", "P0", 250),
             ("security", "Perimeter and access control", "围界与门禁", "2b", "P1", 100)):
         circuit = add(f, f"mec:circuit:{name}", text(f"Power circuit {en}", f"{zh}供电回路"), criticality, place,
-                      POWER_TEAM, rated_a=amps, **({"measures_load": True} if name.startswith("chillers") else {}))
+                      POWER_TEAM, rated_a=amps, **({} if name.startswith("air-") else {"measures_load": True}))
         link(f, f"mec:transformer:tr-{transformer}", "POWERS", circuit)
     for name, en, zh, circuit, place, minutes in (
             ("it-a", "server room A", "A 机房", "it-a", "apt:room:server-room-a", 30),
@@ -167,7 +167,8 @@ def network():
     for side in ("a", "b"):
         room = f"apt:room:server-room-{side}"
         core = add(f, f"it:switch:core-{side}", text(f"Core switch {side.upper()}", f"{side.upper()} 核心交换机"),
-                   "P0", room, IT_TEAM, model="Sample Core 1", ports=96, role="core")
+                   "P0", room, IT_TEAM, model="Sample Core 1", ports=96, role="core",
+                   **({"connects_aco": True} if side == "b" else {}))
         firewall = add(f, f"it:firewall:{side}", text(f"Firewall {side.upper()}", f"{side.upper()} 防火墙"), "P0",
                        room, IT_TEAM, "in_service" if side == "a" else "standby", model="Sample Firewall 1")
         link(f, core, "RUNS_ON", f"it:rack:{side}06")
@@ -199,9 +200,6 @@ def network():
                 model="Sample Wireless 6")
             link(f, point, "DEPENDS_ON", f"it:switch:access-{area}-{(number - 1) % 4 + 1}")
             link(f, point, "SERVES", "apt:service:passenger-wifi")
-    collector = add(f, "it:collection-point:server-rooms", text("Collection point server rooms", "机房采集点"), "P1",
-                    "apt:room:server-room-b", IT_TEAM)
-    link(f, collector, "DEPENDS_ON", "it:switch:core-b")
 
 
 def displays():
@@ -278,8 +276,6 @@ def applications():
              ["it:database:baggage", "it:switch:core-b"], ["baggage-sorting"])
     software("application", "building-control", text("Building control system", "楼宇控制系统"), "P1",
              ["it:switch:core-b"])
-    software("application", "passenger-counting", text("Passenger counting", "客流统计系统"), "P2",
-             ["it:switch:core-a"])
     software("application", "maintenance", text("Maintenance management", "维修管理系统"), "P2",
              ["it:database:maintenance"])
     software("application", "test", text("Test server", "测试服务器"), "P3")
@@ -287,7 +283,6 @@ def applications():
              response_limit_ms=1500)
     software("overview", "apoc", text("Operations overview", "运行态势平台"), "P0",
              ["it:database:airport"], ["airport-coordination"], max_data_age_s=60)
-    link(f, "it:application:passenger-counting", "LINKS_TO", "it:application:building-control")
 
 
 # --- equipment ------------------------------------------------------------------------------
@@ -310,9 +305,6 @@ def baggage():
             leave = add(f, f"mec:sorting-exit:{exit_number:02}", text(
                 f"Sorting exit {exit_number}", f"{exit_number} 号分拣口"), "P1", hall, BAGGAGE_TEAM)
             link(f, leave, "DEPENDS_ON", sorter)
-    collector = add(f, "it:collection-point:baggage-hall", text("Collection point baggage hall", "行李大厅采集点"), "P1",
-                    hall, BAGGAGE_TEAM)
-    link(f, collector, "DEPENDS_ON", "it:switch:core-b")
     for line in "ABS":
         add(f, f"mec:conveyor-line:{line.lower()}", text(f"Conveyor line {line}", f"{line} 输送线"),
             "P2" if line == "S" else "P1", hall, BAGGAGE_TEAM, "standby" if line == "S" else "in_service")
@@ -367,7 +359,7 @@ def points():
         rows.append({"resource": f"mec:sorter:st-{side}", "metric": "sorting_success", "address": "input:200",
                      "form": "uint16", "unit": "%", "scale": 0.01, "valid": [0, 100], "interval_s": 60})
         found[f"baggage-{side}"] = {
-            "controller": f"mec:controller:baggage-{side}", "collected_by": "it:collection-point:baggage-hall",
+            "controller": f"mec:controller:baggage-{side}",
             "protocol": "Modbus TCP", "address": f"127.0.0.1:{15020 + side}", "points": rows}
     for point in found["baggage-2"]["points"]:  # the newer controller names its values and states them in their units
         del point["form"], point["scale"]
@@ -375,11 +367,11 @@ def points():
     rows = found["baggage-2"].pop("points")
     found["baggage-2"] |= {"protocol": "OPC UA", "access": "aco-reader:simulated", "points": rows}
     found["escalators"] = {
-        "controller": "mec:controller:escalators", "collected_by": "it:collection-point:terminal",
+        "controller": "mec:controller:escalators",
         "protocol": "BACnet/IP", "address": "127.0.0.1:15023", "points": [
             {"resource": f"mec:escalator:es-{number:02}", "metric": metric, "address": f"analog-input:{number * 10 + place}",
              "unit": unit, "valid": valid, "interval_s": interval}
-            for number in (1, 2) for place, (metric, unit, valid, interval) in enumerate((
+            for number in range(1, 9) for place, (metric, unit, valid, interval) in enumerate((
                 ("step_speed", "m/s", [0, 2], 60), ("handrail_speed", "%", [0, 200], 60), ("chain_vibration", "mm/s", [0, 50], 300)))]}
     circuits = ("approach-09", "approach-27", "runway-edge", "runway-center", "taxiway-a")
     gates = [f"{letter}{number:02}" for letter in "ew" for number in range(1, 7)]
@@ -387,7 +379,9 @@ def points():
     for name, controller, protocol, port, place_of, rows in (
             ("power", "power", "Modbus TCP", 15024, "input:{}", [
                 *((f"mec:power-supply:supply-{number}", "voltage_dips", "count", 1, [0, 1000], 15) for number in (1, 2)),
-                *((f"mec:circuit:chillers-{number}", "load_share", "%", 0.1, [0, 300], 300) for number in (1, 2))]),
+                *((f"mec:circuit:{name}", "load_share", "%", 0.1, [0, 300], 300) for name in (
+                    "chillers-1", "chillers-2", "it-a", "it-b", "baggage-1", "baggage-2", "reclaim", "pier-east", "pier-west",
+                    "transport", "airfield", "security"))]),
             ("chillers", "cooling", "BACnet/IP", 15025, "analog-input:{}", [
                 *((f"mec:chiller:ch-{number}", "stopped", "count", 1, [0, 1], 60) for number in (1, 2, 3)),
                 ("mec:controller:cooling", "water_setting", "°C", 1, [0, 30], 300),
@@ -398,7 +392,11 @@ def points():
                 *((f"mec:air-handler:{area}-{number}", *metric, 1, valid, 300) for area in ("east", "west", "halls")
                   for number in range(1, 5) for *metric, valid in (
                       ("fan_power", "kW", [0, 100]), ("temperature", "°C", [-40, 80]), ("humidity", "%", [0, 100]),
-                      ("co2", "ppm", [0, 10000]))[:4 if number == 1 else 1])]),
+                      ("co2", "ppm", [0, 10000]))[:4 if number == 1 else 1]),
+                ("mec:chiller:ch-4", "stopped", "count", 1, [0, 1], 60),
+                *(("mec:chiller:ch-4", *metric, 1, valid, 300) for *metric, valid in (
+                    ("electric_power", "kW", [0, 2000]), ("cooling_power", "kW", [0, 6000]),
+                    ("water_temperature", "°C", [0, 40])))]),
             ("airfield-lighting", "airfield-lighting", "Modbus TCP", 15026, "input:{}", [
                 (f"mec:light-circuit:{circuit}", *metric) for circuit in circuits for metric in (
                     ("insulation", "MΩ", 0.01, [0, 600], 300), ("lamps_working", "%", 0.1, [0, 100], 300),
@@ -409,7 +407,7 @@ def points():
                 (f"mec:fire-panel:{area}", "fire_alarm", "count", 1, [0, 1], 60) for area in areas])):
         modbus = protocol == "Modbus TCP"
         found[name] = {
-            "controller": f"mec:controller:{controller}", "collected_by": "it:collection-point:terminal",
+            "controller": f"mec:controller:{controller}",
             "protocol": protocol, "address": f"127.0.0.1:{port}", "points": [
                 {"resource": resource, "metric": metric, "address": place_of.format(place),
                  **({"form": "uint16"} if modbus else {}), "unit": unit, **({"scale": scale} if modbus else {}),
@@ -430,14 +428,24 @@ def points():
             (None, metric, f"1.3.6.1.4.1.32473.1.{place}.0", unit, scale, valid, interval)
             for place, (metric, unit, scale, valid, interval) in enumerate((
                 ("on_battery", "count", 1, [0, 1], 15), ("reserve_left", "min", 0.1, [0, 600], 15),
-                ("battery_temperature", "°C", 0.1, [0, 150], 60)), 1)], collector="terminal", access="aco-read")
+                ("battery_temperature", "°C", 0.1, [0, 150], 60)), 1)], access="aco-read")
+    for side, port in (("a", 15033), ("b", 15034)):
+        found[f"climate-{side}"] = it_table(f"mec:climate-sensor:server-room-{side}", "SNMP", port, [
+            (None, "temperature", "1.3.6.1.4.1.32473.2.1.0", "°C", 0.1, [-40, 80], 60),
+            (None, "humidity", "1.3.6.1.4.1.32473.2.2.0", "%", 0.1, [0, 100], 60)], access="aco-read")
+    found["cameras"] = it_table("it:video-recorder:security", "SNMP", 15035, [
+        (None, "storage_free", "1.3.6.1.4.1.32473.3.1.0", "%", 0.1, [0, 100], 300),
+        *((f"it:camera:{name}", metric, f"1.3.6.1.4.1.32473.3.2.{column}.{number}", unit, scale, valid, 15)
+          for number, (name, _, _) in enumerate(CAMERAS, 1)
+          for column, (metric, unit, scale, valid) in enumerate((
+              ("offline", "count", 1, [0, 1]), ("frame_rate", "1/s", 0.1, [0, 120])), 1))], access="aco-read")
     return {**found, **it_points()}
 
 
 def equipment_table(controller, protocol, port, rows):
     """A controller that has values of its own. rows: resource or None for the controller itself, metric, unit, valid, interval."""
     modbus = protocol == "Modbus TCP"
-    return {"controller": controller, "collected_by": "it:collection-point:terminal", "protocol": protocol,
+    return {"controller": controller, "protocol": protocol,
             "address": f"127.0.0.1:{port}", "points": [
                 {"resource": resource or controller, "metric": metric,
                  "address": f"input:{place}" if modbus else f"analog-input:{place}", **({"form": "uint16"} if modbus else {}),
@@ -445,9 +453,9 @@ def equipment_table(controller, protocol, port, rows):
                 for place, (resource, metric, unit, valid, interval) in enumerate(rows, 1)]}
 
 
-def it_table(controller, protocol, port, rows, collector="server-rooms", **more):
+def it_table(controller, protocol, port, rows, **more):
     """rows: resource or None for the controller itself, metric, address, unit, scale, valid, interval, and whether it counts."""
-    return {"controller": controller, "collected_by": f"it:collection-point:{collector}", "protocol": protocol,
+    return {"controller": controller, "protocol": protocol,
             "address": f"127.0.0.1:{port}", **more, "points": [
                 {"resource": resource or controller, "metric": metric, "address": address, "unit": unit, "scale": scale,
                  "valid": valid, "interval_s": interval, **({"counter": True} if counts else {})}
@@ -484,13 +492,10 @@ def it_points():
                    ("error_share", "http.server.error.ratio", "%", 100, [0, 100], 15),
                    ("cpu_share", "process.cpu.utilization", "%", 100, [0, 100], 15),
                    ("requests", "http.server.requests", "1/s", 1, [0, 1000000], 15, True))
-    found["applications"] = it_table("it:collection-point:server-rooms", "OTLP", 15142, [
-        (f"it:application:{name}", metric, f"{name}/{address}", *rest)
-        for name in ("fids-core", "fids-search", "fids-layout", "fids-display", "announcements")
-        for metric, address, *rest in application])
-    found["applications-building"] = it_table("it:collection-point:server-rooms", "OTLP", 15143, [
-        (f"it:application:{name}", metric, f"{name}/{address}", *rest)
-        for name in ("access-control", "building-control") for metric, address, *rest in application])
+    for place, name in enumerate(("fids-core", "fids-search", "fids-layout", "fids-display", "announcements", "baggage-control",
+                                  "gate-planning", "baggage-tracking", "access-control", "building-control")):
+        found[f"application-{name}"] = it_table(f"it:application:{name}", "OTLP", 15181 + place, [
+            (None, metric, f"{name}/{address}", *rest) for metric, address, *rest in application])
     for place, name in enumerate(("fids-01", "airport")):
         found[f"database-{name}"] = it_table(f"it:database:{name}", "JDBC/PostgreSQL", 15151 + place, [
             (None, "connections_used", "aco_load.connections_used", "count", 1, [0, 100000], 15),
@@ -502,9 +507,12 @@ def it_points():
         (None, "messages", "/api/overview#/messages/delivered", "1/min", 60, [0, 10000000], 15, True),
         (None, "waiting_updates", "/api/queues#/queues/0/waiting", "count", 1, [0, 10000000], 15)],
         access="simulated-token", certificate="simulated.pem")
-    found["displays-east"] = it_table("it:collection-point:server-rooms", "MQTT", 15171, [
+    found["displays-east"] = it_table("it:application:fids-display", "MQTT", 15171, [
         (f"it:display:east-{number:02}", "data_age", f"airport/displays/east-{number:02}/state#/data_age_s", "s", 1,
          [0, 86400], 15) for number in range(1, 13)], access=login)
+    found["displays-apoc"] = it_table("it:overview:apoc", "MQTT", 15172, [
+        (f"it:display:apoc-{number:02}", "data_age", f"airport/displays/apoc-{number:02}/state#/data_age_s", "s", 1,
+         [0, 86400], 15) for number in range(1, 7)], access=login)
     return found
 
 
@@ -548,9 +556,6 @@ def passenger_equipment():
     controller = add(f, "mec:controller:escalators", text("Escalator controller", "扶梯控制器"), "P1",
                      "apt:area:departures-hall", BUILDING_TEAM, protocol="BACnet/IP")
     link(f, "mec:circuit:transport", "POWERS", controller)
-    collector = add(f, "it:collection-point:terminal", text("Collection point terminal", "航站楼采集点"), "P1",
-                    "apt:room:network-room-hall", BUILDING_TEAM)
-    link(f, collector, "DEPENDS_ON", "it:switch:core-b")
     for number in range(1, 9):
         place = "apt:area:departures-hall" if number <= 4 else "apt:area:baggage-reclaim"  # 5 to 8: down from the gates
         escalator = add(f, f"mec:escalator:es-{number:02}", text(f"Escalator {number}", f"{number} 号自动扶梯"), "P1",
@@ -619,6 +624,33 @@ def security():
             link(f, door, "SERVES", "apt:service:staff-access")
 
 
+CAMERAS = (("fence-north", "fence north", "北侧围界"), ("fence-east", "fence east", "东侧围界"), ("fence-south", "fence south", "南侧围界"),
+           ("fence-west", "fence west", "西侧围界"), ("departures-hall", "departures hall", "出发大厅"),
+           ("arrivals-hall", "arrivals hall", "到达大厅"), ("baggage-reclaim", "baggage reclaim hall", "行李提取厅"),
+           ("east-pier", "east pier", "东指廊"), ("west-pier", "west pier", "西指廊"))
+
+
+def cameras():
+    """ACO reads from the recorder whether each camera works. It never gets a picture."""
+    f = "cameras"
+    recorder = add(f, "it:video-recorder:security", text("Video recorder", "视频录像机"), "P1", "apt:room:server-room-a", SECURITY_TEAM)
+    link(f, recorder, "DEPENDS_ON", "it:switch:core-a")
+    link(f, "mec:circuit:it-a", "POWERS", recorder)
+    for name, en, zh in CAMERAS:
+        at_fence = name.startswith("fence")
+        camera = add(f, f"it:camera:{name}", text(f"Camera {en}", f"{zh}摄像机"), "P1" if at_fence else "P2",
+                     "apt:area:perimeter" if at_fence else f"apt:area:{name}", SECURITY_TEAM)
+        link(f, camera, "DEPENDS_ON", recorder)
+        link(f, "mec:circuit:security", "POWERS", camera)
+
+
+def room_climate():
+    f = "room-climate"
+    for side in ("a", "b"):
+        add(f, f"mec:climate-sensor:server-room-{side}", text(f"Climate sensor server room {side.upper()}", f"{side.upper()} 机房温湿度传感器"),
+            "P1", f"apt:room:server-room-{side}", BUILDING_TEAM)
+
+
 def operations_center():
     f, room = "operations-center", "apt:room:apoc"
     switch = add(f, "it:switch:apoc", text("Access switch operations center", "运控中心接入交换机"), "P1", room, IT_TEAM,
@@ -629,18 +661,6 @@ def operations_center():
                      room, IT_TEAM, size_inch=55)
         link(f, screen, "DEPENDS_ON", switch, "it:overview:apoc")
         link(f, screen, "SERVES", "apt:service:airport-coordination")
-
-
-def people_counters():
-    """One for each area whose people are counted. They count, they take no pictures."""
-    f = "people-counters"
-    for name, en, zh, queue in (("departures-hall", "departures hall", "出发大厅", False),
-                                ("arrivals-hall", "arrivals hall", "到达大厅", False),
-                                ("baggage-reclaim", "baggage reclaim hall", "行李提取厅", True),
-                                ("east-pier", "east pier", "东指廊", True), ("west-pier", "west pier", "西指廊", True)):
-        counter = add(f, f"it:people-counter:{name}", text(f"People counter {en}", f"{zh}客流计数器"), "P2",
-                      f"apt:area:{name}", IT_TEAM, counts_queue=queue)
-        link(f, "it:application:passenger-counting", "DEPENDS_ON", counter)
 
 
 def airfield():
@@ -741,6 +761,8 @@ def fence(shapes, width, height, opens=None, controllers=None):
     for side, x, y in controllers or (("north", width / 2, 56), ("east", right - 36, height / 2), ("south", width / 2, bottom - 36),
                                       ("west", 56, height / 2)):
         dot(shapes, f"mec:fence-controller:{side}", x, y)
+        dot(shapes, f"it:camera:fence-{side}", *(
+            (905, y) if side == "south" and controllers else (x + 40, y) if side in ("north", "south") else (x, y + 36)))
     for shape in shapes[first:] if opens else ():
         shape["plan"] = opens
 
@@ -858,8 +880,9 @@ def terminal_plans():
             line(shapes, f"mec:boarding-bridge:{letter}{number:02}", x + 70, 160, x + 70, 128, x + 58, 108)
         for number in range(1, 9):
             dot(shapes, f"it:access-point:{side}-{number:02}", 80 + (number - 1) * 120, 272)
-        for number, resource in enumerate((f"mec:door-controller:{side}", f"it:people-counter:{side}-pier",
-                                            f"mec:fire-panel:{side}", f"mec:lighting-controller:{side}")):
+        for number, resource in enumerate((f"mec:door-controller:{side}", f"mec:fire-panel:{side}",
+                                            f"mec:lighting-controller:{side}",
+                                            f"it:camera:{side}-pier")):
             dot(shapes, resource, 260 + number * 160, 304)
         # staff doors: one at the pier root, on the end wall towards the terminal's middle, and three in the wall to the apron,
         # between gates 1 and 2, 3 and 4, and 5 and 6
@@ -898,7 +921,7 @@ def terminal_plans():
     for start_x, end_x in ((190, 240), (320, 880), (950, 980)):  # the front wall, open at two entrances
         line(shapes, None, start_x, 470, end_x, 470, look="wall")
     caption(shapes, "ENTRANCES FROM THE KERB", "从路边进入", 212, 486)
-    dot(shapes, "it:people-counter:departures-hall", 280, 470)
+    dot(shapes, "it:camera:departures-hall", 230, 430)
 
     # Arrivals, under departures: as wide, less deep, with the kerb wall under the one of departures. In from baggage
     # reclaim at the top, people meeting them at the displays, out to the kerb at the bottom, up to departures by the core
@@ -923,7 +946,7 @@ def terminal_plans():
     for start_x, end_x in ((20, 240), (320, 880), (950, 980)):  # the front wall, open at two exits under the entrances
         line(shapes, None, start_x, 370, end_x, 370, look="wall")
     caption(shapes, "TO THE KERB", "通往路边", 28, 386)
-    dot(shapes, "it:people-counter:arrivals-hall", 280, 370)
+    dot(shapes, "it:camera:arrivals-hall", 60, 330)
 
     # Baggage reclaim: down from the gates at the top, the belts, out to the arrivals hall at the bottom
     shapes = plan("baggage-reclaim", 1000, 480, "apt:area:baggage-reclaim")
@@ -937,7 +960,7 @@ def terminal_plans():
     for start_x, end_x in ((20, 440), (560, 980)):  # the wall to the arrivals hall, open in the middle
         line(shapes, None, start_x, 440, end_x, 440, look="wall")
     caption(shapes, "TO THE ARRIVALS HALL", "通往到达大厅", 28, 452)
-    dot(shapes, "it:people-counter:baggage-reclaim", 500, 440)
+    dot(shapes, "it:camera:baggage-reclaim", 900, 60)
 
     shapes = plan("baggage-hall", 1000, 520, "apt:area:baggage-hall")
     ground(shapes, "floor", 20, 20, 960, 480)
@@ -953,7 +976,6 @@ def terminal_plans():
         for offset in range(2):
             dot(shapes, f"mec:bag-reader:{(number - 1) * 2 + offset + 1:02}", 650, y + 20 + offset * 40)
         dot(shapes, f"mec:controller:baggage-{number}", 740, y + 100)
-    dot(shapes, "it:collection-point:baggage-hall", 740, 470)
     dot(shapes, "mec:fire-panel:baggage", 870, 470)
 
     shapes = plan("apoc", 800, 300, "apt:room:apoc")
@@ -979,8 +1001,9 @@ def technical_plans():
                 box(shapes, resource, x + 10, 100 + slot * 46, 100, 36)
         box(shapes, f"mec:ups:it-{side}", 95, 310, 270, 50, label=True)
         dot(shapes, f"mec:fire-panel:server-room-{side}", 455, 335)
-        if side == "b":
-            dot(shapes, "it:collection-point:server-rooms", 605, 335)
+        dot(shapes, f"mec:climate-sensor:server-room-{side}", 535, 335)
+        if side == "a":
+            dot(shapes, "it:video-recorder:security", 605, 335)
 
     for area, room in (("east", "network-room-east"), ("west", "network-room-west"), ("halls", "network-room-hall")):
         # the front of a 12-unit network rack, true to its proportions: 19 inches between the rails, 1.75 inches a unit
@@ -1008,8 +1031,7 @@ def technical_plans():
             x = left + 196 - 34 + (number - 1) % 2 * 14 + (number - 1) // 2 * 3
             line(shapes, None, x, at(2) + 8, x, at(3 + number) + 9, look="patch")
         if area == "halls":
-            for number, resource in enumerate(("it:collection-point:terminal", "mec:controller:boarding-bridges",
-                                               "mec:controller:fire-alarm")):
+            for number, resource in enumerate(("mec:controller:boarding-bridges", "mec:controller:fire-alarm"), 1):
                 dot(shapes, resource, 730, 70 + number * 75)
 
     shapes = plan("energy-center", 1000, 380, "apt:room:energy-center")
@@ -1059,11 +1081,9 @@ def write_plans(path):
 # --- uncertain entries and a second source --------------------------------------------------
 
 def discovered():
-    """Three relations that a simulated discovery found and a person has to confirm."""
+    """Two relations that a simulated discovery found and a person has to confirm."""
     f = "discovered"
     link(f, "it:application:gate-planning", "DEPENDS_ON", "it:database:fids-01", origin="discovery", confidence=0.55)
-    link(f, "it:application:passenger-counting", "DEPENDS_ON", "it:message-service:airport", origin="discovery",
-         confidence=0.6)
     link(f, "mec:generator:gen-1", "POWERS", "mec:circuit:it-a", origin="discovery", confidence=0.4)
 
 
@@ -1081,7 +1101,8 @@ def write(folder, contents):
 
 def main():
     for part in (locations, power, server_rooms, network, displays, applications, baggage, cooling,
-                 passenger_equipment, monitors, security, operations_center, people_counters, airfield, discovered):
+                 passenger_equipment, monitors, security, cameras, room_climate, operations_center,
+                 airfield, discovered):
         part()
     write(CATALOGUE / "airport", files)
     write(CATALOGUE / "points", points())

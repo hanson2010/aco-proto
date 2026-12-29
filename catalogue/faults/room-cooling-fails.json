@@ -1,0 +1,16 @@
+{
+  "name": {
+    "en": "The cooling of a server room fails",
+    "zh-CN": "机房制冷失效"
+  },
+  "target": {
+    "metrics": {
+      "temperature": {
+        "rise": {
+          "per_s": 0.002,
+          "clears_s": 1800
+        }
+      }
+    }
+  }
+}

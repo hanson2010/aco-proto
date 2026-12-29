@@ -235,7 +235,7 @@ class WholeChain(Airport):
         enter(database)
         graph = Graph(database, self.catalogue, create=True)
         self.addCleanup(graph.close)
-        self.assertEqual(graph.load(folder, "airport", "Li")["added"], 1078 - len(services))
+        self.assertEqual(graph.load(folder, "airport", "Li")["added"], 1087 - len(services))
         self.open(graph)
         return self.run_scenario()
 
