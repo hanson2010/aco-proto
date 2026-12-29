@@ -19,6 +19,7 @@ from ..reviews.service import FIGURES, Reviews
 from ..signals.service import Signals
 from ..simulation.service import Simulation
 from .diagram import diagram
+from .model import fields, model
 from .plans import read_plans
 from .timeline import steps, timeline
 
@@ -641,10 +642,14 @@ class Views:
         # each with what the relation is called from this resource, such as "is powered by"
         named = lambda forward: sorted([there, t.content(types.side(kind, source))]
                                        for there, (kind, source) in paths.direct_named(name, forward).items())
+        used, reached = named(True), paths.affected(name)
+        # what a failure reaches only through others, with the resources between
+        far = sorted([there, [one for _, one in path[:-1]]] for there, path in reached.items() if there not in dict(used))
         linked = [[other, t.content(types.side(kind, source))] for other, kind, source, used in areas.graph.around(name)
                   if used and types.relations[kind]["affected"] == "none"]  # relations along which no failure spreads
         result = {"id": name, "team": t.content(item["team"]) if item.get("team") else None, "status": t(f"status.{item['status']}"),
-                  "needs": named(False), "used": named(True), "linked": linked, "behind": len(paths.affected(name)),
+                  "needs": named(False), "used": used, "far": far, "linked": linked,
+                  "fields": fields(t, types.resources[item["type"]], item["fields"]), "safety": item["safety_critical"],
                   "state": None, "service": None, "charts": [], "incidents": [], "condition": False}
         if run is None:
             return result
@@ -748,7 +753,7 @@ class Views:
                 "records": lessons, "work": len(work)}
 
     def _help(self, areas, values, person):
-        """The actions of the model, for its help topic; the help texts came with the page texts. The clock gets its run."""
+        """The model of the airport, for its help topics; the help texts came with the page texts. The clock gets its run."""
         t, types = areas.t, areas.graph.types.resources
         runbooks = [{"name": t.content(item["name"]), "tier": item["tier"],
                      "types": [t.content(types[kind]["name"]) for kind in item["when"].get("types", ()) if kind in types],
@@ -756,7 +761,8 @@ class Views:
         decisions = [{"command": command, "text": t(f"help.{command}"), "on": t(OBJECTS.get(on, f"explain.term.{on}.name")),
                       "role": t(f"people.role_{RIGHTS[right]}")} for command, on, right in DECISIONS]
         return {"run": self._run(areas, values), "runbooks": sorted(runbooks, key=lambda item: (item["tier"], item["name"])),
-                "decisions": decisions}
+                "decisions": decisions,
+                "model": model(areas.graph, areas.actions.runbooks.found.values(), areas.signals.metrics.types, t)}
 
     @staticmethod
     def _sources(areas, run):

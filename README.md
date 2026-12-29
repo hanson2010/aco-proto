@@ -6,7 +6,7 @@ escalators that wear, warns before a terminal area becomes crowded or a power ci
 
 | Term | Meaning |
 |---|---|
-| Resource | Everything that ACO describes: IT components, MEC equipment, locations and airport services. A CMDB calls it a configuration item (CI) |
+| Resource | Everything that ACO describes: IT components, MEC equipment, places and airport services. A CMDB calls it a configuration item (CI) |
 | IT component | Hardware and software, such as servers, switches, displays, databases and applications |
 | MEC equipment | Electromechanical equipment, such as conveyors, escalators, chillers, UPS and airfield lighting, with its controllers |
 
@@ -61,15 +61,20 @@ Open http://127.0.0.1:8080 in a browser on this computer; other computers cannot
 starts ACO again when its Python code, texts or page files change, for development. Ctrl+C stops ACO and ends an active run;
 so does a new start. Choose your name at the top right: there are no passwords here either.
 
+`./aco.sh start` on Linux and `.\aco.ps1 start` on Windows run it in the background instead, and `stop`, `restart`, `status` and
+`log` do what they say. If Windows does not allow scripts, use `powershell -ExecutionPolicy Bypass -File aco.ps1 start`. They read
+`~/.config/aco/aco.env` or `%APPDATA%\aco\aco.env`, which the first start creates: `ACO_VENV` sets the Python environment (`.venv` in this folder
+if not set), and the `ACO_LLM_` variables connect an LLM ([LLM support](docs/llm.md)).
+
 | Page | Content |
 |---|---|
-| Overview | For managers, what needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, a plan colored by services, and Gates and passengers: the flights at each gate and, below them, the passengers departing and arriving each quarter hour. The technical view shows IT components, MEC equipment and places, a plan colored by equipment, load against limits with the measures, cooling, and the data sources by protocol with the last question and answer of each controller in the run |
-| Supervisor | For the supervisor of a shift: causes to confirm or to have checked by staff on site, actions to approve, work that reviews propose, the open work of the staff, all incidents of the run, maintenance windows, and the areas where a fire alarm stops ACO's actions (the alarm itself opens an incident). An incident opens on its own page: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
-| Engineer | For the staff on site: work orders, first the checks of a cause with their result to enter; inspections, follow-up work, and the condition of equipment that wears |
+| Overview | For managers, what needs attention now: open incidents, and terminal areas and power circuits near their limit. The business view shows airport services with their availability this month, a plan colored by services, and Gates and passengers: the flights at each gate and, below them, the passengers departing and arriving each quarter hour. The technical view shows IT components and MEC equipment, a plan colored by equipment, load against limits with the measures, cooling, and the data sources by protocol with the last question and answer of each controller in the run |
+| Supervisor | For the supervisor of a shift: causes to confirm or to have checked by an engineer on site, actions to approve, work that reviews propose, the open work of the engineers, all incidents of the run, maintenance windows, and the areas where a fire alarm stops ACO's actions (the alarm itself opens an incident). An incident opens on its own page: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
+| Engineer | For the engineers on site: work orders, first the checks of a cause with their result to enter; inspections, follow-up work, and the condition of equipment that wears |
 | Simulation | Start, continue or end a run, change its speed, and choose what ACO may do in every run: act, or only advise (propose and rehearse actions, carried out by people as work orders). When ACO may act, a run stops until you continue it when an action needs approval and, unless you switch this off at the start, when a cause needs confirming. A comparison run (fixed limits only, or ACO proposes no actions) does not count in the figures; the Reviews page compares it with a finished run of the same scenario and seed |
 | Reviews | Reviews of closed incidents, each on its own page with its lessons (failure modes for ACO to learn) to accept or decline; drafts of the LLM, figures and comparisons of runs |
 | Settings | Your view and messages; people and roles for admins |
-| Help | Getting started, the model of the airport with its types, relations, runbooks and decisions, the data sources and their protocols, how operations work, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
+| Help | Getting started, the model of the airport as an ontology (types, resources, fields, relations, rules, actions and decisions, with an example and diagrams from the loaded airport), the data sources and their protocols, how operations work, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
 
 Everybody with a role can open every page; the role decides what a person may do there. Before the first run, only Simulation, Reviews,
 Settings and Help are shown.

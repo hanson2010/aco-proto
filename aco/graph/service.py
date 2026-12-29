@@ -51,6 +51,10 @@ class Graph:
         """Every relation of this resource: [(other resource, relation type, whether this one is its source, in use)]."""
         return queries.around(self.store, self.types, identifier)
 
+    def links(self):
+        """Every relation in use: [(source, relation type, target)], sorted."""
+        return queries.links(self.store, self.types)
+
     def standbys(self, identifier):
         """The resources that can replace this one -> their status."""
         return queries.sources(self.store, self.types, "STANDBY_FOR", identifier)

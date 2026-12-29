@@ -61,11 +61,48 @@ async function detail() {
   const id = S.open
   try {
     const found = await api('resource', {id, run: S.data?.run?.number})
-    if (S.open == id) S.detail = found
+    if (S.open == id) S.detail = S.trail[S.at].detail = found
   } catch (problem) {
     say('refused', problem.refused, problem.resources)
-    S.open = null
+    if (S.open == id) shut()
   }
+}
+
+// --- the side panel: what it shows, and the way back
+
+const shut = () => Object.assign(S, {open: null, sheet: null, detail: null, trail: [], at: -1})
+
+/** Shows a place of the trail, scrolled to where it was left. */
+function present(at) {
+  const {open = null, sheet = null, detail = null, top = 0} = S.trail[at]
+  Object.assign(S, {at, open, sheet, detail})
+  draw()
+  $('#drawer').scrollTop = top
+}
+
+const leave = () => { if (S.trail[S.at]) S.trail[S.at].top = $('#drawer').scrollTop }
+
+/** Opens a place, {open: resource} or {sheet}, after the one shown now; what was gone back from is forgotten. */
+function visit(place) {
+  leave()
+  const now = S.trail[S.at], same = now && (place.open ? now.open == place.open : place.sheet.args && JSON.stringify(now.sheet?.args) == JSON.stringify(place.sheet.args))
+  S.trail = [...S.trail.slice(0, same ? S.at : S.at + 1), place].slice(-30)
+  present(S.trail.length - 1)
+}
+
+/** Reads again what the panel shows. */
+async function fresh() {
+  const sheet = S.sheet
+  if (S.open) await detail()
+  else if (sheet?.args) {
+    try {
+      sheet.found = (await api('show', {arguments: sheet.args})).lines
+    } catch (problem) {
+      say('refused', problem.refused, problem.resources)
+      if (S.sheet == sheet) shut()
+    }
+  }
+  draw()
 }
 
 const NO_AIRPORT = {offset: 0, resources: {}, types: {}, metrics: {}, plans: [], plans_refused: [], served_by: {}}
@@ -254,7 +291,7 @@ async function carryOut(request, sheet) {
     const found = await request()
     clearTimeout(wait)
     if (sheet) {
-      Object.assign(S, {open: null, sheet: {title: sheet, found: found.lines}})
+      visit({sheet: {title: sheet, found: found.lines}})
       say('done', null)
     } else say('done', found.lines ? found.lines.map(([, text]) => text).slice(0, 4) : null)
     if (found.speed != null) S.live = found
@@ -275,7 +312,9 @@ const background = values => carryOut(() => api('run', values, true))
 
 async function reader() {
   await texts()
-  if (S.sheet?.args) await showSheet(S.sheet.args, S.sheet.title)
+  // another person or language: only what is shown now is read again, the rest is forgotten
+  if (S.trail.length) Object.assign(S, {trail: [S.trail[S.at]], at: 0})
+  if (S.sheet?.args) await fresh()
   await load()
   if (!known()) draw()
 }
@@ -306,16 +345,8 @@ async function entered(form, values) {
 }
 
 async function showSheet(args, title) {
-  Object.assign(S, {open: null, sheet: {args, title}})
-  draw()
-  try {
-    const {lines} = await api('show', {arguments: args})
-    if (S.sheet?.args == args) S.sheet.found = lines
-  } catch (problem) {
-    S.sheet = null
-    say('refused', problem.refused, problem.resources)
-  }
-  draw()
+  visit({sheet: {args, title}})
+  await fresh()
 }
 
 async function save(args) {
@@ -353,22 +384,34 @@ const ACTIONS = {
   sheet: (value, data) => showSheet(JSON.parse(value), data.title),
   export: value => save(JSON.parse(value)),
   r: async id => {
-    Object.assign(S, {open: id, sheet: null, detail: null})
-    draw()
-    await detail()
-    draw()
+    visit({open: id})
+    await fresh()
+  },
+  step: async by => {  // back or forward in the panel
+    leave()
+    present(S.at + Number(by))
+    await fresh()
+  },
+  jump: part => {  // to a part of the panel, beneath its head
+    const beside = $('#drawer')
+    beside.scrollTo({top: beside.querySelector(`[data-part="${part}"]`).offsetTop - beside.querySelector('.top').offsetHeight - 6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
   },
   box: number => {
     const box = S.data.diagram.boxes[number]
     const states = Object.fromEntries(box.resources.map(id => [id, box.state == 'failing' ? 'abnormal' : box.state == 'at_risk' ? 'reached' : stateOf(id, {states: S.data.states})]))
-    Object.assign(S, {open: null, sheet: {title: nameOf(box), members: box.resources, states}})
-    draw()
+    visit({sheet: {title: nameOf(box), members: box.resources, states}})
   },
-  close: () => { Object.assign(S, {open: null, sheet: null, detail: null}); draw() },
+  close: () => { shut(); draw() },
   help: topic => { location.hash = `#/help/${topic}` },
+  kind: kind => {  // the topic about types, with this one
+    S.kind = kind
+    if (location.hash == '#/help/model_types') draw()
+    else location.hash = '#/help/model_types'
+  },
   signout: async () => {
     await api('signout', {}, true).catch(() => {})
-    Object.assign(S, {person: null, people: [], names: null, data: null, open: null, sheet: null, must_change: false})
+    Object.assign(S, {person: null, people: [], names: null, data: null, must_change: false})
+    shut()
     draw()
   },
   reset: async name => {
@@ -401,7 +444,7 @@ const ACTIONS = {
 }
 
 document.addEventListener('click', event => {
-  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload],[data-help],[data-chart],[data-compare],[data-signout],[data-reset]'); element;) {
+  for (let element = event.target.closest('[data-do],[data-sheet],[data-export],[data-r],[data-box],[data-plan],[data-close],[data-step],[data-jump],[data-filter],[data-view],[data-lang],[data-theme-to],[data-be],[data-look],[data-sample],[data-continue],[data-stop],[data-quiet],[data-reload],[data-help],[data-kind],[data-chart],[data-compare],[data-signout],[data-reset]'); element;) {
     const name = Object.keys(ACTIONS).find(name => name in element.dataset)
     return void ACTIONS[name](element.dataset[name], element.dataset)
   }
@@ -468,7 +511,7 @@ document.addEventListener('focusin', event => {
 document.addEventListener('focusout', event => { if (event.target.closest?.('.hint')) tip('', event) })
 document.addEventListener('scroll', event => { if (event.target.classList?.contains('gantt-body')) S.chart.left = event.target.scrollLeft }, true)
 addEventListener('resize', () => { mount(); if (S.route?.page == 'wall') fitWall() })
-addEventListener('hashchange', () => { Object.assign(S, {open: null, sheet: null, detail: null}); scrollTo(0, 0)
+addEventListener('hashchange', () => { shut(); scrollTo(0, 0)
   header()
   const late = setTimeout(() => $('#page').classList.add('late'), 250)
   load().finally(() => { clearTimeout(late); $('#page').classList.remove('late') })

@@ -10,7 +10,8 @@ export const S = {
   chart: {from: 0, span: 360, left: null}, // the gate chart: seconds moved from now, minutes held, and where it is scrolled
   texts: {}, people: [], rights: {}, names: null, data: null, route: null, live: {active: false, speed: 30}, ran: null, plan: null, unread: 0, plan_up: null,
   open: null, detail: null, sheet: null, // the side panel: a resource, or a title with lines or resources
-  filter: null, view: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
+  trail: [], at: -1, // what the panel showed since it was opened: {open or sheet, detail, top}, and which of them it shows now
+  filter: null, view: null, kind: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
 }
 
 /** Show an older run, or with null the latest, in this page and the others of the browser (they hear of it as a change of storage). */

@@ -113,6 +113,14 @@ def targets(store, types, kind, source):
         " OR confirmed_at IS NOT NULL) ORDER BY target_id", kind, source, types.settings["confidence_limit"])]
 
 
+def links(store, types):
+    """Every relation in use as (source, relation type, target), the locations included."""
+    limit = types.settings["confidence_limit"]
+    found = [tuple(row) for row in store.rows(f"SELECT source_id, type, target_id FROM graph_relation WHERE {IN_USE}", limit)]
+    return sorted(found + [(row["id"], LOCATED_IN, row["location"])
+                           for row in store.rows(f"SELECT id, location FROM graph_resource WHERE location IS NOT NULL AND {IN_USE}", limit)])
+
+
 def around(store, types, identifier):
     """Every relation of this resource, its location included -> (other resource, relation type, whether this one is
     the source, whether the relation is in use)."""

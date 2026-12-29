@@ -36,15 +36,15 @@ and other devices behind it stop sending data.
 - **THEN** these minutes of their service are shown as unknown, not as available
 
 #### Scenario: Recovery
-- **WHEN** the switch to the standby connection has been approved and run
+- **WHEN** the switch to the standby link has been approved and run
 - **THEN** the action is verified only after all 20 devices send data again
 
 #### Scenario: Failed switch
-- **WHEN** the recovery through the standby connection has been verified
+- **WHEN** the recovery through the standby link has been verified
 - **THEN** a work order for the repair of the switch is created and stays open after the incident is closed
 
 #### Scenario: Standby also fails
-- **WHEN** the standby connection does not work in the rehearsal
+- **WHEN** the standby link does not work in the rehearsal
 - **THEN** the action cannot run and a work order for on-site repair is created
 
 ### Requirement: Confirmation without supporting evidence

@@ -52,7 +52,7 @@ export const cardOf = (key, content, options = {}) => card(t(key), content, {hel
 
 // --- help: places with an explanation -> the topic of the help page that tells more
 export const HELP_GROUPS = {
-  model: ['ontology', 'model_resources', 'model_relations', 'model_events', 'data_sources'],
+  model: ['ontology', 'model_types', 'model_resources', 'model_relations', 'model_rules', 'model_events', 'data_sources'],
   incidents: ['loop', 'incidents', 'priority', 'model_actions', 'model_decisions'],
   airport: ['plans', 'safety', 'maintenance', 'crowding'],
   working: ['views', 'simulation', 'reviews', 'llm'],

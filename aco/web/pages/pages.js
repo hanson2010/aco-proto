@@ -2,6 +2,7 @@
 import {S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, seconds, comma, colon, unit, metric, may, ORDER, stateOf, cell} from './core.js'
 import {limits, near, flights, diagram, chart, aircraftTips} from './draw.js'
 import {plan} from './plan.js'
+import {MODEL, around, attributes, farther, grouped, legend} from './model.js'
 import {doing, judging, reading, exporting, form, field, area, pick, tick, fold, card, cardOf, hint, HELP, HELP_GROUPS, TOPICS, none, blank, lines, embed, priority, incidentLine, GO, passwordForm, action, order, suggested, service, notice} from './parts.js'
 
 const stateText = (id, data) => data.services?.[id] ? T(data.services[id]) : T(stateOf(id, data))
@@ -17,7 +18,7 @@ const incidentLinks = numbers => numbers.map(number => `<a href="#/incident/${nu
 
 function headline(data, states, view) {
   if (view == 'technical') {
-    const found = Object.keys(states).filter(id => !type(id)[2]), count = state => found.filter(id => states[id] == state).length
+    const found = Object.keys(states).filter(equipped), count = state => found.filter(id => states[id] == state).length
     return count('abnormal') ? t('head_abnormal', {count: count('abnormal')}) : count('reached') ? t('head_reached', {count: count('reached')}) : t('head_no_abnormal')
   }
   const services = Object.values(data.services), all = Object.keys(S.names.resources).filter(id => type(id)[2]).length
@@ -25,27 +26,28 @@ function headline(data, states, view) {
   return failing ? t('head_failing', {count: failing, all}) : risk ? t('head_risk', {count: risk, all}) : t('head_normal', {all})
 }
 
+/** Whether it is an IT component or MEC equipment. Places have no readings: the plan shows them by what is inside them. */
+const equipped = id => type(id)[1] != 'APT'
+
 /** The order of kinds on the overview: as the airport is built, not by state, so that each kind keeps its place.
- * IT from the racks and network up to what people see; MEC by system, each in the direction of its flow of energy or bags;
- * places from large to small. Kinds that are not listed follow, by name. */
+ * IT from the racks and network up to what people see; MEC by system, each in the direction of its flow of energy or bags.
+ * Kinds that are not listed follow, by name. */
 const KINDS = [
   'rack', 'network-link', 'switch', 'firewall', 'access-point', 'host', 'storage', 'vm', 'database', 'message-service', 'application',
   'gateway', 'display', 'overview', 'people-counter', 'collection-point',
   'power-supply', 'transformer', 'generator', 'ups', 'circuit', 'chiller', 'cooling-tower', 'pump', 'air-handler',
   'conveyor-line', 'conveyor', 'bag-reader', 'sorter', 'sorting-exit', 'baggage-belt', 'controller', 'escalator', 'lift', 'boarding-bridge',
-  'fire-panel', 'fence-controller', 'fence-section', 'door-controller', 'door', 'lighting-controller', 'light-regulator', 'light-circuit',
-  'terminal', 'area', 'gate', 'room', 'runway', 'taxiway']
+  'fire-panel', 'fence-controller', 'fence-section', 'door-controller', 'door', 'lighting-controller', 'light-regulator', 'light-circuit']
 const placeOf = kind => KINDS.includes(kind) ? KINDS.indexOf(kind) : KINDS.length
 const natural = (a, b) => a.localeCompare(b, 'en', {numeric: true})
 
-/** Airport services, and apart from them the state of everything else by kind. */
+/** Airport services, and apart from them the state of IT components and MEC equipment by kind. */
 function board(data, states) {
   const ids = Object.keys(S.names.resources), shown = {}
   const dim = id => S.filter && S.filter != states[id] ? 'dim' : ''
   for (const id of ids) {
-    const [, domain, service] = type(id), lane = domain == 'APT' ? 'places' : domain
-    if (service) continue
-    ;((shown[lane] ||= {})[resource(id)[1]] ||= []).push(id)
+    if (!equipped(id)) continue
+    ;((shown[type(id)[1]] ||= {})[resource(id)[1]] ||= []).push(id)
   }
   const rank = id => ORDER.indexOf(states[id])
   const lane = name => Object.entries(shown[name] || {}).sort(([a], [b]) => placeOf(a) - placeOf(b) || natural(S.names.types[a][0], S.names.types[b][0])).map(([kind, found]) =>
@@ -65,11 +67,11 @@ function board(data, states) {
   const services = `<div class="svcs">${sorted.filter(id => states[id] != 'unknown').map(tile).join('')}</div>${
     silent.length ? `<p class="sub small silent-head">${T('services_silent', {count: silent.length})}</p><div class="svcs">${silent.map(tile).join('')}</div>` : ''}`
   const legend = `<div class="legend">${ORDER.map(state => `<button data-filter="${state}" aria-pressed="${S.filter == state}">${cell(state)}${T(state)} <b class="num">${
-    ids.filter(id => !type(id)[2] && states[id] == state).length}</b></button>`).join('')}</div>`
+    ids.filter(id => equipped(id) && states[id] == state).length}</b></button>`).join('')}</div>`
   const row = (name, content) => `<div class="lane"><h3>${T(name)}</h3>${content}</div>`
   const groups = name => row(`lane_${name}`, `<div class="groups">${lane(name)}</div>`)
   return [cardOf('lane_services', `<p class="sub small">${T('services_about')}</p>${services}`, {kind: 'services'}),
-    cardOf('all_resources', groups('IT') + groups('MEC') + groups('places'), {aside: legend, kind: 'board'})]
+    cardOf('all_resources', groups('IT') + groups('MEC'), {aside: legend, kind: 'board'})]
 }
 
 /** Downtime of a service this month against what its target allows. */
@@ -194,7 +196,7 @@ function incident(data) {
   return `<a class="btn lite back" href="#/supervisor">${ic('arrow-left')}${T('supervisor')}</a>
     <div class="state top"><div><h1>${priority(data.priority, true)}${esc(name)}${hint('page_incident')}</h1><p class="sub">${facts.map(esc).join(t('stop'))}${hint('steps')}</p></div><div class="row">${work && data.taken_by != S.person ? doing(['take', `${number}`], t('take'), 'user-check') : ''}
     ${reading(['incident', `${number}`], t('full_text'))}${data.review && data.state == 'closed' ? `<a class="btn" href="#/review/${number}">${ic('clipboard-check')}${T('review')}</a>` : ''}</div></div>${steps}
-    <div class="inpage"><div class="col">${cardOf('path', diagram(data) + extra + apart, {aside: `<span class="sub small">${T('path_about')}</span>`})}
+    <div class="inpage"><div class="col">${cardOf('path', diagram(data) + legend('fails') + extra + apart, {aside: `<span class="sub small">${T('path_about')}</span>`})}
     ${cardOf('evidence', data.charts.length ? `<div class="charts">${data.charts.map(item => chart(item, 'page')).join('')}</div>` : none('charts_none'))}${cardOf('timeline', timeline(data.timeline))}</div>
     <div class="col">${suggested(data)}${data.actions.slice().reverse().map(item => action(item)).join('') || cardOf('proposal', none('proposal_none'))}${data.orders.map(item => order(item)).join('')}
     ${cardOf('possible_causes', causes(data))}${cardOf('lane_services', (services || none('services_none')) + air)}${closing}${work && data.runbooks.length ? card('', other) : ''}${llm}
@@ -421,19 +423,8 @@ function prose(text) {
   }).join('')
 }
 
-/** The model of the loaded airport, for the topics about it: a table each, read from the catalogue. */
-const MODEL = {
-  model_resources: () => {
-    const count = kind => Object.values(S.names.resources).filter(item => item[1] == kind).length
-    const lane = ([, domain, service]) => service ? 'lane_services' : domain == 'APT' ? 'lane_places' : `lane_${domain}`
-    const order = ['lane_IT', 'lane_MEC', 'lane_places', 'lane_services']
-    const kinds = Object.entries(S.names.types).sort(([, a], [, b]) => a[0].localeCompare(b[0], S.lang))
-    // one row for each domain, its types side by side with how many are loaded
-    return table([t('ontology_domain'), t('ontology_type')], order.map(name => [T(name), `<div class="kinds">${kinds.filter(([, item]) => lane(item) == name)
-      .map(([kind, item]) => `<span>${esc(item[0])} <b class="num">${count(kind)}</b></span>`).join('')}</div>`]))
-  },
-  model_relations: () => table([t('ontology_name'), t('ontology_reverse'), t('ontology_spreads')],
-    Object.values(S.names.relations || {}).map(([name, reverse, affected]) => [esc(name), esc(reverse), T(`spreads_${affected}`)])),
+/** What people and ACO may do to the model, for the topics about it: a table each, read from the catalogue. */
+const ACTING = {
   model_actions: data => data.runbooks && table([t('ontology_runbook'), t('ontology_tier'), t('ontology_for')],
     data.runbooks.map(item => [esc(item.name), `<span class="num">${esc(item.tier)}</span>`, esc([...item.types, ...item.kinds].join(comma()))])),
   model_decisions: data => data.decisions && table([t('ontology_decision'), t('ontology_on'), t('ontology_role')],
@@ -460,7 +451,7 @@ function help(data, id) {
   } else {
     // the places in the pages that lead here, with what their mark says
     const places = Object.keys(HELP).filter(place => HELP[place] == chosen && explain(`tip.${place}`))
-    main = card(explain(`topic.${chosen}.title`), `<div class="prose">${prose(explain(`topic.${chosen}.text`))}</div>`) + (MODEL[chosen]?.(data) ? card(t('ontology_loaded'), MODEL[chosen](data)) : '')
+    main = card(explain(`topic.${chosen}.title`), `<div class="prose">${prose(explain(`topic.${chosen}.text`))}</div>`) + (data.model && MODEL[chosen]?.(data) || '') + (ACTING[chosen]?.(data) ? card(t('ontology_loaded'), ACTING[chosen](data)) : '')
       + (chosen == 'data_sources' ? protocols() : '') + (places.length
       ? card(t('help_places'), `<dl class="terms">${places.map(place => `<dt>${T(PLACES[place] || place)}</dt><dd>${esc(explain(`tip.${place}`))}</dd>`).join('')}</dl>`) : '')
   }
@@ -698,24 +689,35 @@ export const PAGES = {overview, supervisor, engineer, incident, reviews, review,
 // --- the side panel
 
 export function panel() {
-  const head = (name, more = '', help = '') => `<div class="head"><h2 class="name">${esc(name)}${help ? hint(help) : ''}</h2><button class="btn lite solo" data-close aria-label="${T('close')}">${ic('x')}</button></div>${more}`
+  const before = S.trail[S.at - 1], after = S.trail[S.at + 1], called = place => place.open ? nm(place.open) : place.sheet.title
+  const step = (by, name, tip) => `<button class="plain step" data-step="${by}" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${ic('arrow-left')}<span>${esc(name)}</span></button>`
+  const way = before || after ? `<div class="way">${before ? step(-1, called(before), t('back_to', {name: called(before)})) : ''}${after ? step(1, called(after), t('forward_to', {name: called(after)})) : ''}</div>` : ''
+  // the top stays in sight while the rest scrolls; parts: [[data-part, its name], ...]
+  const head = (name, more = '', help = '', parts = []) => `<div class="top">${way}<div class="head"><h2 class="name">${esc(name)}${help ? hint(help) : ''}</h2><button class="btn lite solo" data-close aria-label="${T('close')}">${ic('x')}</button></div>${
+    parts.length > 1 ? `<div class="parts">${parts.map(([part, label]) => `<button class="plain link" data-jump="${part}">${esc(label)}</button>`).join('')}</div>` : ''}</div>${more}`
   if (S.sheet) {
     const {title, found, members, states} = S.sheet
     return head(title) + (members ? members.map(id => `<button class="inc slim" data-r="${esc(id)}">${cell(states[id])}<span>${esc(nm(id))}</span></button>`).join('') : found ? lines(found) : `<p class="sub">${T('loading')}</p>`)
   }
   const data = S.detail, id = S.open
   if (!data || data.id != id) return head(nm(id))
-  const around = S.data?.services, known = Array.isArray(around) ? Object.fromEntries(around.map(item => [item.service, S.data.state == 'closed' || !['failing', 'at_risk'].includes(item.state) ? null : item.state])) : around
+  const services = S.data?.services, known = Array.isArray(services) ? Object.fromEntries(services.map(item => [item.service, S.data.state == 'closed' || !['failing', 'at_risk'].includes(item.state) ? null : item.state])) : services
   const all = {states: {...S.data?.states, [id]: data.state}, services: {...known, ...(data.service ? {[id]: data.service} : {})}, reach: S.data?.reach}
   const state = stateOf(id, all), [, domain] = type(id), [, kind, level, place] = resource(id)
-  // [resource, what the relation is called from this one]
-  const list = (key, found) => found.length ? `<h3>${T(key, {count: found.length})}</h3>${found.slice().sort(([a], [b]) => ORDER.indexOf(stateOf(a, all)) - ORDER.indexOf(stateOf(b, all))).slice(0, 8).map(([one, relation]) =>
-    `<button class="inc slim" data-r="${esc(one)}">${S.data?.states ? cell(stateOf(one, all)) : ''}<span><span class="sub small">${esc(relation)}</span> ${esc(nm(one))}</span></button>`).join('')}${found.length > 8 ? `<p class="sub small">${T('and_more', {count: found.length - 8})}</p>` : ''}` : ''
+  // each group of relations with the resources in trouble first
+  const rank = one => ORDER.indexOf(stateOf(one, all)), sorted = found => found.slice().sort(([a], [b]) => rank(a) - rank(b) || natural(nm(a), nm(b)))
+  const groups = found => grouped(sorted(found))
+  const located = place ? [[place, S.names.relations.LOCATED_IN[0]]] : []  // a failed place affects what is in it
+  const mark = one => S.data?.states ? cell(stateOf(one, all)) : ''
+  const box = (one, tip) => `<button class="thing" data-r="${esc(one)}" data-tip="${esc(tip)}">${mark(one)}<span>${esc(nm(one))}</span></button>`
+  const relations = around(id, `${mark(id)}<b>${esc(nm(id))}</b>`, {needs: groups([...data.needs, ...located]), used: groups(data.used), linked: groups(data.linked),
+    far: {count: data.far.length, content: farther(id, sorted(data.far), box, mark)}},
+  one => box(one, S.names.types[resource(one)[1]]?.[0] || ''))
   return head(nm(id), `<p>${cell(state)} <b>${data.service ? T(data.service) : T(state)}</b> <span class="sub">${esc(level || '')}</span></p>
-    <p class="sub small">${[S.names.types[kind]?.[0] || kind, place && nm(place), data.team, data.status].filter(Boolean).map(esc).join(comma())}<br>${esc(id)}</p>${data.incidents.length ? `<p>${incidentLinks(data.incidents)}</p>` : ''}
-    ${data.condition === false ? '' : `<h3>${T('condition')}</h3><div class="cond">${bar(data.condition)}<span class="num" data-tip="${esc(t('condition_tip'))}">${data.condition == null ? T('unknown') : nf(data.condition)}</span></div>${
+    <p class="sub small"><button class="plain link" data-kind="${esc(kind)}" data-tip="${T('type_open')}">${esc(S.names.types[kind]?.[0] || kind)}</button>${[place && nm(place), data.team, data.status, data.safety && t('safety_critical')].filter(Boolean).map(text => comma() + esc(text)).join('')}<br>${esc(id)}</p>${data.fields.length ? attributes(data.fields) : ''}${data.incidents.length ? `<p>${incidentLinks(data.incidents)}</p>` : ''}
+    ${data.condition === false ? '' : `<h3 data-part="condition">${T('condition')}</h3><div class="cond">${bar(data.condition)}<span class="num" data-tip="${esc(t('condition_tip'))}">${data.condition == null ? T('unknown') : nf(data.condition)}</span></div>${
       embed(['condition', id, ...(S.data?.run ? ['--run', `${S.data.run.number}`] : [])], {title: false})}`}
-    ${data.charts.length ? data.charts.map(item => chart(item, 'drawer')).join('') : data.state == 'unknown' || !data.state ? `<p class="note">${T('no_readings')}</p>` : ''}${list('needs', data.needs)}${list('used', data.used)}${list('linked', data.linked)}
-    <div class="row more">${reading(['impact', id], t('impact', {count: data.behind}), 'arrows-split-2')}${reading(['history', id], t('history'))}</div>
-    ${type(id)[2] && may('work') && S.run == null ? fold(`report ${id}`, t('report'), form(['report', id, '--text=@text'], [area('text', t('report_text'), {required: true})], t('report'), {icon: 'flag'})) : ''}`, 'resource')
+    ${data.charts.length ? `<div data-part="readings">${data.charts.map(item => chart(item, 'drawer')).join('')}</div>` : data.state == 'unknown' || !data.state ? `<p class="note">${T('no_readings')}</p>` : ''}${relations && `<div data-part="relations">${relations}</div>`}
+    <div class="row more">${reading(['history', id], t('history'))}</div>
+    ${type(id)[2] && may('work') && S.run == null ? fold(`report ${id}`, t('report'), form(['report', id, '--text=@text'], [area('text', t('report_text'), {required: true})], t('report'), {icon: 'flag'})) : ''}`, 'resource', [data.condition !== false && ['condition', t('condition')], data.charts.length && ['readings', t('part_readings')], relations && ['relations', t('part_relations')]].filter(Boolean))
 }

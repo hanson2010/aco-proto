@@ -24,14 +24,20 @@ and a glossary of the terms on the pages, in each offered language.
 - **THEN** every term and its explanation are in Chinese
 
 ### Requirement: Model of the airport
-The help page SHALL explain the model of the airport, as an ontology of resources, relations, events, actions and
-decisions, and SHALL show from the loaded airport its types of resources, its types of relations with the names of both
-sides and the side that a failure reaches, its runbooks with their tiers, and the decisions of people with the least role
-for each. Each page SHALL say beside its title which parts of the model it shows.
+The help page SHALL explain the model of the airport as an ontology of types, resources, fields and metrics, relations,
+rules, actions, events and decisions, each with the word that is usual for ontologies. It SHALL show from the loaded
+airport one relation both between two types and between two of their resources; each type with its fields, metrics, rules,
+runbooks and resources and a diagram of its relations; its types of relations, drawn with the direction in which a failure
+runs, and the types that they connect; the rules that data must fulfil, that ACO concludes from and that limit actions;
+its runbooks with their tiers; and the decisions of people with the least role for each. Each page SHALL say beside its title which parts of the model it shows.
 
 #### Scenario: A new type in the catalogue
 - **WHEN** a type of resource is added to the catalogue and loaded
 - **THEN** the help page lists it under its domain with the number of its resources, without a change of the help texts
+
+#### Scenario: Type of a resource
+- **WHEN** a person clicks the type in the side panel of a conveyor
+- **THEN** the help page shows the type with its fields, metrics and relations
 
 ### Requirement: Complete help texts
 Every mark SHALL have an explanation and a topic in each offered language, and every explanation SHALL belong to a mark

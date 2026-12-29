@@ -1,6 +1,6 @@
 {
   "name": {
-    "en": "A network switch in the east pier fails, and so does the standby connection",
+    "en": "A network switch in the east pier fails, and so does the standby link",
     "zh-CN": "东指廊网络交换机故障，备用链路也不可用"
   },
   "start": "2026-12-12T08:00:00+08:00",

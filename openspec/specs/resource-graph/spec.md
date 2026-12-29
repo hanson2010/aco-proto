@@ -9,7 +9,7 @@ can see what a failure affects and what may have caused it.
 
 ### Requirement: Common resource description
 The system SHALL give every resource a unique identifier, a type, a domain of IT, MEC or
-APT (airport services and locations), a criticality from P0 to P3, and a flag stating whether it is
+APT (airport services and places), a criticality from P0 to P3, and a flag stating whether it is
 safety-critical.
 
 #### Scenario: Resources from both domains

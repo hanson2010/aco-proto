@@ -29,14 +29,14 @@ review and lessons in time order.
 
 ### Requirement: Pages for the supervisor and the engineer
 The web interface SHALL have a page for the supervisor of a shift, with the causes to confirm or to have checked, the actions
-to approve, the work that reviews propose, the open work of the staff, the incidents of the run, maintenance windows and
+to approve, the work that reviews propose, the open work of the engineers, the incidents of the run, maintenance windows and
 fire alarm stops, and a page for the engineers on site, with the work orders, checks of a cause first, inspections,
 follow-up work and the condition of equipment. The technical view of the overview SHALL show the load against limits,
 cooling and the data sources. There SHALL be no separate pages for incidents and maintenance; their earlier addresses SHALL lead to the
 supervisor and the engineer. The rights of a person SHALL be the same on every page.
 
-#### Scenario: Staff sent from the supervisor page
-- **WHEN** a user sends staff to check a cause while the run waits and nothing else waits for people
+#### Scenario: Engineer sent from the supervisor page
+- **WHEN** a user sends an engineer to check a cause while the run waits and nothing else waits for people
 - **THEN** the run goes on, and the engineer page shows the work order
 
 #### Scenario: Run waits for a result
@@ -114,13 +114,42 @@ with its open incidents. It SHALL count the other watched machines in a fold tha
 - **WHEN** every watched machine is at 0.9 or better
 - **THEN** the card says so and lists them only in the fold
 
+### Requirement: Relations in the side panel
+The side panel of a resource SHALL show its attributes, and its relations as a diagram: above the resource what relies on
+it, below it what it relies on, its location included, each group with the name of the relation as read from the
+resource, and apart from them the relations along which no failure spreads. At the top it SHALL show what a failure of the resource
+reaches only through others, airport services by name and the rest by type, each with the resources between.
+
+In the side panel every arrow SHALL lead from the resource to the others, the way the relation is read, and none SHALL stand
+for a failure; the state of each resource shows trouble. In the failure path diagram of an incident every arrow SHALL point
+the way the failure spreads.
+
+#### Scenario: Door that serves staff access
+- **WHEN** a person opens a staff door
+- **THEN** staff access stands above it, and the relation reads "serves"
+
+#### Scenario: Conveyor that affects more than its neighbours
+- **WHEN** a person opens a conveyor that feeds a sorter
+- **THEN** the sorting exits behind the sorter stand at the top as one group, and each says that it is affected through the sorter
+
+### Requirement: Finding the way in the side panel
+The side panel SHALL lead back and forward through what it showed since it was opened: resources, lists of resources and
+texts such as the history. Each button SHALL name where it leads, and a place gone back to SHALL be scrolled to where it was
+left. Closing the panel or changing the page SHALL forget the way. The name of what is shown, these buttons and the
+close button SHALL stay in sight while the panel scrolls, with links to its parts where it has several: condition,
+readings and relations.
+
+#### Scenario: Back from a neighbour
+- **WHEN** a person opens a conveyor, follows a relation to its sorter and goes back
+- **THEN** the panel shows the conveyor again, scrolled to where it was, and offers the way forward to the sorter
+
 ### Requirement: Condition in the side panel
 The side panel of a machine whose wear is watched in the run shown SHALL show its condition: the value, each measure
 with its share, value, normal value and limit or why it is unknown, the time until the limit or why none is given, the
 advice while it declines, and its replaced parts.
 
 #### Scenario: Conveyor clicked in the list of equipment
-- **WHEN** a person clicks a conveyor in "IT components, MEC equipment and places"
+- **WHEN** a person clicks a conveyor in "IT components and MEC equipment"
 - **THEN** the side panel shows its condition with the measures that lowered it
 
 #### Scenario: Standby conveyor

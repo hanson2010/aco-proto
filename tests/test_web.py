@@ -31,9 +31,15 @@ from .test_assistant import CORE, DATABASE, GATEWAY, WithModel
 
 PAGES = ("names", "overview", "supervisor", "engineer", "reviews", "simulation", "settings")
 KEYS = re.compile(r"\b[tT]\('(\w+)'|none\('(\w+)'\)")  # texts that the scripts ask for by name
+CONCEPTS = ("types", "resources", "fields", "relations", "rules", "actions")
+RULES = {"checked": ("type", "needed", "fields", "range", "critical", "place", "ends"), "concluded": ("spread", "location", "service", "certain"),
+         "acting": ("advice", "approval", "cause", "alarm")}
 FAMILIES = {  # texts whose names are put together from a value
     "help": ("start", "model", "incidents", "airport", "working", "reference"), "chart_key": ("incident", "alarm", "maintenance"),
     "spreads": ("source", "target", "none"),
+    "kind": ("text", "number", "boolean", "choice"), "arrow": ("reads", "fails"), "rules": tuple(RULES), "rule": tuple(rule for group in RULES.values() for rule in group),
+    "rules_checked": ("about",), "rules_concluded": ("about",), "rules_acting": ("about",),
+    **{f"concept_{name}": ("word", "about") for name in CONCEPTS}, "concept": CONCEPTS,
     "flight": ("affected", "at_risk"), "group": ("change", "alert", "log", "incident", "action", "order", "review"),
     "step": ("detected", "cause", "proposal", "approval", "action", "check", "review", "lesson"), "risk": ("low", "medium", "high"),
     "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "business"),
@@ -115,6 +121,41 @@ class Requests(Client, Airport):
             for body in (None, {"arguments": ["messages"]}):
                 path = "/api/people" if body is None else "/api/do"
                 self.assertEqual(self.send(path, body, **headers)[0], status, headers)
+
+    def test_model_of_the_airport(self):
+        """The help page gets the types, how they are related, and an example whose relation the airport has."""
+        path = self.catalogue / "types" / "lift.json"
+        content = json.loads(path.read_text(encoding="utf-8"))
+        content["fields"]["doors"] = {"kind": "number", "name": {"en": "doors", "zh-CN": "门数"}}
+        path.write_text(json.dumps(content), encoding="utf-8")
+        model, names = self.get("help")["model"], self.get("names")
+        self.assertEqual(set(model["kinds"]), set(names["types"]))
+        self.assertIn(["doors", "number", False, []], model["kinds"]["lift"]["fields"])  # new in the catalogue, without other changes
+        self.assertTrue(model["kinds"]["lift"]["safety"] and model["kinds"]["room"]["place"])
+        self.assertTrue(model["kinds"]["conveyor"]["runbooks"])
+        self.assertIn(["conveyor", "LOCATED_IN", "area", 12], model["links"])
+        example = model["example"]
+        ends = [names["resources"][example[end]][1] for end in ("source", "target")]
+        self.assertIn([ends[0], example["relation"], ends[1]], [link[:3] for link in model["links"]])
+        self.assertTrue(example["fields"] and example["other"])
+
+    def test_attributes_of_a_resource(self):
+        found = self.get("resource", id="mec:conveyor:cv-t3-004")
+        self.assertIn(["length (m)", "24"], found["fields"])
+        self.assertFalse(found["safety"])
+        self.assertTrue(self.get("resource", id="mec:ups:it-a")["safety"])
+
+    def test_relations_around_a_resource(self):
+        """Every relation is named from the resource itself; what is reached only through others is kept apart."""
+        found = self.get("resource", id="mec:conveyor:cv-t3-004")
+        self.assertIn(["mec:sorter:st-1", "feeds"], found["used"])
+        self.assertIn(["apt:service:baggage-sorting", "serves"], found["used"])
+        self.assertIn(["mec:sorter:st-1", "depends on"], found["needs"])
+        self.assertIn(["mec:sorting-exit:01", ["mec:sorter:st-1"]], found["far"])
+        self.assertEqual((len(found["used"]), len(found["far"])), (3, 6))
+        door, access = (self.get("resource", id=name) for name in ("mec:door:east-1", "apt:service:staff-access"))
+        self.assertIn(["apt:service:staff-access", "serves"], door["used"])
+        self.assertIn(["mec:door:east-1", "is served by"], access["needs"])
 
     def test_unknown_and_wrong_requests(self):
         for path, body, status in (("/nothing", None, 404), ("/../server.py", None, 404), ("/%2e%2e/server.py", None, 404),
@@ -358,11 +399,12 @@ class Texts(Case):
             self.assertTrue(all(texts.get(f"explain.term.{term}.name") and texts.get(f"explain.term.{term}.text") for term in terms))
 
     def test_every_kind_has_a_place_on_the_overview(self):
-        """The overview orders kinds as the airport is built; a new type of the catalogue has to be placed there."""
+        """The overview orders kinds as the airport is built; a new type of the catalogue has to be placed there.
+        Places and airport services are not on it."""
         listed = re.findall(r"'([\w-]+)'", re.search(r"const KINDS = \[(.*?)\]", (server.PAGES / "pages.js").read_text(encoding="utf-8"), re.S)[1])
         kinds = {path.stem for path in (CATALOGUE / "types").glob("*.json")
-                 if not json.loads(path.read_text(encoding="utf-8")).get("airport_service")}
-        self.assertEqual(kinds - set(listed), set())
+                 if json.loads(path.read_text(encoding="utf-8"))["domain"] != "APT"}
+        self.assertEqual(set(listed), kinds)
         self.assertEqual(len(listed), len(set(listed)))
 
     def test_decisions_need_the_rights_that_the_areas_check(self):
@@ -540,7 +582,7 @@ class Work(Client, WithModel):
         self.wait()
 
     def test_check_on_site(self):
-        """Supervisor sends staff; the run goes on, stops for the result, and the engineer states it."""
+        """Supervisor sends an engineer; the run goes on, stops for the result, and the engineer states it."""
         self.do("mode", "act")
         self.begin(self.unknown(), ask_cause=True)
         cause, = self.get("supervisor")["causes"]
@@ -686,7 +728,7 @@ class SampleAirport(Client, Case):
 class Browser(Client, WithModel):
     """Every page in a headless browser, in both languages: drawn, without refusals and without errors of its scripts."""
     PAGES = ("overview", "supervisor", "engineer", "simulation", "incident/1", "reviews", "settings", "help", "help/glossary",
-             "help/data_sources", "wall")
+             "help/data_sources", "help/ontology", "help/model_types", "help/model_relations", "help/model_rules", "wall")
     begin = Work.begin
 
     def setUp(self):
@@ -705,7 +747,7 @@ class Browser(Client, WithModel):
         self.do("mode", "act")
         self.begin(self.unknown(), ask_cause=True)
         number = self.get("overview")["run"]["asks"][0]["number"]
-        self.look("en", f"incident/{number}", contains=("needs its cause confirmed", "Continue without confirming", "Confirm this cause", "Send staff to check"))
+        self.look("en", f"incident/{number}", contains=("needs its cause confirmed", "Continue without confirming", "Confirm this cause", "Send an engineer to check"))
         for page in ("supervisor", "incidents"):  # the address of an earlier version leads to the same page
             self.look("en", page, contains=("Confirm this cause", "Open incidents", "Maintenance windows"))
         self.do("check-cause", str(number))

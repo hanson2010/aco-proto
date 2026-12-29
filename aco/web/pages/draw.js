@@ -198,7 +198,7 @@ export function diagram(data) {
       <foreignObject x="${x}" y="${y - 27}" width="${wide}" height="54"><div xmlns="http://www.w3.org/1999/xhtml"><span>${esc(nameOf(box))}</span><small>${esc(label)}</small></div></foreignObject></g>`
   })
   const tip = (id, colour) => `<marker id="${id}" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(${colour})"/></marker>`
-  return `<div class="scroll"><svg class="draw" viewBox="-2 0 ${total + 8} ${high + 4}"><defs>${tip('calm', '--ok')}${tip('hot', '--bad')}</defs>${lines.join('')}${nodes.join('')}</svg></div>`
+  return `<div class="scroll"><svg class="draw" viewBox="-2 0 ${total + 8} ${high + 4}"><defs>${tip('calm', '--bad')}${tip('hot', '--bad')}</defs>${lines.join('')}${nodes.join('')}</svg></div>`
 }
 
 // --- charts

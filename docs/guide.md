@@ -131,9 +131,9 @@ shows the calculated cause: the one that the ranking and similar earlier inciden
 `incident N` shows it too. Confirm that cause or another one with `confirm-cause N RESOURCE`, then let the run go on with
 `continue`, which also works without confirming. `conveyor-jam` is a scenario with an unknown cause.
 
-Instead of confirming, `check-cause N` sends staff to check the calculated cause on site, and `check-cause N RESOURCE` another
+Instead of confirming, `check-cause N` sends an engineer to check the calculated cause on site, and `check-cause N RESOURCE` another
 one. This creates a work order. After `continue`, the run stops once when 15 simulated minutes have passed
-(`check_minutes` in `catalogue/actions.json`), also beyond the end of the scenario. You then play the staff and state the
+(`check_minutes` in `catalogue/actions.json`), also beyond the end of the scenario. You then play the engineer and state the
 result with `finish N --note TEXT --cause RESULT`:
 
 | Result | What follows |

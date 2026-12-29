@@ -176,9 +176,9 @@ def network():
                                       ("west", "west pier", "西指廊", "network-room-west", "pier-west"),
                                       ("halls", "halls", "大厅", "network-room-hall", "it-a")):
         place = f"apt:room:{room}"
-        main = add(f, f"it:network-link:{area}-main", text(f"Main connection {en}", f"{zh}主用链路"), "P1", place,
+        main = add(f, f"it:network-link:{area}-main", text(f"Main link {en}", f"{zh}主用链路"), "P1", place,
                    IT_TEAM, capacity_gbps=10)
-        standby = add(f, f"it:network-link:{area}-standby", text(f"Standby connection {en}", f"{zh}备用链路"), "P1",
+        standby = add(f, f"it:network-link:{area}-standby", text(f"Standby link {en}", f"{zh}备用链路"), "P1",
                       place, IT_TEAM, "standby", capacity_gbps=10)
         link(f, main, "DEPENDS_ON", "it:switch:core-a")
         link(f, standby, "DEPENDS_ON", "it:switch:core-b")
