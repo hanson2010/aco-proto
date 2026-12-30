@@ -3,21 +3,31 @@ import hashlib
 import hmac
 import json
 import secrets
+import shlex
 import time
 
 from ..pkg import times
 from ..pkg.errors import Refused, problem
 from .store import Store
 
-ROLES = ("viewer", "user", "admin")  # each may do all that the one before it may
+ROLES = ("viewer", "duty-manager", "engineer", "supervisor", "admin")  # documents name the first of them that may read
+LISTED = ("admin", "duty-manager", "supervisor", "engineer", "viewer")  # as people see them: the highest first
 VIEWS = ("business", "technical")
 PRIORITIES = ("P0", "P1", "P2", "P3")
-# What people do, and the least role for it.
-RIGHTS = {"see": "viewer", "data": "user", "run": "user", "work": "user", "decide": "admin", "manage": "admin"}
-USUAL = {"admin": PRIORITIES[:3], "user": PRIORITIES[:3], "viewer": ()}  # notified about, without a choice
+# What each role may do. An admin may do all of it, looks after people, data and settings, and is told
+# of nothing in operations without choosing so. A viewer only looks.
+# site: the work of engineers; run: simulated runs; go_on: letting a waiting run go on.
+RIGHTS = {"viewer": ("see",), "duty-manager": ("see",), "engineer": ("see", "site", "go_on"),
+          "supervisor": ("see", "site", "work", "decide", "run", "go_on"), "admin": ("see", "site", "work", "decide", "run", "go_on", "data", "manage")}
+ESCALATED = ("site", "work", "decide", "go_on")  # what a duty manager may do about what was escalated to them
+HOLDER = {"see": "viewer", "site": "engineer", "work": "supervisor", "decide": "supervisor", "run": "supervisor",
+          "go_on": "engineer", "data": "admin", "manage": "admin"}  # the role that a refusal names
+USUAL = {"supervisor": PRIORITIES[:3], "engineer": PRIORITIES[:3], "admin": (), "duty-manager": (), "viewer": ()}  # notified about, without a choice
 SHORTEST, LONGEST = 10, 200  # characters of a password
 IDLE_S = 12 * 3600  # a sign-in ends after so long without use
 TRIES, WAIT_S = 5, 15 * 60  # wrong passwords within WAIT_S for a name or an address stop sign-ins from them for WAIT_S
+ACO = type("Itself", (str,), {})("ACO")  # ACO as the one who asks the LLM. Compared by identity: no name that somebody types is it
+OWN_RIGHTS = ("see", "work")  # what it may ask for; it sees what a viewer sees, as everyone reads the answer
 SCRYPT = {"n": 2 ** 14, "r": 8, "p": 1}
 
 
@@ -36,8 +46,12 @@ class People:
 
     # --- rights
 
-    def need(self, name, right, request, about=None):
-        """The name of the person, if their role is enough. Otherwise the request is recorded and refused."""
+    def need(self, name, right, request, about=None, escalated=None):
+        """The name of the person, if their role is enough. Otherwise the request is recorded and refused.
+
+        escalated: whether this was escalated to the duty manager; None for what never is."""
+        if name is ACO and right in OWN_RIGHTS:
+            return name
         name = (name or "").strip()
         if not name:
             raise Refused(problem("refused.no_name"))
@@ -45,15 +59,32 @@ class People:
         if not people:
             raise Refused(problem("refused.no_people"))
         person = next((item for item in people if item["name"] == name), None)
-        needed = RIGHTS[right]
-        if person and ROLES.index(person["role"]) >= ROLES.index(needed):
+        if person and (right in RIGHTS[person["role"]] or escalated and person["role"] == "duty-manager" and right in ESCALATED):
             return name
         self.store.db.execute("INSERT INTO people_refusal (at, person, request, about) VALUES (?, ?, ?, ?)",
                               (times.stamp(times.utc_now()), name, request, None if about is None else str(about)))
         if person is None:
-            raise Refused(problem("refused.no_role", person=name))
-        able = [item["name"] for item in people if ROLES.index(item["role"]) >= ROLES.index(needed)]
-        raise Refused(problem("refused.role", person=name, role=person["role"], needed=needed, people=", ".join(able)))
+            raise Refused(self.without_role(name))
+        if escalated is False and person["role"] == "duty-manager":
+            raise Refused(problem("refused.not_escalated", person=name))
+        raise Refused(problem("refused.role", person=name, role=person["role"], needed=HOLDER[right], people=", ".join(self.able(right)) or "–"))
+
+    def without_role(self, name):
+        """The problem, with the command that an admin can run about it."""
+        admins = self.admins()
+        return problem("refused.no_role", person=name, admins=", ".join(admins), command=f"aco person {shlex.quote(name)} --role ROLE --by {shlex.quote(admins[0])}")
+
+    def able(self, right, escalated=False):
+        """The names of those whose role has this right. escalated: with the duty managers, who then may do it too."""
+        return [item["name"] for item in self.store.people()
+                if right in RIGHTS[item["role"]] or escalated and item["role"] == "duty-manager"]
+
+    def told(self, right):
+        """Who hears of work that needs this right: as able, without the admins."""
+        return [name for name in self.able(right) if name not in self.admins()]
+
+    def holding(self, role):
+        return [item["name"] for item in self.store.people() if item["role"] == role]
 
     def refusals(self):
         return [dict(row) for row in self.store.rows("SELECT * FROM people_refusal ORDER BY number")]
@@ -65,11 +96,13 @@ class People:
 
     def person(self, name):
         """Role, language, view and choice of a person with a role, or None."""
+        if name is ACO:
+            return {"name": str(name), "role": ROLES[0], "language": None, "view": None}
         found = self.store.person(name) if name else None
         return self._shown(found) if found and found["role"] else None
 
     def admins(self):
-        return [item["name"] for item in self.store.people() if item["role"] == "admin"]
+        return self.holding("admin")
 
     @staticmethod
     def _shown(item):
@@ -81,7 +114,7 @@ class People:
         choice = item["choice"]
         if choice is None:
             return {"priorities": list(USUAL[item["role"]]), "services": [], "systems": []}
-        return {"services": [], "systems": [], **choice, "priorities": choice.get("priorities", list(USUAL["user"]))}
+        return {"services": [], "systems": [], **choice, "priorities": choice.get("priorities", list(USUAL["supervisor"]))}
 
     def set_role(self, name, role, person):
         """Adds a person or changes the role. role None takes it away. The first person has to be an admin."""

@@ -1,7 +1,7 @@
 """What the command line may use of the reviews."""
 import datetime
-import itertools
 import json
+import statistics
 
 from ..pkg import times
 from ..pkg.errors import Refused, problem
@@ -10,6 +10,7 @@ from .prevention import fitting, read_rules
 from .store import Store
 
 FIGURES = figures.FIGURES
+STEP = 300  # seconds between two values of a course
 
 
 class Reviews:
@@ -18,6 +19,7 @@ class Reviews:
         self.actions, self.simulation, self.paths = actions, simulation, graph.paths()
         self.rules = read_rules(catalogue, graph.types.resources)
         self.settings = figures.read_settings(catalogue)
+        self.courses = {}  # (run, when it was recorded) -> its energy and comfort
         self.store = Store(database, create=create)
         self.update()
 
@@ -180,15 +182,7 @@ class Reviews:
         mine = [item for run in counted for item in self._facts(run)[0]]
 
         def without(fact):
-            run = runs[fact["run"]]
-            same = [item["run"] for item in runs.values() if item["special"] and item["state"] == "finished"
-                    and not item["settings"]["actions"] and item["settings"]["limits"] == "usual"
-                    and all(item[name] == run[name] for name in ("scenario", "seed", "content"))]
-            if not same:
-                return None
-            if same[-1] not in facts:
-                facts[same[-1]] = self._facts(same[-1])[0]
-            return next((item for item in facts[same[-1]] if item["cause"] == fact["cause"]), None)
+            return self._same_without(fact, runs, facts)
 
         repeats, confirmed = self._repeats()
         numbers = {item["incident"] for item in mine}
@@ -202,16 +196,107 @@ class Reviews:
                              "unfinished": sum(not item["special"] and item["state"] != "finished" for item in chosen)},
                 "figures": found, "goals": goals}
 
-    def pairs(self):
-        """The runs that can be compared, newest pair first: finished, of the same scenario, seed and content, with other
-        settings. Each with the names of the settings that differ."""
-        runs, found = self.simulation.facts(), []
-        for one, other in itertools.combinations(sorted(runs), 2):
-            try:
-                found.append({"runs": [other, one], "settings": [item["setting"] for item in figures.differences(runs[one], runs[other])]})
-            except Refused:
-                continue
-        return sorted(found, key=lambda item: item["runs"], reverse=True)
+    def _idle(self, item):
+        """Whether a finished run shows how long a fault lasts when no action is carried out: ACO only advised, or was not asked."""
+        settings = item["settings"]
+        return item["state"] == "finished" and settings is not None and settings["limits"] == "usual" and (
+            not settings["actions"] or settings["mode"] == "advice" and not self._carried(item["run"]))
+
+    def _carried(self, run):
+        return any(step["kind"] == "carried_out" for action in self.actions.list(run) for step in action["records"])
+
+    def _runs_without(self, run, runs):
+        """The runs of the same scenario and seed in which no action was carried out."""
+        return [item["run"] for item in runs.values() if item["run"] != run["run"]
+                and all(item[name] == run[name] for name in ("scenario", "seed", "content")) and self._idle(item)]
+
+    def _same_without(self, fact, runs, facts):
+        """The incident with the same cause in the latest run of the same scenario and seed in which no action was carried out, or
+        None. facts: those of the runs that are known already; it grows."""
+        run = runs[fact["run"]]
+        same = self._runs_without(run, runs)
+        if not same:
+            return None
+        if same[-1] not in facts:
+            facts[same[-1]] = self._facts(same[-1])[0]
+        return next((item for item in facts[same[-1]] if item["cause"] == fact["cause"]), None)
+
+    def summary(self):
+        """What the finished runs show about ACO, apart for those in which it acted and those in which it only advised.
+
+        saved: the times of the same faults with and without a carried out action. again: the scenarios to run in the
+        other mode, so that there is something to compare."""
+        runs, facts = self.simulation.facts(), {}
+        counted = {"act": [], "advice": []}
+        for run, item in sorted(runs.items()):
+            if item["state"] == "finished" and not item["special"] and item["settings"]:
+                mode = "act" if item["settings"]["mode"] == "act" or self._carried(run) else "advice"
+                counted[mode].append(run)
+                facts[run] = self._facts(run)[0]
+        sides = {}
+        for mode, chosen in counted.items():
+            mine = [fact for run in chosen for fact in facts[run]]
+            found = figures.calculate(mine, [], 0, self.settings)
+            sides[mode] = {"runs": len(chosen), "incidents": len(mine),
+                           "orders": sum(len(self.actions.work_orders(run=run)) for run in chosen),
+                           **{name: {key: found[name][key] for key in ("value", "from")} for name in ("detect", "cause", "recover", "actions")}}
+        goal = figures.goals(figures.calculate([], [], 0, self.settings), [fact for run in counted["act"] for fact in facts[run]],
+                             lambda fact: self._same_without(fact, runs, facts), self.settings)["recover"]
+        again = {(runs[run]["scenario"], runs[run]["seed"]): run for run in goal["missing"]}
+        energy, alone = self._energy(runs, counted["act"])
+        again |= {(runs[run]["scenario"], runs[run]["seed"]): run for run in alone}
+        return {"sides": sides, "saved": {name: goal[name] for name in ("with_s", "without_s", "from")},
+                "energy": energy, "warned": self._warned([run for chosen in counted.values() for run in chosen]),
+                "again": [{"run": run, "scenario": scenario, "seed": seed} for (scenario, seed), run in again.items()][::-1]}
+
+    def _energy(self, runs, acted):
+        """The measured energy of cooling in the runs in which its setting was changed, and in the same runs without an action;
+        and the runs that have no such counterpart. The comfort is the share of the readings of areas with people."""
+        pairs, alone = {}, []
+        for run in acted:
+            if any(item["to"] != item["from"] for item in self.actions.cooling.results(run)):
+                same = self._runs_without(runs[run], runs)
+                if same:
+                    pairs[runs[run]["scenario"], runs[run]["seed"]] = run, same[-1]  # a repeated run counts once
+                else:
+                    alone.append(run)
+        sums, count = [[0, 0, 0], [0, 0, 0]], 0
+        for pair in pairs.values():
+            courses = [self._course(runs[run]) for run in pair]
+            both = courses[0].keys() & courses[1].keys()
+            count += bool(both)
+            for found, course in zip(sums, courses):
+                for at in both:
+                    for place, value in enumerate(course[at]):
+                        found[place] += value
+        kwh = [round(kw * STEP / 3600) for kw, _, _ in sums]
+        comfort = [round(kept / used, 3) if used else None for _, used, kept in sums]
+        return {"with_kwh": kwh[0] if count else None, "without_kwh": kwh[1] if count else None,
+                "with_comfort": comfort[0], "without_comfort": comfort[1], "from": count}, alone
+
+    def _course(self, item):
+        """A finished run does not change any more. After a reset another run can have its number."""
+        run, key = item["run"], (item["run"], item["recorded"])
+        if key not in self.courses:
+            self.courses[key] = self.signals.cooling.course(run, self.signals.run(run)["started"])
+        return self.courses[key]
+
+    def _warned(self, chosen):
+        """How long before a safety limit was passed ACO had opened the incident. An alarm has no limit to warn of.
+
+        from: the incidents beyond a safety limit; before: those of them that were opened earlier; ahead_s: their average."""
+        ahead = []
+        for run in chosen:
+            for item in self.incidents.list(run):
+                if item["state"] == "merged":
+                    continue
+                shown = self.incidents.show(item["number"])
+                passed = [building.seconds(alert["started"]) for alert in shown["alerts"] if alert["kind"] == "unsafe"
+                          and self.signals.known[alert["resource"]][alert["metric"]].shows != "alarm"]
+                if passed:
+                    ahead.append(min(passed) - building.seconds(shown["opened"]))
+        early = [value for value in ahead if value > 0]
+        return {"ahead_s": round(statistics.fmean(early)) if early else None, "before": len(early), "from": len(ahead)}
 
     def compare(self, one, other):
         runs = self.simulation.facts()
@@ -295,7 +380,7 @@ class Reviews:
                               decided=times.stamp(times.utc_now()))
 
     def change_follow_up(self, number, person, owner=None, due=None, done=False):
-        person, due = self.people.need(person, "work", "follow-up", number), self._date(due)
+        person, due = self.people.need(person, "site", "follow-up", number), self._date(due)
         with self.store.change():
             found = self.store.follow_ups(number=number)
             if not found:

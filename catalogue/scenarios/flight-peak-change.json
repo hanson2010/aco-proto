@@ -3,6 +3,46 @@
     "en": "A flight peak, and hidden in it a faulty change of the flight information database",
     "zh-CN": "航班高峰中隐藏着航班信息数据库的错误变更"
   },
+  "story": {
+    "about": {
+      "en": "The same busy, hot afternoon as in the flight peak scenario, but not everything that goes wrong comes from the many flights. Watch whether ACO finds a second problem behind the first.",
+      "zh-CN": "与航班高峰场景相同的繁忙炎热午后，但并非所有问题都由航班增多引起。请观察 ACO 能否发现第一个问题背后的第二个问题。"
+    },
+    "events": [
+      {
+        "at_minute": 60,
+        "text": {
+          "en": "More flights: six extra departures with 260 passengers each leave the east pier from 15:00 to 15:30, and cooling needs rise",
+          "zh-CN": "航班增多：东指廊 15:00 至 15:30 另有 6 个出发航班，每班 260 名旅客，制冷需求随之上升"
+        }
+      },
+      {
+        "at_minute": 90,
+        "text": {
+          "en": "Requests to the flight information core rise to 2.5 times the usual number, and it answers slowly",
+          "zh-CN": "航班信息核心服务的请求量升至平时的 2.5 倍，响应变慢"
+        }
+      },
+      {
+        "at_minute": 93,
+        "text": {
+          "en": "A setting of the flight information database is changed: idle connections are never closed any more",
+          "zh-CN": "航班信息数据库的一项设置被更改：空闲连接不再关闭"
+        }
+      },
+      {
+        "at_minute": 95,
+        "text": {
+          "en": "The unused connections pile up, and the database slows down",
+          "zh-CN": "闲置连接不断堆积，数据库变慢"
+        }
+      }
+    ],
+    "answer": {
+      "en": "Two incidents. The first is the overload of the flight information core, as in the flight peak scenario. The second is the database, with the change as its trigger: ACO proposes to undo it, and once a supervisor approves, the database recovers. It also warns before the power circuit of chillers 1 and 2 reaches its limit, and links this to the same flight peak.",
+      "zh-CN": "两个事件。第一个是航班信息核心服务过载，与航班高峰场景相同。第二个是数据库，由该变更触发：ACO 建议撤销变更，主管批准后数据库恢复正常。ACO 还会在 1、2 号冷水机组供电回路达到上限之前发出预警，并将其与同一航班高峰关联。"
+    }
+  },
   "start": "2026-12-12T12:00:00+08:00",
   "minutes": 150,
   "flights": [

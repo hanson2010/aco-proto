@@ -11,7 +11,7 @@ from ..pkg.errors import Refused, problem
 from ..pkg.files import read_numbers
 from . import goals, inspections, lines, risk, rules
 from .cooling import CoolingAdvice
-from .runbooks import Runbooks, filled
+from .runbooks import Runbooks, described, filled
 from .store import Store, dump
 
 SETTINGS = ("settled_s", "check_minutes", "due_hours.P0", "due_hours.P1", "due_hours.P2", "due_hours.P3")
@@ -23,8 +23,19 @@ NOTED = ("proposed", "advised", "rejected", "approved", "approved_once", "risk_r
          "undone", "undo_failed", "not_recovered", "not_allowed", "rehearsal_failed",
          "withdrawn")  # in the records of the incident
 DROPPED = ("outdated", "withdrawn")  # may be proposed again
+NO_HELP = (*DROPPED, "rejected", "not_allowed", "rehearsal_failed", "undone", "undo_failed", "not_recovered")  # another one is needed
 BASIS = ("runbook", "cause", "kind", "targets", "tier", "steps", "undo_steps")
 DAY = 86400
+ORDERS = ("order_new", "engineer"), ("order_late", "supervisor"), ("order_duty", "duty-manager")  # who is told of a work order in turn
+OF_SETTINGS = ("verified", "undone", "expired")  # states with another meaning for a cooling setting
+
+
+def state_key(item):
+    """The key of the text that names the state of an action."""
+    if item["state"] == "rehearsed" and item["tier"] == "T1" and not item["approvals_needed"]:
+        return "action.state_ready"
+    own = not item["incident"] and item["state"] in OF_SETTINGS
+    return f"{'cooling' if own else 'action'}.state_{item['state']}"
 
 
 class Actions:
@@ -38,8 +49,11 @@ class Actions:
         self.runbooks = Runbooks(catalogue, graph.types.resources)
         self.rounds = inspections.read_inspections(catalogue)
         self.store = Store(database, create=create)
+        for name, item in self.store.runbooks().items():
+            self.runbooks.add(name, item["content"])
         self.cooling = CoolingAdvice(self)
         self.looked = {}  # run -> when the next part of the day ends
+        self.told = {}  # work order -> how late it was when people were last told
         self.seen = {}  # incident -> what was known when it was last considered
 
     def __enter__(self):
@@ -82,12 +96,24 @@ class Actions:
         return [item["number"] for item in self.incidents.open(run) if item["number"] in numbers and not item["confirmed"]] \
             if numbers else []
 
+    def paused_for(self, run, now):
+        """What the run stopped for at this moment, as (kind, number): the cause of an incident, the result of a check or
+        an action. None when somebody stopped it or the program ended."""
+        for kind, query in (("cause", "SELECT max(incident) AS number FROM actions_asked WHERE run = ? AND at = ?"),
+                            ("check", "SELECT max(work_order) AS number FROM actions_check WHERE run = ? AND told = ? AND due <= told"),
+                            ("action", "SELECT max(p.number) AS number FROM actions_proposal p JOIN actions_step s ON s.action = p.number"
+                                       " WHERE p.run = ? AND s.at = ? AND s.kind = 'rehearsed'")):
+            number = self.store.rows(query, run, now)[0]["number"]
+            if number:
+                return kind, number
+        return None
+
     # --- checks of a cause on site
 
     def check_cause(self, number, person, resource=None):
         """Sends staff to check on site whether a resource, by default the calculated cause, is the cause of an incident.
         Returns the number of the work order. The run stops for the result when the time for the check is over."""
-        person, shown = self.people.need(person, "work", "check-cause", number), self.incidents.show(number)
+        person, shown = self.people.need(person, "work", "check-cause", number, escalated=self.incidents.escalated(number)), self.incidents.show(number)
         run = shown["run"]
         if shown["state"] != "open":
             raise Refused(problem(f"refused.incident_{shown['state']}", number=str(number)))
@@ -182,7 +208,7 @@ class Actions:
         if shown["state"] != "open":
             return
         if cause:
-            self.incidents.confirm_cause(number, cause, person)
+            self.incidents.confirm_checked(number, cause, person)
         elif not shown["confirmed"]:
             self.incidents.note_check(number, "ruled_out", check["resource"], person)
             found = self.incidents.suggestion(number)
@@ -221,6 +247,7 @@ class Actions:
                 self._undo(proposal, now, site)
             elif state == "carried_out":
                 self._check(proposal, now, site)
+        self._tell_of_orders(run, now)
         return wait
 
     def busy(self, run, now):
@@ -303,8 +330,9 @@ class Actions:
         return found
 
     def alarm_over(self, area, note, person):
-        """An admin says that an area is safe again."""
-        person, run = self.people.need(person, "decide", "alarm-over", area), self.signals.run()["number"]
+        """A supervisor says that an area is safe again."""
+        run = self.signals.run()["number"]
+        person = self.people.need(person, "decide", "alarm-over", area, escalated=self.incidents.escalated(run=run, area=area))
         note = self._needed(note, "refused.no_note")
         row = self.store.alarms(run).get(area)
         if not row or row["state"] == "over":
@@ -334,10 +362,32 @@ class Actions:
             for _, until in found["missed"]:
                 missed.setdefault((place, until), []).append(self.signals.resources[resource]["name"])
         self.looked[run] = min(ends)
-        names = [item["name"] for item in self.people.list() if item["role"] in ("user", "admin")]
+        names = self.people.told("site")
         for (place, until), resources in missed.items():
             self.people.send(names, run, f"inspection:{place}:{until}", now,
                              ("message.inspection", {"resources": resources}))
+
+    # --- work orders that wait
+
+    @staticmethod
+    def _late(order, now):
+        """0 in time, 1 late: the supervisors are told, 2 late by the same time again: the duty managers are told."""
+        if order["state"] != "open" or now <= order["due"]:
+            return 0
+        return 1 if now <= 2 * order["due"] - order["created"] else 2
+
+    def _tell_of_orders(self, run, now):
+        """The engineers hear of a new work order, and those after them when it is late. Each person gets each message once."""
+        for order in self.store.work_orders(run=run):
+            number, late = order["number"], self._late(order, now)
+            if order["state"] != "open" or self.told.get(number, -1) >= late:
+                continue
+            self.told[number] = late
+            for step, (key, role) in enumerate(ORDERS[:late + 1]):
+                self.people.send(self.people.holding(role), run, f"order:{number}:{step}", now, (
+                    f"message.{key}", {"number": str(number), "resource": self.signals.resources[order["resource"]]["name"]}), order["incident"] or None)
+            if late > 1 and order["incident"]:
+                self.incidents.escalate(order["incident"], number, now)
 
     def inspections(self, run):
         found = []
@@ -350,7 +400,7 @@ class Actions:
         return found
 
     def inspected(self, resource, note, person):
-        person, run = self.people.need(person, "work", "inspected", resource), self.signals.run()["number"]
+        person, run = self.people.need(person, "site", "inspected", resource), self.signals.run()["number"]
         note = self._needed(note, "refused.no_note")
         if all(resource != other for _, _, other, _ in self._rounds(run, self._now(run))):
             raise Refused(problem("refused.no_inspection", id=resource))
@@ -560,7 +610,7 @@ class Actions:
             ((moment, load) for moment, load in self.signals.later_loads(proposal["run"], now)
              if risk.rank(at(load)["level"]) < risk.rank(found["level"])), None)
         area, state = self._area(content, self._areas(proposal["run"]))
-        if state == "unknown":  # nobody knows whether the area is safe, so two admins decide
+        if state == "unknown":  # nobody knows whether the area is safe, so two people decide
             found, later = {**found, "level": "high", "factors": {**found["factors"], "fire_unknown": area}}, None
         return {**found, "waiting": {"failing": sorted(failing), "remaining": min(left, default=None),
                                      "later": later and times.text(later[0]), "load": later and later[1]}}
@@ -767,7 +817,8 @@ class Actions:
 
     def approve(self, number, person):
         """Returns how many approvals are still missing."""
-        person, proposal = self.people.need(person, "decide", "approve", number), self.store.proposal(number)
+        proposal = self.store.proposal(number)
+        person = self.people.need(person, "decide", "approve", number, escalated=self.incidents.escalated(proposal["incident"]))
         reason = self._against(proposal, person)
         if reason:
             self._refuse(proposal, person, reason)
@@ -801,7 +852,8 @@ class Actions:
         return reason
 
     def reject(self, number, text, person):
-        person, proposal = self.people.need(person, "decide", "reject", number), self.store.proposal(number)
+        proposal = self.store.proposal(number)
+        person = self.people.need(person, "decide", "reject", number, escalated=self.incidents.escalated(proposal["incident"]))
         text = self._needed(text, "refused.no_reason")
         if proposal["state"] not in (*OPEN, "approved"):
             self._refuse(proposal, person, self._by_state(proposal))
@@ -810,11 +862,15 @@ class Actions:
         if not proposal["content"].get("setting"):  # there everything stays as it is
             self.order(proposal, "work_order.rejected", now, steps=True)
 
+    def helpless(self, incident):
+        """Whether no action for this incident helped, waits or goes on."""
+        return all(item["state"] in NO_HELP for item in self.store.proposals(incident=incident))
+
     def mode(self):
         return self.store.mode()
 
     def set_mode(self, mode, person):
-        person = self.people.need(person, "decide", "mode", mode)
+        person = self.people.need(person, "manage", "mode", mode)
         self.store.add("mode", mode=mode, recorded=self._recorded(), person=person)
 
     def check_runbook(self, content):
@@ -822,12 +878,41 @@ class Actions:
         wrong = self.runbooks.wrong(content)
         return wrong or (["tier"] if content["tier"] == "T1" else [])
 
+    def save_runbook(self, name, content, person):
+        """Keeps a runbook that an admin accepted in the database: ACO uses it from the next start of a run, or when one goes on."""
+        person = self.people.need(person, "decide", "accept-draft", name)
+        wrong = self.check_runbook(content) or (["name"] if name in {**self.runbooks.found, **self.store.runbooks()} else [])
+        if wrong:
+            raise Refused(problem("refused.bad_draft", items=", ".join(wrong)))
+        self.store.add("runbook", name=name, content=dump(content), person=person, recorded=self._recorded())
+        self.runbooks.add(name, content)
+
+    def remove_runbook(self, name, person):
+        """Takes back a runbook that was accepted here. Those of the catalogue are files."""
+        self.people.need(person, "decide", "runbooks", name)
+        if name not in self.store.runbooks():
+            raise Refused(problem("refused.unknown_runbook" if name not in self.runbooks.found else "refused.runbook_of_catalogue", name=name))
+        self.store.db.execute("DELETE FROM actions_runbook WHERE name = ?", (name,))
+
+    def shown_runbooks(self, t):
+        """Every runbook with its steps as texts, and who accepted it here, or None for one of the catalogue."""
+        own = self.store.runbooks()
+        return [{**self.shown_runbook(name, item, t),
+                 "accepted": {"person": own[name]["person"], "at": own[name]["recorded"]} if name in own and own[name]["content"] == item else None}
+                for name, item in sorted(self.runbooks.found.items(), key=lambda one: (one[1]["tier"], one[0]))]
+
+    @staticmethod
+    def shown_runbook(name, item, t):
+        """One runbook with its steps as texts, also while it is only a draft."""
+        return {"id": name, "name": t.content(item["name"]), "tier": item["tier"], "when": item["when"], **described(item, t),
+                "wait_s": item.get("wait_s"), "check_s": item.get("check_s"), "interrupts": bool(item.get("interrupts")), "accepted": None}
+
     def request(self, incident, runbook, person, suggested=None):
         """Asks for another runbook that fits. It is proposed when the run goes on, and is checked like any other.
 
         suggested: the targets that the LLM named with it. They have to be those that ACO finds.
         """
-        person = self.people.need(person, "work", "request", incident)
+        person = self.people.need(person, "work", "request", incident, escalated=self.incidents.escalated(incident))
         shown = self.incidents.show(incident)
         if shown["state"] != "open":
             raise Refused(problem(f"refused.incident_{shown['state']}", number=str(incident)))
@@ -852,7 +937,7 @@ class Actions:
 
     def report(self, service, text, person):
         """A problem with an airport service. Returns the incident or the work order that it was added to."""
-        person = self.people.need(person, "work", "report", service)
+        person = self.people.need(person, "site", "report", service)
         text, run = self._needed(text, "refused.no_note"), self.signals.run()["number"]
         found = self.signals.resources.get(service)
         if not found or not self.graph.types.resources[found["type"]].get("airport_service"):
@@ -869,7 +954,9 @@ class Actions:
 
     def clear(self, resource, note, person):
         """A person has looked after a resource whose undo step failed."""
-        person = self.people.need(person, "decide", "clear", resource)
+        action = self.store.blocked().get(resource)
+        person = self.people.need(person, "decide", "clear", resource,
+                                  escalated=bool(action) and self.incidents.escalated(self.store.proposal(action)["incident"]))
         note = self._needed(note, "refused.no_note")
         blocked = self.store.blocked()
         if resource not in blocked:
@@ -880,7 +967,8 @@ class Actions:
     def finish_order(self, number, note, person, replaced=None, found=None, cause=None):
         """replaced: the worn part that was replaced, if there was one. found: the failure that was found on site.
         cause: the result of a check of the cause: right, unknown, or the resource that is the cause instead."""
-        person, order = self.people.need(person, "work", "finish", number), self.work_order(number)
+        order = self.work_order(number)
+        person = self.people.need(person, "site", "finish", number, escalated=order["escalated"])
         if order["state"] == "closed":
             raise Refused(problem("refused.work_order_closed", number=str(number)))
         note = self._needed(note, "refused.no_note")
@@ -924,7 +1012,7 @@ class Actions:
         needed = self._needed_now(proposal, found["level"]) if found else None
         return {**{name: proposal[name] for name in ("number", "run", "state")}, "incident": proposal["incident"] or None,
                 "at": times.text(proposal["at"]), **proposal["content"],
-                "risk": found, "approvals": approved, "approvals_needed": needed, "admins": len(self.people.admins()),
+                "risk": found, "approvals": approved, "approvals_needed": needed, "approvers": len(self.people.able("decide", self.incidents.escalated(proposal["incident"]))),
                 "blocked": sorted(set(self.store.blocked()) & set(proposal["content"]["targets"])),
                 "rehearsal": next((step["result"] for step in steps
                                    if step["kind"] in ("rehearsed", "rehearsal_failed")), None),
@@ -963,5 +1051,6 @@ class Actions:
         order["quiet"] = order["quiet"] and {name: times.text(at) for name, at in order["quiet"].items()}
         if order["quiet"] and order["advice"] and order["advice"]["reason"] == "quiet":  # it names the better time
             order["quiet"] = {name: order["advice"][name] for name in ("at", "until")}
+        order["escalated"] = self._late(order, self._now(order["run"])) > 1 or self.incidents.escalated(order["incident"])
         return {**order, "overdue": overdue, **{name: times.text(order[name])
                                                 for name in ("created", "due", "closed_at")}}

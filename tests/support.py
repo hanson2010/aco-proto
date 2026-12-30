@@ -92,10 +92,10 @@ def write_json(path, content):
 
 
 def enter(database):
-    """Two admins, a user and a viewer."""
+    """Two admins, two supervisors, an engineer and a duty manager."""
     with People(database, create=True) as people:
         if not people.list():
-            for name, role in (("Li", "admin"), ("Wang", "admin"), ("Zhao", "user"), ("Chen", "viewer")):
+            for name, role in (("Li", "admin"), ("Wang", "admin"), ("Zhao", "supervisor"), ("Sun", "supervisor"), ("Qian", "engineer"), ("Chen", "duty-manager")):
                 people.set_role(name, role, "Li")
 
 
@@ -119,7 +119,7 @@ class Case(unittest.TestCase):
         write_json(self.catalogue / "relations.json",
                    {name: {"affected": affected, "name": "关系", "reverse": "反向关系"} for name, affected in RELATIONS.items()})
         write_json(self.catalogue / "settings.json", SETTINGS)
-        settings.save(person="Li")
+        settings.save(person="Zhao")
 
     def change_file(self, name, change):
         path = self.catalogue / f"{name}.json"

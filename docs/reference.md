@@ -25,9 +25,9 @@ does not change the ranking or what ACO may do.
 
 | Risk of an action | Approval of T1 | Approval of T2 |
 |---|---|---|
-| Low | None | One admin |
-| Medium | One admin | One admin |
-| High | Two different admins | Two different admins |
+| Low | None | One supervisor |
+| Medium | One supervisor | One supervisor |
+| High | Two different supervisors | Two different supervisors |
 
 The risk follows from the services that the action can interrupt and the flight load. `action` shows each
 reason. If the risk rises after the approval so that more approvals are needed, the action waits for new ones.
@@ -40,7 +40,8 @@ No action runs while its cause is neither likely nor confirmed.
 - `--run N` shows data of an earlier run. Without it, the latest run is used.
 - `continue --minutes N` stops the run again after N simulated minutes.
 - `request N RUNBOOK` asks for another runbook for incident N; the name is that of its file in
-  `catalogue/runbooks/`.
+  `catalogue/runbooks/`, or of an accepted draft. `runbooks` lists all, `runbooks NAME` shows the steps, and `runbooks NAME --remove`
+  takes back an accepted one.
 - `noise` counts the alerts, incidents and messages of a run.
 - `people` lists everybody with a role, `person NAME --remove` takes a role away, and `refusals` lists requests
   that a role did not allow.

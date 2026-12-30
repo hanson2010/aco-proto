@@ -3,6 +3,46 @@
     "en": "A day with fewer people at night, for cooling proposals",
     "zh-CN": "夜间客流较少的一天，用于制冷建议"
   },
+  "story": {
+    "about": {
+      "en": "A whole day without any fault. In its closed hours, from 00:00 to 06:00, the airport is almost empty, but it is cooled as for a busy day. Watch whether ACO saves energy without making anyone uncomfortable. Choose Act under What ACO may do: with Only advise, it asks nobody to approve.",
+      "zh-CN": "全天没有任何故障。00:00 至 06:00 机场关闭，几乎无人，但仍按繁忙时段制冷。请观察 ACO 能否在不影响舒适的前提下节能。请将“ACO 的权限”设为“执行”：设为“仅建议”时，不会请人批准。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "The airport is closed. The chilled water is at 7 °C, colder than an empty terminal needs",
+          "zh-CN": "机场关闭。冷冻水为 7 °C，低于空置航站楼所需"
+        }
+      },
+      {
+        "at_minute": 360,
+        "text": {
+          "en": "The airport opens, with a morning peak from 07:00 to 10:00",
+          "zh-CN": "机场开放，07:00 至 10:00 为早高峰"
+        }
+      },
+      {
+        "at_minute": 900,
+        "text": {
+          "en": "The warmest hour, about 31 °C outside",
+          "zh-CN": "一天中最热的时刻，室外约 31 °C"
+        }
+      },
+      {
+        "at_minute": 1020,
+        "text": {
+          "en": "The evening peak begins and lasts until 20:00",
+          "zh-CN": "晚高峰开始，持续至 20:00"
+        }
+      }
+    ],
+    "answer": {
+      "en": "No incident: neither the peaks nor the warm afternoon are a fault. When ACO may act, it proposes warmer chilled water, here 12 instead of 7 °C. After a supervisor approves, it checks the comfort for an hour and keeps the setting if every occupied area stays in its range. Without an approval the proposal expires and nothing changes.",
+      "zh-CN": "没有事件：高峰和炎热的下午都不是故障。在 ACO 可执行时，它会建议提高冷冻水温度，此处由 7 °C 调至 12 °C。主管批准后，ACO 检查一小时舒适度，若有人的区域均在范围内则保留该设置。若无人批准，建议过期，一切不变。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 1440,
   "step_s": 60,

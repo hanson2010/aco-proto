@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..pkg.errors import Refused, problem
 from . import export
+from .helper import Helper
 from .runs import Runs
 from ..people.service import People
 from .server import Reply, Server
@@ -16,10 +17,10 @@ from .views import Views
 # The first word of every command that a page may run. The services check the rights of the person, as on the command line.
 CHANGES = ("take", "confirm-cause", "check-cause", "close", "approve", "reject", "request", "clear", "report", "finish", "alarm-over", "inspected",
            "maintenance", "accept", "decline", "follow-up", "mode", "person", "choices", "explain", "suggest", "ask", "lessons",
-           "draft-report", "judge", "accept-draft", "decline-draft", "assistant")
-READS = ("incident", "action", "work-order", "review", "figures", "compare", "impact", "causes", "history", "failures", "cooling",
+           "draft-report", "judge", "accept-draft", "decline-draft", "runbooks", "assistant")
+READS = ("incident", "action", "work-order", "review", "figures", "impact", "causes", "history", "failures", "cooling",
          "learned", "condition", "answers", "drafts", "refusals", "messages", "follow-ups", "flights", "areas", "supplies", "noise")
-EXPORTS = ("review", "figures", "compare", "drafts")
+EXPORTS = ("review", "figures", "drafts")
 
 
 # What a page may ask before its person has signed in, and while they still have to change a one-time password
@@ -50,7 +51,7 @@ class Web:
         self.place, self.execute, self.person, self.t, self.public = (database, catalogue), execute, person, t, public
         self.key = secrets.token_urlsafe(24)  # only the pages of this start know it
         self.runs = Runs(*self.place)
-        self.views = Views(*self.place, self.runs)
+        self.views, self.helper = Views(*self.place, self.runs), Helper(self.place, self.runs)
         self.stopped = threading.Event()
         start = {"key": self.key, "person": None if public else person, "language": t.tag, "public": bool(public)}
         try:
@@ -67,6 +68,7 @@ class Web:
         return self
 
     def __exit__(self, *error):
+        self.helper.stop()
         self.runs.stop()
         self.server.close()
         self.views.close()
@@ -104,7 +106,10 @@ class Web:
             if name == "show" and not change:
                 return {"lines": self._command(values, READS, person, t)}
             if name == "run" and change:
-                return self.runs.change(values, person)
+                found = self.runs.change(values, person)
+                if values.get("do") in ("start", "continue"):
+                    self.helper.begin(t)
+                return found
             if name == "sample" and change:
                 return {"lines": self._sample(person, t)}
             if name == "own" and change:
@@ -114,7 +119,7 @@ class Web:
                 lines = self._command(values, EXPORTS, person, t)
                 return export.file_name(arguments), export.document(t, lines, arguments, person)
             if name == "state" and not change:
-                return self.views.state(person)
+                return {**self.views.state(person), "asking": self.helper.asking}
             if not change and name in self.views.pages:
                 return self.views.page(name, values, person, t)
         except Refused as refusal:

@@ -337,7 +337,7 @@ class Decisions(Airport):
     def test_similar_incidents(self):
         self.run_scenario()
         self.assertEqual(self.run_scenario()["similar"], [])  # the earlier one is still open
-        self.incidents.close(1, "Li")
+        self.incidents.close(1, "Zhao")
         similar, = self.run_scenario()["similar"]
         self.assertEqual((similar["number"], similar["cause_type"], similar["cause_kind"], similar["share"]),
                          (1, "database", "degraded", 1))
@@ -385,9 +385,9 @@ class Decisions(Airport):
     def test_agreement_with_the_ranking(self):
         self.run_scenario()
         for resource, agreement in ((DATABASE, "first"), (CORE, "other"), (HOST, "outside")):
-            self.incidents.confirm_cause(1, resource, "Li")
+            self.incidents.confirm_cause(1, resource, "Zhao")
             self.assertEqual(self.incidents.show(1)["confirmed"]["agreement"], agreement)
-        self.incidents.confirm_cause(1, CORE, "Li")
+        self.incidents.confirm_cause(1, CORE, "Zhao")
         # a later analysis that ranks the core service first leaves the recorded agreement as it was
         store = self.incidents.store
         row, = store.rows("SELECT a.number, a.content FROM incidents_analysis a JOIN incidents_incident i"
@@ -398,16 +398,16 @@ class Decisions(Airport):
         self.assertEqual(self.incidents.show(1)["candidates"][0]["resource"], CORE)
         self.assertEqual(self.incidents.show(1)["confirmed"]["agreement"], "other")
         self.assertIn("another possible cause than the first-ranked", self.run_aco("incident", "1")[1])
-        self.incidents.confirm_cause(1, DATABASE, "Li")  # now second in that analysis
-        self.incidents.close(1, "Li")
+        self.incidents.confirm_cause(1, DATABASE, "Zhao")  # now second in that analysis
+        self.incidents.close(1, "Zhao")
         similar, = self.run_scenario()["similar"]
         self.assertEqual(similar["origin"], "against")
-        self.assertIn("Its cause was confirmed against the ranking", self.run_aco("incident", "2")[1])
+        self.assertIn("Its cause was confirmed against the scoring", self.run_aco("incident", "2")[1])
 
     def test_earlier_cause_only_agreed(self):
         self.run_scenario()
-        self.incidents.confirm_cause(1, DATABASE, "Li")
-        self.incidents.close(1, "Li")
+        self.incidents.confirm_cause(1, DATABASE, "Zhao")
+        self.incidents.close(1, "Zhao")
         similar, = self.run_scenario()["similar"]
         self.assertEqual(similar["origin"], "agreed")
         self.assertIn("Its cause was confirmed by choosing the first-ranked cause", self.run_aco("incident", "2")[1])
@@ -430,12 +430,12 @@ class Decisions(Airport):
         self.run_scenario()
         self.assertEqual(self.incidents.suggestion(1)["cases"], 0)
         self.assertIsNotNone(self.incidents.suggestion(1)["changed"])
-        self.incidents.close(1, "Li")
+        self.incidents.close(1, "Zhao")
         self.run_scenario()
         self.assertEqual(self.incidents.suggestion(2)["cases"], 0)  # nobody confirmed the earlier cause
-        self.incidents.confirm_cause(2, CORE, "Li")
+        self.incidents.confirm_cause(2, CORE, "Zhao")
         self.assertIsNone(self.incidents.suggestion(2))
-        self.incidents.close(2, "Li")
+        self.incidents.close(2, "Zhao")
         self.run_scenario()
         found = self.incidents.suggestion(3)
         self.assertEqual(found["cases"], 1)
@@ -443,14 +443,14 @@ class Decisions(Airport):
 
     def test_confirm_and_close(self):
         self.run_scenario()
-        self.incidents.confirm_cause(1, "it:host:a-01", "Li")
+        self.incidents.confirm_cause(1, "it:host:a-01", "Zhao")
         shown = self.incidents.show(1)
-        self.assertEqual(shown["confirmed"], {"cause": "it:host:a-01", "kind": "degraded", "by": "Li",
+        self.assertEqual(shown["confirmed"], {"cause": "it:host:a-01", "kind": "degraded", "by": "Zhao",
                                               "at": "2026-12-12T00:25:00Z", "agreement": "outside"})
         self.assertEqual(shown["candidates"][0]["resource"], DATABASE)
-        self.incidents.close(1, "Wang")
-        self.assertEqual((self.incidents.show(1)["state"], self.incidents.show(1)["closed_by"]), ("closed", "Wang"))
-        for call in (lambda: self.incidents.close(1, "Li"), lambda: self.incidents.confirm_cause(1, DATABASE, "Li")):
+        self.incidents.close(1, "Sun")
+        self.assertEqual((self.incidents.show(1)["state"], self.incidents.show(1)["closed_by"]), ("closed", "Sun"))
+        for call in (lambda: self.incidents.close(1, "Zhao"), lambda: self.incidents.confirm_cause(1, DATABASE, "Zhao")):
             self.assertEqual(self.problems(call)[0][0], "refused.incident_closed")
 
     def test_refusals(self):
@@ -459,20 +459,20 @@ class Decisions(Airport):
         ended = self.signals.run(1)["ended"]
         self.assertEqual(ended, self.signals.run(1)["now"])
         self.signals.store.db.execute("UPDATE signals_run SET ended = NULL")  # as if the run could still go on
-        [(key, found)] = self.problems(self.incidents.close, 1, "Li")
+        [(key, found)] = self.problems(self.incidents.close, 1, "Zhao")
         self.assertEqual((key, found["number"], found["count"]), ("refused.alerts_active", "1", 12))
         self.assertIn(DATABASE, found["resources"])  # the pages link to them
         self.assertEqual(self.incidents.why_not_close(1), [(key, found)])  # known in advance, with the same reasons
         self.assertIn("Cannot be closed yet: Incident 1 still has active alerts: 12.", self.run_aco("incident", "1")[1])
         self.assertEqual(self.problems(self.incidents.close, 1, " ")[0][0], "refused.no_name")
-        self.assertEqual(self.problems(self.incidents.close, 7, "Li")[0][0], "refused.unknown_incident")
-        self.assertEqual(self.problems(self.incidents.confirm_cause, 1, "it:host:none", "Li")[0][0],
+        self.assertEqual(self.problems(self.incidents.close, 7, "Zhao")[0][0], "refused.unknown_incident")
+        self.assertEqual(self.problems(self.incidents.confirm_cause, 1, "it:host:none", "Zhao")[0][0],
                          "refused.unknown_resource")
         # no readings can end the alerts of a run that has ended: closing the incident ends them
         self.signals.end(1)
         self.assertEqual(self.incidents.why_not_close(1), [])
         self.assertNotIn("Cannot be closed", self.run_aco("incident", "1")[1])
-        self.incidents.close(1, "Li")
+        self.incidents.close(1, "Zhao")
         self.assertEqual({(alert["ended"], alert["ended_by"]) for alert in self.incidents.show(1)["alerts"]
                           if alert["ended_by"]}, {(times.text(ended), "run_ended")})
         self.assertIn("the run had ended", self.run_aco("incident", "1")[1])

@@ -19,7 +19,7 @@ REMOVED = ("actions_alarm", "actions_ask", "actions_asked", "actions_check", "ac
            "signals_flight_plan", "signals_forecast", "signals_kept", "signals_outage", "signals_point",
            "signals_quarantine", "signals_reading", "signals_run", "signals_source", "simulation_operation",
            "simulation_run")
-KEPT = ("area_version", "assistant_document", "assistant_switch", "collection_refusal", "collection_table", "graph_conflict",
+KEPT = ("area_version", "actions_runbook", "assistant_document", "assistant_switch", "collection_refusal", "collection_table", "graph_conflict",
         "graph_history", "graph_relation", "graph_resource", "incidents_failure", "incidents_learned",
         "incidents_learned_use", "people_person", "people_refusal", "people_session", "people_signin")
 

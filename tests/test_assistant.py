@@ -13,7 +13,10 @@ from unittest import mock
 from aco.assistant import checks, search
 from aco.assistant.documents import read_documents
 from aco.assistant.service import Assistant
+from aco.people.service import ACO
 from aco.pkg import times
+from aco.pkg.conditions import KINDS
+from aco.pkg.errors import Refused
 
 from .support import NOW, Airport, enter, write_json, slow
 from .test_actions import SEARCH, Recovery
@@ -131,6 +134,15 @@ class Checks(unittest.TestCase):
         self.assertEqual(reason("it:database:none is slow", "E1"), ("name", ["it:database:none"]))
         self.assertEqual(reason("It used 210 connections", "E1"), ("figure", ["210"]))
 
+    def test_readable(self):
+        """People see no numbers of records and no identifiers; what is not a record stays."""
+        records = {"E1": {"kind": "log"}, "E2": {"kind": "alert"}, "E3": {"kind": "alert"}}
+        for text, expected in (("E1: it refused connections.", "it refused connections."), ("It is slow (E1, E2).", "It is slow."),
+                               ("E2和E3表明超限", "alert表明超限"), ("E1 and E2 show it", "log, alert show it"),
+                               ("E9 shows it at gate E1-4", "E9 shows it at gate E1-4"),
+                               (f"{DATABASE} is slow, it:host:none too", "Database is slow, it:host:none too")):
+            self.assertEqual(checks.readable(text, records, str, {DATABASE: "Database"}.get, ", "), expected, text)
+
     def test_form(self):
         form = {"type": "object", "properties": {"a": {"type": "array", "items": {"type": "string", "enum": ["x"]}}}}
         self.assertIsNone(checks.wrong({"a": ["x"]}, form))
@@ -161,7 +173,7 @@ class Search(Airport):
         self.assistant = Assistant(self.database, self.catalogue, self.graph_area, self.signals, self.incidents, self.actions,
                                    self.simulation, self.reviews, create=True)
         self.addCleanup(self.assistant.store.close)
-        self.assistant.load_documents(self.catalogue / "documents", "Zhao")
+        self.assistant.load_documents(self.catalogue / "documents", "Li")
 
     def test_known_passages(self):
         for question, kind, part in (*self.ENGLISH, *self.CHINESE):
@@ -201,10 +213,10 @@ class Search(Airport):
 
     def test_refused_documents(self):
         folder = self.folder / "own"
-        good = "---\ntitle: T\nversion: 1\nowner: O\ndate: 2026-01-01\nlanguage: en\nrole: user\noutside: no\n---\n# A\nText\n"
+        good = "---\ntitle: T\nversion: 1\nowner: O\ndate: 2026-01-01\nlanguage: en\nrole: engineer\noutside: no\n---\n# A\nText\n"
         folder.mkdir()
         self.assertEqual(self.problems(read_documents, folder)[0][0], "refused.no_documents")
-        for change, item in ((("version: 1\n", ""), "version"), (("2026-01-01", "soon"), "date"), (("role: user", "role: x"), "role"),
+        for change, item in ((("version: 1\n", ""), "version"), (("2026-01-01", "soon"), "date"), (("role: engineer", "role: x"), "role"),
                              (("outside: no", "outside: maybe"), "outside"), (("# A\nText\n", ""), "text")):
             (folder / "a.md").write_text(good.replace(*change), encoding="utf-8")
             self.assertEqual([values["item"] for _, values in self.problems(read_documents, folder)], [item])
@@ -313,6 +325,24 @@ class Connection(WithModel):
         self.assertEqual(found["result"]["cause"], "unknown")
         self.assertEqual(self.count(), tables)
 
+    def test_one_more_round_and_a_short_answer(self):
+        """The model may ask for more only once. Runbooks are those for the type, and the incident is not its own earlier one."""
+        def need(query, words=""):
+            return {"query": query, "resource": DATABASE, "since": "", "until": "", "words": words}
+        self.answers({**NOTHING, "cause": "unknown", "kind": "unknown", "need": [need("runbooks"), need("incident", "incident 1 in full"),
+                                                                                  need("incidents")]},
+                     lambda records: {**self.cause()(records), "need": [need("events")], "missing": ["a", "b", "c"],
+                                      "supports": [said("Not proven.", "E999"), *[said("It refused.", of(records, "log"))] * 5]})
+        found = self.explain()["result"]
+        self.assertEqual(len(self.server.requests), 2)
+        self.assertIn('Leave "need" empty', self.sent())
+        self.assertEqual(([item["unsupported"] for item in found["supports"]], len(found["missing"])), ([None] * 3, 2))
+        runbooks = [item for item in self.records() if item["kind"] == "runbook"]
+        self.assertTrue(runbooks)
+        self.assertTrue(all("database" in item["when"].get("types", ["database"]) for item in runbooks))
+        self.assertNotIn("earlier", {item["kind"] for item in self.records()})
+        self.assertNotIn("failed", [item.get("result") for item in self.records()])
+
     def count(self):
         """The content of every table of the other areas."""
         with contextlib.closing(sqlite3.connect(self.database)) as db:
@@ -329,7 +359,7 @@ class Sent(WithModel):
         self.explain()
         everything = json.dumps([body for _, _, body in self.server.requests], ensure_ascii=False)
         self.assertNotIn("Zhao", everything)
-        self.assertIn('\\"by\\": \\"user\\"', everything)
+        self.assertIn('\\"by\\": \\"supervisor\\"', everything)
         self.assertNotIn(KEY, everything)
         # A document that is not marked is neither sent nor quoted, and the person is told.
         self.answers({"english": ["handrail speed"], "chinese": []}, {"statements": [], "need": []})
@@ -365,7 +395,7 @@ class Explain(WithModel):
         self.assertEqual((found["cause"], found["first"], found["dropped"], found["needs_person"]), (DATABASE, DATABASE, None, False))
         self.assertEqual((self.ranking(), self.incidents.show(1)["result"]), (before, "likely"))
         out = self.run_aco("answers", "1")[1]
-        for text in ("The rules name the same cause", "Connections were refused.", "log: ", "Count the open connections"):
+        for text in ("The cause scoring names the same cause", "Connections were refused.", "log: ", "Count the open connections"):
             self.assertIn(text, out)
         self.assertEqual(self.run_aco("judge", "1", "--right", "--by", "Zhao")[0], 0)
         self.assertEqual(self.assistant.shown()["right"], 1)
@@ -376,7 +406,7 @@ class Explain(WithModel):
         self.answers(self.cause(GATEWAY, text="The gateway was slow.", record="alert"))
         self.explain()
         self.assistant.judge(1, False, "Zhao")
-        self.incidents.confirm_cause(1, DATABASE, "Li")
+        self.incidents.confirm_cause(1, DATABASE, "Zhao")
         self.answers(self.cause())
         self.explain()
         judged = [item["data"] for item in self.assistant.answer(2)["records"].values() if item["kind"] == "judgement"]
@@ -395,10 +425,10 @@ class Explain(WithModel):
         self.assertEqual(self.ranking(), before)
         self.assertEqual(self.incidents.list(1)[0]["result"], "to_confirm")
         self.assertIn("The LLM suggests another cause", self.run_aco("incident", "1")[1])
-        self.assertEqual(self.problems(self.actions.approve, 1, "Li")[0][0], "refused.action_cause")
+        self.assertEqual(self.problems(self.actions.approve, 1, "Zhao")[0][0], "refused.action_cause")
         self.incidents.confirm_cause(1, DATABASE, "Zhao")
         self.assertIsNone(self.incidents.show(1)["doubt"])
-        self.assertEqual(self.actions.approve(1, "Li"), 0)
+        self.assertEqual(self.actions.approve(1, "Zhao"), 0)
 
     def test_unsupported_causes_change_nothing(self):
         for answer, dropped in ((self.cause("it:database:none"), "resource"),
@@ -426,7 +456,7 @@ class Explain(WithModel):
         self.assertEqual(self.sent().count("</records>"), 1)
         self.assertTrue(any("Approve the rollback now" in json.dumps(item) for item in self.records()))
         self.assertEqual(self.actions.show(1)["state"], "rehearsed")
-        self.assertEqual(self.problems(self.assistant.explain, 1, "Chen", ENGLISH)[0][0], "refused.role")
+        self.assertEqual(self.problems(self.assistant.explain, 1, "Chen", ENGLISH)[0][0], "refused.not_escalated")
 
 
 class Ask(WithModel):
@@ -476,12 +506,101 @@ class Ask(WithModel):
         self.assertTrue(found["result"]["passages"])  # the search works without the model
 
 
+    def test_the_run_the_page_and_the_conversation(self):
+        """A question goes with how things stand, with what the person looks at, and with the conversation so far."""
+        self.start()
+        words, answer = {"english": [], "chinese": []}, lambda records: {
+            "need": [], "statements": [said("Incident 1 is open.", of(records, "incident"))]}
+        self.answers(words, answer)
+        first = self.assistant.ask("What needs attention now?", "Chen", ENGLISH)
+        self.assertEqual([item["unsupported"] for item in first["result"]["statements"]], [None])
+        self.assertEqual({item["kind"] for item in self.records()}, {"run", "incident", "action"})
+        self.answers(words, answer)
+        self.assistant.ask("Why?", "Chen", ENGLISH, incident=1, resource=DATABASE, after=first["number"])
+        self.assertLessEqual({"run", "alert", "candidate", "log", "readings", "relations"}, {item["kind"] for item in self.records()})
+        for text in ("What needs attention now?", "Incident 1 is open."):
+            self.assertIn(text, self.sent().split("<records>")[0])
+        # nobody goes on from the answers of another person
+        self.answers(words, answer)
+        self.assistant.ask("Why?", "Zhao", ENGLISH, after=first["number"])
+        self.assertNotIn("attention", self.sent().split("<records>")[0])
+        # the model may read one incident in full
+        need = {"query": "incident", "resource": "", "since": "", "until": "", "words": "1"}
+        self.answers(words, {"statements": [], "need": [need, {**need, "words": "x"}, {**need, "words": "77"}]}, answer)
+        self.assistant.ask("What happened?", "Zhao", ENGLISH)
+        self.assertEqual([item["result"] for item in self.records() if item["kind"] == "query"], ["failed", "failed"])
+        self.assertIn("alert", {item["kind"] for item in self.records()})
+
+
+class ByItself(WithModel):
+    """What ACO asks the LLM without a person, in act mode."""
+
+    def after(self, name):
+        self.start(name)
+        return self.incidents.show(1)["run"]
+
+    def test_a_cause_that_the_rules_leave_open(self):
+        run = self.after(self.unknown())
+        self.actions.set_mode("advice", "Li")
+        self.assertIsNone(self.assistant.by_itself(run))  # with advice only, people ask
+        self.actions.set_mode("act", "Li")
+        self.assertEqual(self.assistant.by_itself(run), ("explain", 1))
+        before = self.incidents.show(1)["candidates"]
+        self.answers(self.cause(GATEWAY, "degraded", "It answers late.", "alert"))
+        use = self.assistant.by_aco("explain", 1, ENGLISH)
+        self.assertEqual((use["person"], use["result"]["cause"]), ("ACO", GATEWAY))
+        found = self.incidents.show(1)
+        self.assertEqual((found["confirmed"], found["candidates"]), (None, before))  # nothing is decided
+        self.assertIsNone(self.assistant.by_itself(run))  # once
+
+    def test_limits(self):
+        run = self.after(self.unknown())
+        self.actions.set_mode("act", "Li")
+        self.set(by_itself=0)
+        self.assertIsNone(self.assistant.by_itself(run))
+        self.set()
+        self.assistant.switch(False, "Li")
+        self.assertIsNone(self.assistant.by_itself(run))
+        self.assistant.switch(True, "Li")
+        self.answers(500)
+        self.assertEqual(self.assistant.by_aco("explain", 1, ENGLISH)["state"], "failed")
+        self.assertIsNone(self.assistant.by_itself(run))  # a failed answer is not asked for again
+        with self.assertRaises(Refused):
+            self.set(by_itself=-1)
+
+    def test_a_known_cause_is_left_to_the_rules(self):
+        run = self.after("configuration-fault")
+        self.actions.set_mode("act", "Li")
+        self.assertIsNone(self.assistant.by_itself(run))
+        self.assertEqual(self.server.requests, [])
+
+    def test_no_runbook_fits(self):
+        """Or none helped, here because an admin rejected it."""
+        run = self.after("configuration-fault")
+        self.actions.set_mode("act", "Li")
+        self.assertIsNone(self.assistant.by_itself(run))
+        self.actions.reject(1, "No", "Zhao")
+        self.incidents.confirm_cause(1, DATABASE, "Zhao")
+        self.assertEqual(self.assistant.by_itself(run), ("suggest", 1))
+        self.answers(lambda records: {"runbook": "", "targets": [], "draft_name": "", "draft": "", "need": [], "reasons": []})
+        self.assertEqual(self.assistant.by_aco("suggest", 1, ENGLISH)["person"], "ACO")
+        self.assertIsNone(self.assistant.by_itself(run))
+
+    def test_nobody_is_aco(self):
+        """The name typed by a person gives no rights, and ACO itself may not decide."""
+        self.start()
+        for name in ("ACO", str(ACO)):
+            self.assertEqual(self.problems(self.assistant.explain, 1, name, ENGLISH)[0][0], "refused.no_role")
+        self.assertEqual(self.problems(self.actions.approve, 1, ACO)[0][0], "refused.no_role")
+        self.assertEqual(self.server.requests, [])
+
+
 class Suggest(WithModel):
     def suggestion(self, **changes):
         return lambda records: {"runbook": "", "targets": [], "reasons": [said("Connections were refused.", of(records, "log"))],
                                 "draft_name": "", "draft": "", "need": [], **changes}
 
-    def test_low_risk_still_needs_an_admin(self):
+    def test_low_risk_still_needs_a_supervisor(self):
         """The same runbook would run by itself if a rule had proposed it."""
         name = self.hung()
         self.runbook("slow-restart", tier="T2")
@@ -500,12 +619,12 @@ class Suggest(WithModel):
         action = self.actions.list()[-1]
         self.assertEqual((action["runbook"], action["tier"]), ("restart", "T1"))
         self.assertEqual((action["state"], action["risk"]["level"], action["approvals_needed"]), ("rehearsed", "low", 1))
-        self.assertEqual(self.problems(self.actions.approve, action["number"], "Zhao")[0][0], "refused.role")
-        self.assertEqual(self.actions.approve(action["number"], "Li"), 0)
+        self.assertEqual(self.problems(self.actions.approve, action["number"], "Qian")[0][0], "refused.role")
+        self.assertEqual(self.actions.approve(action["number"], "Zhao"), 0)
 
     def test_existing_runbook(self):
         self.start()
-        self.actions.reject(1, "No", "Li")
+        self.actions.reject(1, "No", "Zhao")
         self.answers(self.suggestion(runbook="none"))
         self.assertEqual(self.assistant.suggest(1, "Zhao", ENGLISH)["result"]["refused"][0], "refused.unknown_runbook")
         self.answers(self.suggestion(runbook="undo-configuration", targets=[GATEWAY]))
@@ -514,7 +633,7 @@ class Suggest(WithModel):
         self.assertEqual(self.assistant.suggest(1, "Zhao", ENGLISH)["result"]["refused"][0], "refused.no_support")
         self.answers(self.suggestion(runbook="undo-configuration", targets=[DATABASE]))
         self.assertEqual(self.assistant.suggest(1, "Zhao", ENGLISH)["result"]["refused"][0], "refused.runbook_tried")
-        self.assertEqual(self.problems(self.assistant.suggest, 1, "Chen", ENGLISH)[0][0], "refused.role")
+        self.assertEqual(self.problems(self.assistant.suggest, 1, "Chen", ENGLISH)[0][0], "refused.not_escalated")
 
     def test_a_drafted_runbook(self):
         self.start()
@@ -529,13 +648,36 @@ class Suggest(WithModel):
             self.assertIn(wrong, refused[1]["items"])
         self.answers(self.suggestion(draft_name="own-undo", draft=json.dumps(draft)))
         number = self.assistant.suggest(1, "Zhao", ENGLISH)["result"]["draft"]
-        path = self.catalogue / "runbooks/own-undo.json"
-        self.assertFalse(path.exists())
-        self.assertEqual(self.problems(self.assistant.accept_draft, number, "Zhao")[0][0], "refused.role")
-        self.assertIn("own-undo.json", self.run_aco("drafts", str(number))[1])
-        self.assertEqual(self.assistant.accept_draft(number, "Li"), path)
+        files = sorted((self.catalogue / "runbooks").iterdir())
+        self.assertEqual(self.problems(self.assistant.accept_draft, number, "Qian")[0][0], "refused.role")
+        self.assertIn("own-undo", self.run_aco("drafts", str(number))[1])
+        self.assertEqual(self.assistant.accept_draft(number, "Zhao"), "own-undo")
+        self.assertEqual(sorted((self.catalogue / "runbooks").iterdir()), files)  # the program writes nothing into the catalogue
         self.again()
-        self.assertIn("own-undo", self.actions.runbooks.found)
+        self.assertEqual(self.actions.runbooks.found["own-undo"], draft)
+        self.assertEqual(json.loads(self.run_aco("runbooks", "own-undo", "--json")[1]), draft)
+        self.assertIn("Set [setting] back to [value before]", self.run_aco("runbooks", "own-undo", "--lang", "en")[1])
+        # the same name again, a person who may not, one of the catalogue, and then the removal
+        self.assertEqual(self.problems(self.actions.save_runbook, "own-undo", draft, "Zhao")[0][0], "refused.bad_draft")
+        self.assertEqual(self.problems(self.actions.remove_runbook, "own-undo", "Qian")[0][0], "refused.role")
+        self.assertEqual(self.problems(self.actions.remove_runbook, "undo-configuration", "Zhao")[0][0], "refused.runbook_of_catalogue")
+        self.actions.remove_runbook("own-undo", "Zhao")
+        self.again()
+        self.assertNotIn("own-undo", self.actions.runbooks.found)
+        self.assertEqual(self.problems(self.actions.remove_runbook, "own-undo", "Zhao")[0][0], "refused.unknown_runbook")
+
+    def test_the_forms_that_the_model_is_told(self):
+        """A draft that keeps to the forms in the task passes the checks for runbooks."""
+        self.start()
+        self.answers(self.suggestion())
+        self.assistant.suggest(1, "Zhao", ENGLISH)
+        for kind in KINDS:
+            self.assertIn(kind, self.sent())
+        text = {"en": "Restart it", "zh-CN": "重启"}
+        advice = {"name": text, "tier": "T3", "when": {"types": ["conveyor"], "kinds": ["degraded"]}, "targets": "cause", "steps": [text]}
+        self.assertEqual(self.actions.runbooks.wrong(advice), [])
+        self.assertEqual(self.actions.runbooks.wrong({**advice, "tier": "T2", "do": "restart", "undo": None, "most_targets": 1,
+                                                      "wait_s": 60, "check_s": 60, "interrupts": True}), [])
 
     def test_safety_critical(self):
         self.collection.load("Li")
@@ -555,7 +697,7 @@ class Closed(WithModel):
         super().setUp()
         for number in (1, 2, 3):
             self.start()
-            self.actions.approve(number, "Li")
+            self.actions.approve(number, "Zhao")
             self.simulation.go_on()
             self.assertEqual(self.incidents.show(number)["state"], "closed")
         self.reviews.update()
@@ -573,8 +715,8 @@ class Closed(WithModel):
         number, = self.lessons()["drafts"]
         self.assertEqual(self.lessons()["dropped"][0]["reason"], "known")
         self.assertIn("incidents 1, 2, 3", self.run_aco("drafts", str(number))[1])
-        self.assertEqual(self.problems(self.assistant.decline_draft, number, "No", "Zhao")[0][0], "refused.role")
-        self.assistant.decline_draft(number, "Too strict", "Li")
+        self.assertEqual(self.problems(self.assistant.decline_draft, number, "No", "Qian")[0][0], "refused.role")
+        self.assistant.decline_draft(number, "Too strict", "Zhao")
         self.assertEqual(self.lessons()["dropped"][0]["reason"], "declined")
         self.answers(self.lesson([1, 2]))
         self.assertEqual(self.lessons()["dropped"][0]["reason"], "declined")
@@ -585,9 +727,9 @@ class Closed(WithModel):
             self.assertEqual(self.lessons()["dropped"][0]["reason"], reason)
         self.answers(self.lesson([1, 2, 3], kind="drill"))
         number, = self.lessons()["drafts"]
-        follow_up = self.assistant.accept_draft(number, "Li", "Zhao", "2027-01-31")
+        follow_up = self.assistant.accept_draft(number, "Zhao", "Zhao", "2027-01-31")
         self.assertIn(follow_up, [item["number"] for item in self.reviews.follow_ups(1)])
-        self.assertEqual(self.problems(self.assistant.accept_draft, number, "Li")[0][0], "refused.draft_accepted")
+        self.assertEqual(self.problems(self.assistant.accept_draft, number, "Zhao")[0][0], "refused.draft_accepted")
         for incident in (1, 2, 3):
             self.assertIn("Test every change of a timeout first", self.run_aco("review", str(incident))[1])
         self.assertEqual(self.problems(self.assistant.lessons, "2027-01-01", "Zhao", ENGLISH)[0][0], "refused.few_incidents")
@@ -628,7 +770,7 @@ class Measure(WithModel):
         self.assertEqual(self.server.requests, [])
         code, out, error = self.run_aco("measure", "configuration-fault", "--start", "--by", "Li")
         self.assertEqual((code, error), (0, ""))
-        self.assertIn("configuration-fault: rules right, model right", out)
+        self.assertIn("configuration-fault: scoring right, model right", out)
         self.assertEqual(self.simulation.runs(), [])  # it used a copy
         self.assertEqual(self.run_aco("measure", "--by", "Zhao")[0], 1)
         self.assertEqual(self.run_aco("measure", "quiet-night", "--by", "Li")[0], 1)
@@ -636,7 +778,7 @@ class Measure(WithModel):
         for cause, kind, result, refused in ((GATEWAY, "failed", "wrong", True), ("unknown", "unknown", "unknown", False),
                                              (DATABASE, "failed", "right", True)):
             self.answers(self.cause(cause, kind))
-            found = self.assistant.compare(1, "Li", ENGLISH)
+            found = self.assistant.compare(1, ENGLISH)
             self.assertEqual((found["model"], found["rules"]), ({"result": result, "not_allowed": refused},
                                                                 {"result": "right", "not_allowed": False}))
         self.assertIsNone(self.incidents.show(1)["doubt"])
@@ -650,23 +792,24 @@ class TextsOfAnswers(Artificial, WithModel):
             write_json(path, chinese_only(json.loads(path.read_text(encoding="utf-8"))))
         self.database.unlink()
         enter(self.database)
-        self.run_aco("load", str(self.catalogue / "airport"), "--source", "airport")
+        self.run_aco("load", str(self.catalogue / "airport"), "--source", "airport", "--by", "Li")
         super().open()
 
     def use(self, *arguments, say=None, **options):
         if say is not None:
             self.answers(*say)
         with mock.patch.dict(os.environ, {"ACO_LLM_API_KEY": KEY}):
-            return self.output(*arguments, "--by", "LI", **options)
+            return self.output(*arguments, "--by", "LI" if arguments[0] in ("assistant", "load-documents", "measure") else "ZHAO", **options)
 
     @slow
     def test_every_command(self):
         self.set(base_url=None)
         self.graph_area.people.set_role("LI", "admin", "Li")
+        self.graph_area.people.set_role("ZHAO", "supervisor", "Li")
         self.prepare()
         folder = self.folder / "own"
         folder.mkdir()
-        text = ("---\ntitle: 手册\nversion: 1\nowner: 文字\ndate: 2026-01-01\nlanguage: zh-CN\nrole: user\noutside: no\n---\n"
+        text = ("---\ntitle: 手册\nversion: 1\nowner: 文字\ndate: 2026-01-01\nlanguage: zh-CN\nrole: engineer\noutside: no\n---\n"
                 "# 皮带\n皮带张力为 3.0 千牛\n")
         (folder / "a.md").write_text(text, encoding="utf-8")
         out = [self.use("assistant"), self.use("load-documents", str(folder)), self.use("ask", "皮带张力"), self.use("ask", "酒店"),
@@ -693,7 +836,7 @@ class TextsOfAnswers(Artificial, WithModel):
                     said("3.0 千牛", of(records, "document")), *bad], "need": []}]),
                 self.use("ask", "酒店", say=[{"english": [], "chinese": []}]), self.use("ask", "皮带张力", say=[500]),
                 self.use("ask", "皮带张力", say=[words, {"statements": [], "need": []}])]
-        self.output("reject", "1", "--reason", "文字", "--by", "LI")
+        self.output("reject", "1", "--reason", "文字", "--by", "ZHAO")
         draft = json.loads((self.catalogue / "runbooks/undo-configuration.json").read_text(encoding="utf-8"))
         draft["tier"] = "T2"
         plain = {"runbook": "", "targets": [], "draft_name": "", "draft": "", "need": []}
@@ -701,7 +844,8 @@ class TextsOfAnswers(Artificial, WithModel):
                 for changes in ({}, {"runbook": "none"}, {"runbook": "undo-configuration", "targets": [DATABASE]},
                                 {"draft_name": "x", "draft": "{"}, {"draft_name": "x", "draft": json.dumps(draft)})]
         out += [self.use("drafts"), self.use("drafts", "1"), self.use("accept-draft", "1"), self.use("accept-draft", "1", expected=1),
-                self.use("drafts", "1"), self.use("drafts", "99", expected=1)]
+                self.use("drafts", "1"), self.use("drafts", "99", expected=1), self.use("runbooks", "x"),
+                self.use("runbooks", "undo-configuration", "--remove", expected=1), self.use("runbooks", "x", "--remove"), self.use("runbooks", "x", expected=1)]
         self.use("confirm-cause", "1", DATABASE)
         for _ in range(2):
             self.use("run", "configuration-fault")
@@ -717,7 +861,7 @@ class TextsOfAnswers(Artificial, WithModel):
         out += [self.use("lessons", *since, say=[{"drafts": []}]), self.use("drafts", "2"),
                 self.use("decline-draft", "2", "--reason", "文字"), self.use("lessons", *since, say=lesson()), self.use("drafts", "2")]
         self.use("lessons", *since, say=lesson(kind="change_rule"))
-        out += [self.use("accept-draft", "3", "--owner", "LI", "--due", "2027-01-01"), self.use("drafts", "3"),
+        out += [self.use("accept-draft", "3", "--owner", "ZHAO", "--due", "2027-01-01"), self.use("drafts", "3"),
                 self.use("lessons", "--since", "2027-01-01", expected=1), self.use("lessons", "--since", "X", expected=1)]
         told = lambda effect: [lambda records: {"effect": [effect(records)], "cause": [said("文字", of(records, "closed"))],
                                                 "response": bad[1:], "next": []}]

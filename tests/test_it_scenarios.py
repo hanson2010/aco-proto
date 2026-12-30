@@ -114,12 +114,12 @@ class StalledFeed(Recovery):
         for name in ("response_time", "error_share"):  # everything else looks healthy
             self.assertLess(max(item.value for item in self.signals.readings(
                 1, "it:gateway:flight-info", name, self.signals.run(1)["started"], 2**40)), 300)
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_cause")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_cause")
         self.incidents.confirm_cause(1, MESSAGES, "Zhao")
         shown = self.actions.show(1)
         self.assertEqual((shown["tier"], shown["risk"]["level"], shown["risk"]["raised"], shown["approvals_needed"]),
                          ("T2", "high", True, 2))
-        self.assertEqual([self.actions.approve(1, name) for name in ("Li", "Wang")], [1, 0])
+        self.assertEqual([self.actions.approve(1, name) for name in ("Zhao", "Sun")], [1, 0])
         self.assertEqual(self.simulation.go_on()["state"], "finished")
         self.assertEqual((self.actions.show(1)["state"], self.incidents.show(1)["state"]), ("verified", "closed"))
         now = self.signals.run(1)["now"]
@@ -136,10 +136,10 @@ class StalledFeed(Recovery):
         self.assertEqual(self.actions.show(1)["state"], "rehearsal_failed")
         self.assertEqual(self.reasons(), ["work_order.rehearsal_failed"])
 
-    def test_low_flight_load_needs_one_admin(self):
+    def test_low_flight_load_needs_one_approval(self):
         self.start(self.scenario("stalled-feed", flight_load=[{"from_minute": 0, "load": "low"}]))
         self.incidents.confirm_cause(1, MESSAGES, "Zhao")
-        self.assertEqual((self.actions.show(1)["risk"]["level"], self.actions.approve(1, "Li")), ("medium", 0))
+        self.assertEqual((self.actions.show(1)["risk"]["level"], self.actions.approve(1, "Zhao")), ("medium", 0))
 
     def test_nobody_decides(self):
         self.start("stalled-feed")
@@ -147,7 +147,7 @@ class StalledFeed(Recovery):
             self.simulation.go_on()
         self.assertTrue(self.simulation.runs()[-1]["right"])
         self.assertEqual((self.incidents.show(1)["state"], self.reasons()), ("open", ["work_order.undecided"]))
-        self.assertEqual(self.incidents.noise(1)["escalations"], 2)
+        self.assertEqual(self.incidents.noise(1)["escalations"], 3)  # both supervisors, then the duty manager
         self.assertEqual(next(item for item in self.incidents.services(1) if item["service"] == DISPLAYS)["used"], 14)
 
     def test_quiet_night(self):
@@ -180,7 +180,7 @@ class PierNetwork(Recovery):
         self.incidents.confirm_cause(1, SWITCH, "Zhao")
         shown = self.actions.show(1)
         self.assertEqual((shown["tier"], shown["risk"]["level"], shown["standby"]), ("T2", "medium", STANDBY))
-        self.assertEqual(self.actions.approve(1, "Li"), 0)
+        self.assertEqual(self.actions.approve(1, "Zhao"), 0)
         self.simulation.go_on()
         self.assertEqual(self.actions.show(1)["state"], "verified")
         now = self.signals.run(1)["now"]
@@ -199,7 +199,7 @@ class PierNetwork(Recovery):
         """The action is not verified, so it is undone."""
         self.start(self.scenario("pier-network", silent=[{"resource": EAST[4], "at_minute": 13}]))
         self.incidents.confirm_cause(1, SWITCH, "Zhao")
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.simulation.go_on()
         self.assertEqual((self.actions.show(1)["state"], self.reasons()), ("undone", ["work_order.undone"]))
 
@@ -210,7 +210,7 @@ class PierNetwork(Recovery):
         self.assertEqual((order["reason"][0], order["resource"], len(order["steps"])),
                          ("work_order.rehearsal_failed", SWITCH, 2))
         self.assertIn("on site", order["steps"][0]["en"])
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_rehearsal_failed")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_rehearsal_failed")
         east = next(item for item in self.incidents.services(1) if item["service"] == DISPLAYS)
         self.assertEqual((east["unknown"], east["used"], east["measured"]), (14, 0, 10))
 

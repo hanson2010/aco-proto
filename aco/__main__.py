@@ -91,7 +91,7 @@ def run_me(options, screen, locales):
         if Path(options.db).exists():
             with People(options.db) as found:
                 if found.list() and not found.person(name):
-                    raise Refused(problem("refused.no_role", person=name))
+                    raise Refused(found.without_role(name))
         settings.save(person=name)
     name = name or settings.read().get("person")
     if screen.as_json:

@@ -36,7 +36,8 @@ class Runs:
         if what not in ("start", "continue", "stop", "speed") or speed not in SPEEDS:
             raise Refused(problem("refused.bad_command", command=str(what)))
         with Graph(*self.place) as graph:
-            graph.people.need(person, "run", "run" if what != "continue" else what, values.get("scenario"))
+            if what != "continue":  # go_on() asks for that right
+                graph.people.need(person, "run", "run", values.get("scenario"))
         with self.lock:
             if what == "stop":
                 self.stop()
@@ -59,8 +60,7 @@ class Runs:
                 seed = values.get("seed", 1)
                 if not isinstance(seed, int) or isinstance(seed, bool):
                     raise Refused(problem("refused.bad_command", command=str(seed)))
-                simulation.run(str(values.get("scenario")), seed, person=person,
-                               limits="fixed" if values.get("fixed") else "usual", actions=not values.get("without_actions"), ask=bool(values.get("ask_cause")))
+                simulation.run(str(values.get("scenario")), seed, person=person, ask=bool(values.get("ask_cause")))
 
         def go():
             try:

@@ -30,7 +30,7 @@ remove them.
 
 ### Requirement: Decision from risk
 The system SHALL run or offer an action by risk: low follows its tier; medium needs the
-approval of an admin; high needs the approval of two different admins, or waits.
+approval of a supervisor; high needs the approval of two different people, such as two supervisors, or waits.
 
 #### Scenario: Restart outside the peak
 - **WHEN** a T1 restart is evaluated as low risk
@@ -38,14 +38,14 @@ approval of an admin; high needs the approval of two different admins, or waits.
 
 #### Scenario: Same restart during the peak
 - **WHEN** the same restart is evaluated as medium risk because of a flight peak
-- **THEN** it waits for the approval of an admin
+- **THEN** it waits for the approval of a supervisor
 
 #### Scenario: High risk
 - **WHEN** a rollback would interrupt the flight displays of a whole terminal during a flight peak
-- **THEN** it runs only after two different admins have approved it
+- **THEN** it runs only after two different supervisors have approved it
 
-#### Scenario: Same admin twice
-- **WHEN** one admin approves a high-risk action a second time
+#### Scenario: Same supervisor twice
+- **WHEN** one supervisor approves a high-risk action a second time
 - **THEN** the second approval is refused and the action keeps waiting
 
 ### Requirement: Risk of waiting
@@ -54,7 +54,7 @@ suggested later time when waiting lowers the risk.
 
 #### Scenario: Waiting is worse
 - **WHEN** the flight displays are already failing during a peak and the rollback was rehearsed successfully
-- **THEN** the proposal shows that waiting prolongs the failure, and the admins can approve at once
+- **THEN** the proposal shows that waiting prolongs the failure, and supervisors can approve at once
 
 #### Scenario: Waiting is better
 - **WHEN** a worn but working resource is to be switched over during a peak
@@ -66,4 +66,4 @@ new approval when the risk has risen.
 
 #### Scenario: Peak begins after approval
 - **WHEN** an action was approved at medium risk and a flight peak raises it to high before it runs
-- **THEN** the earlier approval no longer counts, and it does not run until two different admins have approved it
+- **THEN** the earlier approval no longer counts, and it does not run until two different supervisors have approved it

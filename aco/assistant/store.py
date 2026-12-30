@@ -4,7 +4,7 @@ import json
 from ..pkg.db import Database
 from ..pkg.errors import Refused, problem
 
-SCHEMA = """
+DOCUMENT = """
 CREATE TABLE assistant_document (
     number INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
@@ -13,7 +13,7 @@ CREATE TABLE assistant_document (
     owner TEXT NOT NULL,
     date TEXT NOT NULL,
     language TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('viewer', 'user', 'admin')),
+    role TEXT NOT NULL CHECK (role IN ('viewer', 'duty-manager', 'engineer', 'supervisor', 'admin')),
     outside INTEGER NOT NULL,
     sections TEXT NOT NULL CHECK (json_valid(sections)),
     in_use INTEGER NOT NULL,
@@ -21,7 +21,8 @@ CREATE TABLE assistant_document (
     loaded TEXT NOT NULL,
     UNIQUE (name, version)
 ) STRICT;
-CREATE TABLE assistant_use (
+"""
+SCHEMA = DOCUMENT + """CREATE TABLE assistant_use (
     number INTEGER PRIMARY KEY,
     task TEXT NOT NULL,
     subject TEXT,
@@ -64,13 +65,21 @@ def dump(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+NAMED = f"""
+CREATE TEMP TABLE documents_before AS SELECT * FROM assistant_document;
+DROP TABLE assistant_document;
+{DOCUMENT}
+INSERT INTO assistant_document SELECT number, name, title, version, owner, date, language,
+    CASE role WHEN 'duty-officer' THEN 'duty-manager' WHEN 'user' THEN 'engineer' ELSE role END,
+    outside, sections, in_use, person, loaded FROM documents_before;
+DROP TABLE documents_before;"""
 UPGRADES = {2: """UPDATE assistant_draft SET content = json_set(content, '$.view', 'business')
-    WHERE json_extract(content, '$.view') = 'airport';"""}  # the airport view became the business view
+    WHERE json_extract(content, '$.view') = 'airport';""", 3: NAMED, 4: NAMED}  # 2: the airport view became the business view; 3: other roles; 4: the duty officer became the duty manager
 
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="assistant", version=2, schema=SCHEMA, create=create, wait=wait, upgrades=UPGRADES)
+        super().__init__(path, area="assistant", version=4, schema=SCHEMA, create=create, wait=wait, upgrades=UPGRADES)
 
     def add(self, table, **values):
         names, marks = ", ".join(values), ", ".join("?" * len(values))

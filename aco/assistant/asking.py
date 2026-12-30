@@ -38,6 +38,7 @@ def use(model, task, records, language, people, about=None, reader=None):
     state: answered, or late, failed or broken without an answer. A broken answer is asked for once more.
     """
     began, sent, received, tries, left, wrong = time.monotonic(), [], [], 2, model.settings["queries"], None
+    rounds = forms.ROUNDS.get(task, 1)
     form = forms.FORMS[task]
     rules = forms.RULES.replace("{language}", language["name"]).replace("{form}", json.dumps(form))
     while True:
@@ -53,7 +54,8 @@ def use(model, task, records, language, people, about=None, reader=None):
         elif state == "answered" and answer.get("need") and left:
             for asked in answer["need"][:left]:
                 records.query(asked)
-                left -= 1
+            rounds -= 1
+            left = left - len(answer["need"][:left]) if rounds else 0
             continue
         return {"state": state, "answer": answer if state == "answered" else None,
                 "seconds": round(time.monotonic() - began, 2), "input": sent, "output": received}

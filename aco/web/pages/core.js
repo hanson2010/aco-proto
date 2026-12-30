@@ -8,7 +8,8 @@ export const S = {
   theme: kept('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   run: Number(kept('run')) || null, // an older run that a person looks at, in every page of the browser; null is the latest one
   chart: {from: 0, span: 360, left: null}, // the gate chart: seconds moved from now, minutes held, and where it is scrolled
-  texts: {}, people: [], rights: {}, names: null, data: null, route: null, live: {active: false, speed: 30}, ran: null, plan: null, unread: 0, plan_up: null,
+  texts: {}, people: [], rights: {}, escalated: [], names: null, data: null, route: null, live: {active: false, speed: 30}, ran: null, plan: null, unread: 0, plan_up: null,
+  talk: [], asking: null, // questions to the agent with their answers, and what ACO now asks the LLM by itself: {task, incident}
   open: null, detail: null, sheet: null, // the side panel: a resource, or a title with lines or resources
   trail: [], at: -1, // what the panel showed since it was opened: {open or sheet, detail, top}, and which of them it shows now
   filter: null, speakers: false, view: null, kind: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
@@ -92,10 +93,9 @@ export const nm = id => resource(id)[0]
 export const type = id => S.names.types[resource(id)[1]] || ['', '', false]
 export const metric = (id, name) => S.names.metrics[resource(id)[1]]?.[name] || [name, '']
 export const unit = text => !text || text == 'count' ? '' : ` ${text}`
-export const may = right => {
-  const role = S.people.find(item => item.name == S.person)?.role
-  return Boolean(S.rights[role]?.includes(right))
-}
+export const roleOf = () => S.people.find(item => item.name == S.person)?.role
+/** about: the incident, action or work order: a duty manager may act on what was escalated to them. */
+export const may = (right, about) => Boolean(S.rights[roleOf()]?.includes(right) || about?.escalated && roleOf() == 'duty-manager' && S.escalated.includes(right))
 
 /** abnormal, reached (depends on a cause), normal or unknown. */
 export const ORDER = ['abnormal', 'reached', 'normal', 'unknown']

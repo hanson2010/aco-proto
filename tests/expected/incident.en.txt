@@ -63,7 +63,7 @@ Resources in this incident:
   Flight search (it:application:fids-search): abnormal
   Flight information database (it:database:fids-01): abnormal
   Flight information gateway (it:gateway:flight-info): abnormal
-Alerts received: 12, after combining: 12, incidents: 1, messages: 3 to 3 people, escalations: 2
+Alerts received: 12, after combining: 12, incidents: 1, messages: 3 to 4 people, escalations: 3
 Actions:
   08:12:30  Action 1, Undo the configuration change: proposed
 No similar earlier incident was found.

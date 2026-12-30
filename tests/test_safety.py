@@ -66,7 +66,7 @@ class Scenarios(Airport):
         self.assertTrue(self.incidents.flights(1)["flights"])
         for language, text in (("en", "Assign another gate"), ("zh-CN", "另行分配登机口")):
             self.assertIn(text, self.run_aco("incident", "1", "--view", "business", "--lang", language)[1])
-        for call in ((self.actions.approve, 1, "Li"), (self.actions.request, 1, "secure-bridge", "Zhao")):
+        for call in ((self.actions.approve, 1, "Zhao"), (self.actions.request, 1, "secure-bridge", "Zhao")):
             self.assertEqual(self.problems(*call), [("refused.only_people", {"id": BRIDGE})])
         self.assertEqual([item["kind"] for item in self.incidents.show(1)["events"]].count("refused"), 1)
         self.assertEqual(shown["nearby"], [])
@@ -141,8 +141,8 @@ class Scenarios(Airport):
         found = {item["resource"]: item for item in self.actions.inspections(1)}
         self.assertEqual((len(found[APPROACH]["missed"]), len(found[CIRCUIT]["missed"])), (7, 21))
         sent = [item for item in self.graph_area.people.sent(run=1) if item["reason"].startswith("inspection")]
-        self.assertEqual({name: sum(item["person"] == name for item in sent) for name in ("Li", "Zhao")},
-                         {"Li": 28, "Zhao": 28})
+        self.assertEqual({name: sum(item["person"] == name for item in sent) for name in ("Li", "Zhao", "Qian")},
+                         {"Li": 0, "Zhao": 28, "Qian": 28})
         self.assertIn("Missed inspection", self.run_aco("messages", "--by", "Zhao")[1])
 
 
@@ -206,19 +206,19 @@ class FireAlarm(Recovery):
         self.assertEqual(self.kinds()[-1], "withdrawn")
         self.assertEqual(self.actions.show(1)["records"][-1]["reason"][1]["area"]["en"], "Server room B")
         self.assertIn("work_order.fire_alarm", self.reasons(incident=1))
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_withdrawn")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_withdrawn")
         self.assertEqual(len(self.actions.list()), 1)
         # Alarm, end of the signal, and the word of an admin.
         self.assertIn("fire alarm since", self.run_aco("alarms")[1])
-        self.assertEqual(self.refused(self.actions.alarm_over, ROOM_B, "safe", "Li"), "refused.alarm_active")
+        self.assertEqual(self.refused(self.actions.alarm_over, ROOM_B, "safe", "Zhao"), "refused.alarm_active")
         self.simulation.go_on(minutes=3)
         self.assertEqual((self.actions.alarms(1)[0]["state"], self.actions.alarms(1)[0]["blocked"]), ("normal", True))
-        self.assertIn("until an admin says", self.run_aco("alarms")[1])
+        self.assertIn("until a supervisor says", self.run_aco("alarms")[1])
         self.assertEqual(len(self.actions.list()), 1)
-        self.assertEqual(self.refused(self.actions.alarm_over, ROOM_B, "safe", "Zhao"), "refused.role")
-        self.assertEqual(self.refused(self.actions.alarm_over, ROOM_B, "", "Li"), "refused.no_note")
-        self.assertEqual(self.run_aco("alarm-over", ROOM_B, "--note", "false alarm", "--by", "Li")[0], 0)
-        self.assertEqual(self.refused(self.actions.alarm_over, ROOM_B, "safe", "Li"), "refused.no_alarm")
+        self.assertEqual(self.refused(self.actions.alarm_over, ROOM_B, "safe", "Qian"), "refused.role")
+        self.assertEqual(self.refused(self.actions.alarm_over, ROOM_B, "", "Zhao"), "refused.no_note")
+        self.assertEqual(self.run_aco("alarm-over", ROOM_B, "--note", "false alarm", "--by", "Zhao")[0], 0)
+        self.assertEqual(self.refused(self.actions.alarm_over, ROOM_B, "safe", "Zhao"), "refused.no_alarm")
         self.again()
         self.simulation.go_on(minutes=1)
         self.assertEqual([item["state"] for item in self.actions.list()], ["withdrawn", "rehearsed"])
@@ -239,7 +239,7 @@ class FireAlarm(Recovery):
         order = next(item for item in self.actions.work_orders() if item["reason"][0] == "work_order.fire_not_undone")
         self.assertTrue(order["steps"])
 
-    def test_silent_panel_needs_two_admins(self):
+    def test_silent_panel_needs_two_approvals(self):
         self.start(self.fire(at_minute=None, silent=[{"resource": PANEL_B, "at_minute": 1}]))
         self.assertEqual(self.result["state"], "waiting")
         self.assertEqual(self.actions.alarms(1)[0]["state"], "unknown")
@@ -248,16 +248,16 @@ class FireAlarm(Recovery):
         shown = self.actions.show(number)
         self.assertEqual((shown["risk"]["level"], shown["approvals_needed"], shown["risk"]["factors"]["fire_unknown"]),
                          ("high", 2, ROOM_B))
-        self.assertIn("sends no data, so two admins", self.run_aco("action", str(number))[1])
+        self.assertIn("sends no data, so two people", self.run_aco("action", str(number))[1])
         panel = next(item for item in self.incidents.list(1) if item["cause"] == PANEL_B)
-        self.assertEqual({item["person"] for item in self.graph_area.people.sent(incident=panel["number"])} & {"Li", "Zhao"},
-                         {"Li", "Zhao"})
+        self.assertEqual({item["person"] for item in self.graph_area.people.sent(incident=panel["number"])} & {"Li", "Sun", "Zhao"},
+                         {"Sun", "Zhao"})
         incident = shown["incident"]
         if not self.incidents.show(incident)["confirmed"]:
             self.incidents.confirm_cause(incident, DATABASE, "Zhao")
-        self.assertEqual(self.actions.approve(number, "Li"), 1)
-        self.assertEqual(self.refused(self.actions.approve, number, "Li"), "refused.same_admin")
-        self.assertEqual(self.actions.approve(number, "Wang"), 0)
+        self.assertEqual(self.actions.approve(number, "Zhao"), 1)
+        self.assertEqual(self.refused(self.actions.approve, number, "Zhao"), "refused.same_admin")
+        self.assertEqual(self.actions.approve(number, "Sun"), 0)
         self.simulation.go_on()
         self.assertEqual(self.kinds(number)[-1], "verified")
 

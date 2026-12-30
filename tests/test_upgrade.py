@@ -1,10 +1,16 @@
 """Databases of older versions: before actions existed, before priorities and people existed, and before the business view."""
+import concurrent.futures
 import sqlite3
+import tempfile
+import threading
+from pathlib import Path
 from unittest import mock
 
+from aco.assistant import store as assistant
 from aco.assistant.store import Store as AssistantStore
 from aco.incidents import store as incidents
 from aco.people import store as people
+from aco.pkg.db import Database
 
 from .support import Airport, Case, enter
 from .test_actions import Recovery
@@ -19,7 +25,7 @@ DROP TABLE newer;
 
 BEFORE_LINES = """
 PRAGMA foreign_keys = OFF;
-DROP TABLE incidents_fixed; DROP TABLE actions_without; DROP TABLE actions_ask; DROP TABLE actions_asked; DROP TABLE actions_check;
+DROP TABLE incidents_fixed; DROP TABLE actions_without; DROP TABLE actions_ask; DROP TABLE actions_asked; DROP TABLE actions_check; DROP TABLE actions_runbook;
 ALTER TABLE incidents_maintenance DROP COLUMN held; ALTER TABLE incidents_maintenance DROP COLUMN planned;
 ALTER TABLE incidents_maintenance DROP COLUMN postponed_by;
 ALTER TABLE incidents_incident DROP COLUMN cause_agreement;
@@ -94,7 +100,7 @@ class BeforeEquipment(Recovery):
 class BeforePriorities(Recovery):
     def test_everything_is_kept_and_nobody_has_a_role(self):
         self.approved()
-        self.incidents.close(1, "Li") if self.incidents.show(1)["state"] == "open" else None
+        self.incidents.close(1, "Zhao") if self.incidents.show(1)["state"] == "open" else None
         self.reviews.update()
         before = self.incidents.show(1), self.actions.show(1), self.actions.work_orders(), self.reviews.show(1)
         self.close_all()
@@ -104,9 +110,10 @@ class BeforePriorities(Recovery):
         code, _, error = self.run_aco("incidents")
         self.assertEqual(code, 1, error)
         self.assertEqual(self.run_aco("person", "Li", "--role", "admin")[0], 0)
+        self.assertEqual(self.run_aco("person", "Zhao", "--role", "supervisor", "--by", "Li")[0], 0)
         self.open()
         people = self.graph_area.people
-        self.assertEqual([item["name"] for item in people.list()], ["Li"])
+        self.assertEqual([item["name"] for item in people.list()], ["Li", "Zhao"])
         after = self.incidents.show(1), self.actions.show(1), self.actions.work_orders(), self.reviews.show(1)
         for name in ("alerts", "candidates", "confidence", "trigger", "state", "closed_by", "recovery"):
             self.assertEqual(before[0][name], after[0][name], name)
@@ -157,7 +164,7 @@ class OlderDatabase(Airport):
             else:
                 self.assertEqual(self.before[name], after[name])
         self.assertEqual(self.simulation.runs()[0]["right"], True)
-        self.incidents.close(1, "Li")
+        self.incidents.close(1, "Zhao")
         self.reviews.update()
         self.assertFalse(self.reviews.show(1)["response"]["known"])  # the older run did not store its faults
         self.act()
@@ -187,7 +194,7 @@ class BeforeBusinessView(Case):
             store(self.database, create=True).close()
         db = sqlite3.connect(self.database, isolation_level=None)
         db.executescript("DROP TABLE people_session; DROP TABLE people_signin; DROP TABLE people_person;"
-                         + people.PERSON.replace("'business'", "'airport'") + """
+                         + people.EARLIER.replace("'business'", "'airport'") + """
             INSERT INTO people_person VALUES ('Li', 'admin', NULL, 'airport', NULL, 'Li', '2026-12-01');
             INSERT INTO people_person VALUES ('Wang', 'user', NULL, 'technical', NULL, 'Li', '2026-12-01');
             INSERT INTO people_message VALUES (1, 'Li', 1, NULL, 'new', 0, '{}', NULL, NULL);
@@ -197,12 +204,12 @@ class BeforeBusinessView(Case):
         for store in (people.Store, AssistantStore):
             store(self.database).close()
         db = sqlite3.connect(self.database)
-        self.assertEqual(db.execute("SELECT name, view FROM people_person ORDER BY name").fetchall(),
-                         [("Li", "business"), ("Wang", "technical")])
+        self.assertEqual(db.execute("SELECT name, view, role FROM people_person ORDER BY name").fetchall(),
+                         [("Li", "business", "admin"), ("Wang", "technical", "supervisor")])
         self.assertEqual(db.execute("SELECT person FROM people_message").fetchall(), [("Li",)])
         self.assertEqual(db.execute("SELECT json_extract(content, '$.view') FROM assistant_draft").fetchall(), [("business",)])
         self.assertEqual(db.execute("SELECT area, version FROM area_version WHERE area IN ('people', 'assistant') ORDER BY area").fetchall(),
-                         [("assistant", 2), ("people", 3)])
+                         [("assistant", 4), ("people", 5)])
         db.close()
         with people.Store(self.database) as store:
             store.update("Wang", view="business")
@@ -210,3 +217,73 @@ class BeforeBusinessView(Case):
                 store.update("Wang", view="airport")
             with self.assertRaises(sqlite3.IntegrityError):
                 store.db.execute("INSERT INTO people_message VALUES (2, 'Nobody', 1, NULL, 'new', 0, '{}', NULL, NULL)")
+
+
+class EarlierRoles(Case):
+    """People were viewers, users and admins; documents named the least of these roles."""
+
+    def test_people_and_documents_get_the_new_roles(self):
+        document = assistant.DOCUMENT.replace("'viewer', 'duty-manager', 'engineer', 'supervisor', 'admin'", "'viewer', 'user', 'admin'")
+        for store in (people.Store, AssistantStore):
+            store(self.database, create=True).close()
+        db = sqlite3.connect(self.database, isolation_level=None)
+        db.executescript(f"""DROP TABLE people_person; {people.EARLIER}{people.PASSWORD} DROP TABLE assistant_document; {document}
+            INSERT INTO people_person VALUES ('Li', 'admin', NULL, 'business', NULL, 'Li', '2026-12-01', 'hash', 0);
+            INSERT INTO people_person VALUES ('Zhao', 'user', 'en', 'technical', '{{"services": ["x"]}}', 'Li', '2026-12-01', 'other', 1);
+            INSERT INTO people_person VALUES ('Chen', 'viewer', NULL, 'technical', NULL, 'Li', '2026-12-01', NULL, 0);
+            INSERT INTO people_person VALUES ('Gone', NULL, NULL, 'technical', NULL, 'Li', '2026-12-01', NULL, 0);
+            INSERT INTO people_session VALUES ('token', 'Zhao', '::1', 1, 1);
+            INSERT INTO people_message VALUES (1, 'Zhao', 1, NULL, 'new', 0, '{{}}', NULL, NULL);
+            INSERT INTO assistant_document VALUES (1, 'a', 'A', '1', 'x', '2026', 'en', 'user', 0, '[]', 1, 'Li', '2026');
+            UPDATE area_version SET version = 3 WHERE area = 'people'; UPDATE area_version SET version = 2 WHERE area = 'assistant';""")
+        before = {row[0]: row for row in db.execute("SELECT name, language, view, choice, password, must_change FROM people_person")}
+        db.close()
+        for store in (people.Store, AssistantStore):
+            store(self.database).close()
+        db = sqlite3.connect(self.database)
+        self.assertEqual(dict(db.execute("SELECT name, role FROM people_person")),
+                         {"Li": "admin", "Zhao": "supervisor", "Chen": "viewer", "Gone": None})
+        self.assertEqual({row[0]: row for row in db.execute("SELECT name, language, view, choice, password, must_change FROM people_person")}, before)
+        self.assertEqual(db.execute("SELECT role FROM assistant_document").fetchall(), [("engineer",)])
+        self.assertEqual([db.execute(f"SELECT person FROM people_{name}").fetchall() for name in ("session", "message")], [[("Zhao",)]] * 2)
+        self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        db.close()
+
+    def test_duty_officers_become_duty_managers(self):
+        for store in (people.Store, AssistantStore):
+            store(self.database, create=True).close()
+        person, document = (table.replace("duty-manager", "duty-officer") for table in (people.PERSON, assistant.DOCUMENT))
+        db = sqlite3.connect(self.database, isolation_level=None)
+        db.executescript(f"""DROP TABLE people_person; {person}{people.PASSWORD} DROP TABLE assistant_document; {document}
+            INSERT INTO people_person VALUES ('Li', 'admin', NULL, 'business', NULL, 'Li', '2026-12-01', 'hash', 0);
+            INSERT INTO people_person VALUES ('Chen', 'duty-officer', 'en', 'technical', NULL, 'Li', '2026-12-01', 'other', 1);
+            INSERT INTO people_message VALUES (1, 'Chen', 1, NULL, 'new', 0, '{{}}', NULL, NULL);
+            INSERT INTO assistant_document VALUES (1, 'a', 'A', '1', 'x', '2026', 'en', 'duty-officer', 0, '[]', 1, 'Li', '2026');
+            UPDATE area_version SET version = 4 WHERE area = 'people'; UPDATE area_version SET version = 3 WHERE area = 'assistant';""")
+        db.close()
+        for store in (people.Store, AssistantStore):
+            store(self.database).close()
+        db = sqlite3.connect(self.database)
+        self.assertEqual(db.execute("SELECT name, role, password, must_change FROM people_person ORDER BY name").fetchall(),
+                         [("Chen", "duty-manager", "other", 1), ("Li", "admin", "hash", 0)])
+        self.assertEqual(db.execute("SELECT role FROM assistant_document").fetchall(), [("duty-manager",)])
+        self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        db.close()
+
+
+class OpenedTogether(Case):
+    def test_pages_that_open_a_database_at_the_same_moment(self):
+        """One of them creates or upgrades the tables; the others go on with what it made."""
+        schema = "CREATE TABLE one (a TEXT) STRICT;"
+
+        def opened(path, start, *wanted):
+            start.wait()
+            Database(path, "one", *wanted).close()
+
+        with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(6) as pool:
+            for number in range(10):
+                path = Path(folder) / f"{number}.db"
+                for wanted in ((1, schema, True), (2, schema, False, 5.0, {2: "ALTER TABLE one ADD COLUMN b TEXT;"})):
+                    start = threading.Barrier(6)
+                    for one in [pool.submit(opened, path, start, *wanted) for _ in range(6)]:
+                        one.result()

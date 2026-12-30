@@ -57,7 +57,7 @@ class Supplies:
     def _begin(self, run, circuit, now, expected, highest):
         number = self.store.add("supply", run=run, resource=circuit, since=now, expected=expected, highest=highest,
                                 loads=dump(self.cooling.consumers(run, circuit)))
-        names = [item["name"] for item in self.people.list() if item["role"] in ("user", "admin")]
+        names = self.people.told("work")
         self.people.send(names, run, f"supply:{number}", now, ("message.supply", {
             "resources": [self.signals.resources[circuit]["name"]], "highest": highest}))
 

@@ -22,7 +22,7 @@ The system SHALL state the cause kind `reported` for a resource that reports an 
 The system SHALL only give advice for fence sections, staff doors and their controllers.
 
 #### Scenario: Approval
-- **WHEN** an admin approves the advice for a fence section
+- **WHEN** a supervisor approves the advice for a fence section
 - **THEN** the system refuses, because only people can do it
 
 ### Requirement: Sections that are not watched

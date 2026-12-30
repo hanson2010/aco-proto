@@ -73,8 +73,8 @@ class Decisions(Recovery):
         self.assertIn("apt:service:flight-displays-east", waiting["failing"])
         self.assertIsNotNone(waiting["remaining"])
         self.assertIsNone(waiting["later"])
-        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.role")
-        self.assertEqual(self.actions.approve(1, "Li"), 0)
+        self.assertEqual(self.refused(self.actions.approve, 1, "Qian"), "refused.role")
+        self.assertEqual(self.actions.approve(1, "Zhao"), 0)
 
     def test_unknown_load_is_a_peak(self):
         self.start(self.scenario(flight_load=[]))
@@ -85,27 +85,28 @@ class Decisions(Recovery):
         self.assertEqual((self.actions.show(1)["risk"]["level"], self.actions.show(1)["state"]), ("low", "verified"))
         self.assertEqual(self.start(self.restart((0, "peak")))["state"], "waiting")
         self.assertEqual((self.actions.show(2)["risk"]["level"], self.actions.show(2)["tier"]), ("medium", "T1"))
-        self.actions.approve(2, "Wang")
+        self.actions.approve(2, "Sun")
         self.simulation.go_on()
         self.assertEqual(self.actions.show(2)["state"], "verified")
 
-    def test_two_admins(self):
+    def test_two_approvals(self):
         self.start(self.working((0, "peak")))
         self.assertEqual((self.actions.show(1)["risk"]["level"], self.actions.show(1)["approvals_needed"]), ("high", 2))
-        self.assertEqual(self.actions.approve(1, "Li"), 1)
+        self.assertEqual(self.actions.approve(1, "Zhao"), 1)
         self.assertEqual(self.actions.show(1)["state"], "approved_once")
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.same_admin")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.same_admin")
         self.simulation.go_on(minutes=1)
         self.assertNotIn("started", self.kinds())
-        self.assertEqual(self.actions.approve(1, "Wang"), 0)
+        self.assertEqual(self.actions.approve(1, "Sun"), 0)
         self.simulation.go_on()
-        self.assertEqual((self.actions.show(1)["state"], self.actions.show(1)["approvals"]), ("verified", ["Li", "Wang"]))
+        self.assertEqual((self.actions.show(1)["state"], self.actions.show(1)["approvals"]), ("verified", ["Zhao", "Sun"]))
 
     def test_only_one_approval(self):
         self.start(self.working((0, "peak")))
         before = self.run_aco("action", "1")[1]
-        self.graph_area.people.set_role("Wang", "user", "Li")
-        self.assertNotEqual(self.run_aco("action", "1")[1], before)  # it says that there are too few admins
+        for name in ("Zhao", "Sun", "Wang"):
+            self.graph_area.people.set_role(name, "engineer", "Li")
+        self.assertNotEqual(self.run_aco("action", "1")[1], before)  # it says that there are too few who may approve
         self.actions.approve(1, "Li")
         while self.simulation.runs()[-1]["state"] == "waiting":
             self.simulation.go_on()
@@ -116,20 +117,20 @@ class Decisions(Recovery):
     def test_peak_begins_after_the_approval(self):
         self.start(self.working((0, "normal")))
         self.assertEqual(self.actions.show(1)["risk"]["level"], "medium")
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.load_from_now_on("peak")
         self.assertEqual(self.simulation.go_on()["state"], "waiting")
         found = self.actions.show(1)
         self.assertEqual((found["state"], found["risk"]["level"], found["approvals"], found["approvals_needed"]),
                          ("risk_risen", "high", [], 2))
-        self.assertEqual([self.actions.approve(1, name) for name in ("Li", "Wang")], [1, 0])
+        self.assertEqual([self.actions.approve(1, name) for name in ("Zhao", "Sun")], [1, 0])
         self.simulation.go_on()
         self.assertEqual(self.actions.show(1)["state"], "verified")
 
     def test_restart_needs_approval_when_the_peak_has_begun(self):
         self.start(self.restart((0, "peak")))
         self.load_from_now_on("low")
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.load_from_now_on("peak")
         self.assertEqual(self.simulation.go_on()["state"], "waiting")
         found = self.actions.show(1)
@@ -143,8 +144,8 @@ class Decisions(Recovery):
 
     def test_risk_falls_after_the_approval(self):
         self.start(self.working((0, "peak")))
-        self.actions.approve(1, "Li")
-        self.actions.approve(1, "Wang")
+        self.actions.approve(1, "Zhao")
+        self.actions.approve(1, "Sun")
         self.load_from_now_on("low")
         self.simulation.go_on()
         self.assertEqual(self.actions.show(1)["state"], "verified")
@@ -200,7 +201,7 @@ class Requests(Recovery):
         for name, key in (("add-capacity", "refused.runbook_unfit"), ("none", "refused.runbook_unfit"),
                           (self.actions.show(1)["runbook"], "refused.runbook_tried")):
             self.assertEqual(self.refused(self.actions.request, 1, name, "Zhao"), key)
-        self.actions.reject(1, "x", "Li")
+        self.actions.reject(1, "x", "Zhao")
         while self.simulation.runs()[-1]["state"] == "waiting":
             self.simulation.go_on()
         self.assertEqual(self.refused(self.actions.request, 1, "restart-database", "Zhao"), "refused.run_ended")
@@ -208,7 +209,7 @@ class Requests(Recovery):
 
 class WholeChain(Recovery):
     def test_from_message_to_review(self):
-        """The same commands as people would type: a viewer, a user and two admins."""
+        """The same commands as people would type: a duty manager, an engineer, a supervisor and an admin."""
         def aco(person, *arguments):
             return self.run_aco(*arguments, "--by", person)[0]
 
@@ -216,11 +217,11 @@ class WholeChain(Recovery):
         self.assertEqual([aco(name, "run", "configuration-fault") for name in ("Chen", "Zhao")], [1, 0])
         self.assertIn("P0", self.run_aco("messages", "--by", "Zhao")[1])
         self.assertEqual([aco(name, "take", "1") for name in ("Chen", "Zhao", "Li")], [1, 0, 1])
-        self.assertEqual([aco(name, "approve", "1") for name in ("Chen", "Zhao", "Wang")], [1, 1, 0])
-        self.assertEqual([aco(name, "continue") for name in ("Chen", "Zhao")], [1, 0])
+        self.assertEqual([aco(name, "approve", "1") for name in ("Chen", "Qian", "Zhao")], [1, 1, 0])
+        self.assertEqual([aco(name, "continue") for name in ("Chen", "Qian")], [1, 0])
         self.assertEqual([aco(name, "review", "1") for name in ("Nobody", "Chen")], [1, 0])
-        self.assertEqual([aco(name, "accept", "1") for name in ("Zhao", "Li")], [1, 0])
-        self.assertEqual([aco(name, "follow-up", "1", "--done") for name in ("Chen", "Zhao")], [1, 0])
+        self.assertEqual([aco(name, "accept", "1") for name in ("Qian", "Zhao")], [1, 0])
+        self.assertEqual([aco(name, "follow-up", "1", "--done") for name in ("Chen", "Qian")], [1, 0])
         self.open()
         self.assertEqual(self.actions.show(1)["state"], "verified")
         self.assertEqual(self.incidents.show(1)["taken_by"], "Zhao")

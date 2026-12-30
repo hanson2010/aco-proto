@@ -233,6 +233,7 @@
   "urgent": false,
   "priority": "P0",
   "taken_by": null,
+  "escalated": true,
   "candidates": [
     {
       "against": [],
@@ -1114,7 +1115,16 @@
       "at": "2026-12-12T00:15:45Z",
       "kind": "escalated",
       "person": null,
-      "minutes": 5
+      "minutes": 5,
+      "to": "supervisor"
+    },
+    {
+      "number": 6,
+      "at": "2026-12-12T00:20:45Z",
+      "kind": "escalated",
+      "person": null,
+      "minutes": 10,
+      "to": "duty-manager"
     }
   ],
   "noise": {
@@ -1122,8 +1132,8 @@
     "combined": 12,
     "incidents": 1,
     "messages": 3,
-    "people": 3,
-    "escalations": 2
+    "people": 4,
+    "escalations": 3
   },
   "maintenance": [],
   "similar": [],

@@ -6,7 +6,7 @@ from ..pkg.db import Database
 PERSON = """
 CREATE TABLE people_person (
     name TEXT PRIMARY KEY,
-    role TEXT CHECK (role IN ('admin', 'user', 'viewer')),
+    role TEXT CHECK (role IN ('viewer', 'duty-manager', 'engineer', 'supervisor', 'admin')),
     language TEXT,
     view TEXT NOT NULL DEFAULT 'technical' CHECK (view IN ('business', 'technical')),
     choice TEXT CHECK (choice IS NULL OR json_valid(choice)),
@@ -37,9 +37,11 @@ CREATE TABLE people_refusal (
 CREATE INDEX people_message_incident ON people_message (incident);
 """
 # Passwords and sign-ins, for ACO on a server. A password is kept as a salted scrypt hash, a sign-in by the hash of its token.
-ACCESS = """
+PASSWORD = """
 ALTER TABLE people_person ADD COLUMN password TEXT;
 ALTER TABLE people_person ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0 CHECK (must_change IN (0, 1));
+"""
+ACCESS = PASSWORD + """
 CREATE TABLE people_session (
     token TEXT PRIMARY KEY,
     person TEXT NOT NULL REFERENCES people_person (name),
@@ -61,19 +63,29 @@ SCHEMA += ACCESS
 
 # The airport view became the business view. A CHECK cannot change, so the table is made again; messages refer to it,
 # so their check waits until the end.
+EARLIER = PERSON.replace("'viewer', 'duty-manager', 'engineer', 'supervisor', 'admin'", "'admin', 'user', 'viewer'")  # the roles until version 3
+NAMED = f"""
+PRAGMA defer_foreign_keys = ON;
+CREATE TEMP TABLE people_before AS SELECT * FROM people_person;
+DROP TABLE people_person;
+{PERSON}{PASSWORD}
+INSERT INTO people_person SELECT name,
+    CASE role WHEN 'duty-officer' THEN 'duty-manager' WHEN 'user' THEN 'supervisor' ELSE role END,
+    language, view, choice, changed_by, changed, password, must_change FROM people_before;
+DROP TABLE people_before;"""  # 4: other roles; 5: the duty officer became the duty manager, beside viewers
 UPGRADES = {2: f"""
 PRAGMA defer_foreign_keys = ON;
 CREATE TEMP TABLE people_before AS SELECT * FROM people_person;
 DROP TABLE people_person;
-{PERSON}
+{EARLIER}
 INSERT INTO people_person SELECT name, role, language, CASE view WHEN 'airport' THEN 'business' ELSE view END, choice,
     changed_by, changed FROM people_before;
-DROP TABLE people_before;""", 3: ACCESS}
+DROP TABLE people_before;""", 3: ACCESS, 4: NAMED, 5: NAMED}
 
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="people", version=3, schema=SCHEMA, create=create, wait=wait, upgrades=UPGRADES)
+        super().__init__(path, area="people", version=5, schema=SCHEMA, create=create, wait=wait, upgrades=UPGRADES)
 
     def people(self):
         """Everyone with a role. A removed person keeps the name without one."""

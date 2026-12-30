@@ -29,7 +29,7 @@ rules, actions, events and decisions, each with the word that is usual for ontol
 airport one relation both between two types and between two of their resources; each type with its fields, metrics, rules,
 runbooks and resources and a diagram of its relations; its types of relations, drawn with the direction in which a failure
 runs, and the types that they connect; the rules that data must fulfil, that ACO concludes from and that limit actions;
-its runbooks with their tiers; and the decisions of people with the least role for each. Each page SHALL say beside its title which parts of the model it shows.
+and the decisions of people with the least role for each. Each page SHALL say beside its title which parts of the model it shows.
 
 #### Scenario: A new type in the catalogue
 - **WHEN** a type of resource is added to the catalogue and loaded
@@ -38,6 +38,16 @@ its runbooks with their tiers; and the decisions of people with the least role f
 #### Scenario: Type of a resource
 - **WHEN** a person clicks the type in the side panel of a conveyor
 - **THEN** the help page shows the type with its fields, metrics and relations
+
+### Requirement: Cause scoring
+The help page SHALL show with incidents how the scores of causes are calculated, with the values in use: how each check gives
+points, how the confidence follows from the first two scores, how earlier incidents count, a worked example, the limits for a
+likely and an unknown cause, and when alerts become an incident. It SHALL say that the LLM gives no points. "Rules" SHALL
+name only the rules of the model.
+
+#### Scenario: Other values in the catalogue
+- **WHEN** the points or limits in the catalogue are changed and ACO is started again
+- **THEN** the page shows the new values
 
 ### Requirement: Complete help texts
 Every mark SHALL have an explanation and a topic in each offered language, and every explanation SHALL belong to a mark

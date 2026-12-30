@@ -23,15 +23,15 @@ Confirm uncertain entries. Until then, `impact` and `causes` do not use them:
 
 ```
 python -m aco pending
-python -m aco confirm mec:generator:gen-1 POWERS mec:circuit:it-a
+python -m aco confirm mec:generator:gen-1 POWERS mec:circuit:it-a --by Li
 ```
 
 Load a second source and decide where it disagrees. Until then, the value of the first source counts:
 
 ```
-python -m aco load catalogue/second-source --source bhs-export --by Wang
+python -m aco load catalogue/second-source --source bhs-export --by Li
 python -m aco conflicts
-python -m aco decide 1 --use current
+python -m aco decide 1 --use current --by Li
 ```
 
 List entries that were not confirmed within the last 180 days:
@@ -59,7 +59,7 @@ downtime that each service has left, and report a problem:
 
 ```
 python -m aco messages
-python -m aco take 1 --by Zhao
+python -m aco take 1 --by Wang
 python -m aco incident 1 --view business
 python -m aco services
 python -m aco report apt:service:passenger-wifi --text "No connection at gate 12" --by Zhao
@@ -78,8 +78,8 @@ python -m aco quiet mec:baggage-belt:01 --minutes 90
 
 Flight data that is older than 15 minutes is marked, and the flight load then counts as unknown.
 
-Admins and users receive messages about P0, P1 and P2. If nobody takes charge within 5, 15 or 60 simulated
-minutes, all admins are told. To receive fewer messages, and to see the business view at first:
+Supervisors and engineers receive messages about P0, P1 and P2. If nobody takes charge within 5, 15 or 60 simulated
+minutes, the supervisors are told, and after the same time again the duty managers, who can then act on the incident. To receive fewer messages, and to see the business view at first:
 
 ```
 python -m aco choices --priority P0,P1 --service apt:service:flight-displays-east --view business
@@ -106,7 +106,7 @@ them:
 
 ```
 python -m aco work-orders --run 1
-python -m aco finish 1 --note "Setting restored" --by Wang
+python -m aco finish 1 --note "Setting restored" --by Zhao
 ```
 
 ## Actions and reviews
@@ -115,7 +115,7 @@ Let ACO act in the simulation. A run then stops its clock when an action needs y
 action, approve it, and let the run go on:
 
 ```
-python -m aco mode act
+python -m aco mode act --by Li
 python -m aco run configuration-fault
 python -m aco action 2
 python -m aco approve 2
@@ -191,9 +191,9 @@ An admin can let ACO learn to warn of conveyor wear earlier. `learn` simulates m
 the usual rule and stores it as a version. `learned` lists the versions; only one that is better than the rule can be used:
 
 ```
-python -m aco learn
+python -m aco learn --by Li
 python -m aco learned
-python -m aco learned --use 1
+python -m aco learned --use 1 --by Li
 ```
 
 If only the learned version warns, ACO asks for an inspection and proposes no action until a person confirms the cause.
@@ -203,7 +203,7 @@ The warnings of the rule are always shown. `learned --stop` stops its use.
 
 For safety-critical MEC equipment ACO only gives advice: power, airfield lighting, boarding bridges, fire alarms,
 escalators, lifts, the airport fence and staff doors. If a safety limit is exceeded, the incident becomes P0 at once,
-all admins are told, and a work order says what people have to do or decide. `incident` also shows what runs on a UPS
+all supervisors are told, and a work order says what people have to do or decide. `incident` also shows what runs on a UPS
 and for how many minutes. Try a voltage dip:
 
 ```
@@ -213,8 +213,8 @@ python -m aco work-orders
 ```
 
 With a fire alarm, ACO withdraws waiting actions in the area, starts no new ones and undoes none; people receive work
-orders. This lasts until an admin says that the alarm is over, also after the signal has ended. If a fire alarm panel sends
-no data, actions in its area need two different admins. In this scenario a UPS battery overheats before the alarm:
+orders. This lasts until a supervisor says that the alarm is over, also after the signal has ended. If a fire alarm panel sends
+no data, actions in its area need two different people to approve. In this scenario a UPS battery overheats before the alarm:
 
 ```
 python -m aco run ups-battery-hot
@@ -225,7 +225,7 @@ python -m aco alarm-over apt:room:server-room-a --note "Fire brigade has left"
 
 The incident of a fire alarm lists what else was abnormal in the area as a possible cause, not a proven one.
 
-See which airfield lighting inspections are due or missed, and record one. Admins and users are told about missed ones:
+See which airfield lighting inspections are due or missed, and record one. Engineers and supervisors are told about missed ones:
 
 ```
 python -m aco run lighting-insulation
@@ -257,7 +257,7 @@ The failure descriptions of the sample are mostly assumptions; each one states i
 ## Fence, staff doors, terminal lighting and operations center
 
 ACO reads the fence and the staff doors but never opens, locks or resets them. An intrusion is an incident with P0: all
-admins are told, and work orders say what to check and decide. If a fence controller sends no data, its sections are
+supervisors are told, and work orders say what to check and decide. If a fence controller sends no data, its sections are
 `unknown`, not normal.
 
 | Scenario | What happens |
@@ -290,7 +290,7 @@ CO₂, the earlier setting is restored. The saving is an estimate; a saving smal
 not claimed. In `mode advice`, `cooling` only shows what ACO would propose.
 
 See the load of the power circuits. For those that supply the chillers, `supplies` also shows the highest load expected within 60 minutes. Before it exceeds 95% of
-the limit, admins and users receive one message, and `supplies` names the loads that can be reduced and possible measures.
+the limit, supervisors receive one message, and `supplies` names the loads that can be reduced and possible measures.
 Beyond the limit an incident is opened. `incidents` shows which overloads and circuits belong to the same
 flight peak:
 
@@ -307,13 +307,13 @@ In `circuit-overload`, temporary cooling units overload the circuit of the east 
 `chiller-wear` simulates a week in which a chiller needs more and more energy. `incident N --view technical` shows how
 much of the additional energy comes from the chiller, the weather and the passengers.
 
-## Figures
+## Statistics over all runs
 
 See whether operations improve: times to detect and recover, alerts per incident, right causes, the share of confirmed
 causes that were ranked first, results of actions and repeated faults, with three goals. That share is shown from
 `agreement_least` confirmations on, with a warning above `agreement_warn_share`: people may be confirming without
 checking. `--show FIGURE` lists the incidents behind one figure. To compare with the time without ACO, run the same
-scenario again without actions:
+scenario again in `mode advice`, or without actions:
 
 ```
 python -m aco run configuration-fault --without-actions
@@ -321,16 +321,20 @@ python -m aco figures
 python -m aco figures --show recover
 ```
 
+The Reviews page also shows what ACO saved without a fault: after `cooling-day` in both modes, the energy of cooling on that day.
+For equipment that only people may act on, as in `ups-battery-hot`, it shows how long before the safety limit ACO warned.
+
 `figures 1-5 6-10` shows two ranges of runs side by side. `compare N N` compares two runs of the same scenario and
 seed with different settings, for example one with `run NAME --limits fixed`, which uses only fixed limits. Such
-comparison runs do not count in the figures.
+comparison runs do not count in the statistics; only the command line starts them. The Reviews page always shows the time that
+ACO saved, from runs of the same scenario in both modes.
 
 For each approval, and each cause confirmed after a run stopped for it, at least 3 minutes are counted, because a run
 stands still while it waits. How long a fault lasts without
-ACO is an assumption of the scenario. The figures do not prove results at a real airport.
+ACO is an assumption of the scenario. The statistics do not prove results at a real airport.
 
 A fault is repeated if an earlier incident had the same confirmed cause and the same failure. If a preventive record was
-accepted before, `review` and `follow-ups` ask for a check: an admin keeps it with `accept N` or withdraws it with `decline N`.
+accepted before, `review` and `follow-ups` ask for a check: a supervisor keeps it with `accept N` or withdraws it with `decline N`.
 
 ## Runs and data
 
@@ -339,7 +343,7 @@ List the runs, show rejected data, and remove data that is older than its retent
 ```
 python -m aco runs
 python -m aco quarantine
-python -m aco expire
+python -m aco expire --by Li
 ```
 
 ### Start again

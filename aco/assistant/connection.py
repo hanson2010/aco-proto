@@ -16,6 +16,7 @@ KEY = "ACO_LLM_API_KEY"  # the key is read only from here, never from a file
 ENVIRONMENT = {"base_url": "ACO_LLM_BASE_URL", "model": "ACO_LLM_MODEL", "format": "ACO_LLM_FORMAT"}  # they replace the files
 LOCAL = "assistant.local.json"  # settings of this computer that git does not keep; they replace those in assistant.json
 SECRET = ("key", "token", "secret", "password")  # parts of names of fields that a settings file must not have
+BY_ITSELF = 5  # incidents of a run about which ACO asks by itself, at most
 LARGEST = 4_000_000  # bytes of an answer
 
 
@@ -31,6 +32,7 @@ def read_settings(folder):
         content = {name: value for found in files for name, value in found.items()}
         given = {name: os.environ[variable].strip() for name, variable in ENVIRONMENT.items() if os.environ.get(variable, "").strip()}
         content |= given
+        content.setdefault("by_itself", BY_ITSELF)
         address = content.get("base_url")
         parts = urllib.parse.urlsplit(address) if isinstance(address, str) else None
         checks = {"format": content.get("format") in FORMATS,
@@ -38,7 +40,8 @@ def read_settings(folder):
                   "model": isinstance(content.get("model"), str) or address is None,
                   "form": content.get("form") in ("schema", "json"), "outside": isinstance(content.get("outside"), bool),
                   "seconds": is_number(content.get("seconds")) and content["seconds"] > 0,
-                  "queries": isinstance(content.get("queries"), int) and content["queries"] >= 0}
+                  "queries": isinstance(content.get("queries"), int) and content["queries"] >= 0,
+                  "by_itself": type(content["by_itself"]) is int and content["by_itself"] >= 0}
         problems = [problem("refused.bad_type_file", file="assistant.json", item=item) if item not in given else
                     problem("refused.bad_variable", variable=ENVIRONMENT[item]) for item, fits in checks.items() if not fits]
     if problems:

@@ -3,7 +3,7 @@
 Load documents and search them together with failure descriptions, runbooks and closed incidents:
 
 ```
-python -m aco load-documents catalogue/documents
+python -m aco load-documents catalogue/documents --by Li
 python -m aco ask "What tension should the belt have?"
 ```
 
@@ -31,20 +31,32 @@ Environment variables come first, then that file, then `assistant.json`. The tes
 | `model`, `ACO_LLM_MODEL` | Name of the model |
 | `form` | `schema` if the service can keep to a JSON schema, otherwise `json` |
 | `outside` | `true` if the LLM runs outside the airport's systems |
-| `seconds`, `queries` | Longest wait for an answer, and most additional queries for one task |
+| `seconds`, `queries` | Longest wait for each request, and most additional queries for one task. ACO lets the LLM ask for more records once, with a question twice, as every further request takes as long as the first |
+| `by_itself` | Most incidents of a run about which ACO asks the LLM by itself; `0` for never |
 
 | Command | Result |
 |---|---|
-| `ask "QUESTION"` | An answer with its sources |
-| `explain N` | A cause for incident N, with evidence for and against. If it differs from that of the rules, a person has to confirm the cause |
-| `suggest N` | A runbook for incident N, or the draft of a new one. An admin always has to approve the action |
+| `ask "QUESTION"` | An answer with its sources, from the documents and the run. `--incident N` and `--resource ID` say what it is about, `--after N` goes on from an earlier answer |
+| `explain N` | A cause for incident N, with evidence for and against. If it differs from the calculated one, a person has to confirm the cause |
+| `suggest N` | A runbook for incident N, or the draft of a new one. A supervisor always has to approve the action |
 | `lessons --since DATE` | Drafts of preventive records from several closed incidents |
 | `draft-report N`, `draft-report --since DATE` | Draft of a report; `--view business` or `--view technical` |
 | `drafts N`, `accept-draft N`, `decline-draft N --reason TEXT` | Show, accept or decline a draft; `drafts N --export FILE` saves it |
 | `answers N`, `judge N --right` or `--wrong` | Show an earlier answer, and record whether it was right. Later answers about the same resource see this judgement and the cause people confirmed |
-| `measure --start` | Compare the LLM with the rules in all scenarios; without `--start` only the number of requests is shown |
+| `measure --start` | Compare the LLM with the cause scoring in all scenarios; without `--start` only the number of requests is shown |
 | `assistant` | Settings, number of uses and kinds of data sent; `--off` switches the LLM off, `--on` on again |
 
-ACO asks the LLM only when a person uses one of these commands. The LLM only suggests. ACO marks a statement as unsupported if its source does
+## When ACO asks
+
+- **By itself**, in act mode, while a run started on the pages goes on: for the cause of an incident when the scoring is not sure of
+  it, and for an action when no runbook fits or none helped. It asks once for each incident, when its alerts have settled, in the
+  language of the person who started the run. The run does not wait, and goes the same way without an answer, unless the answer
+  suggests a runbook that fits: ACO then proposes it, and a supervisor has to approve it. Runs started with `run` do not ask.
+- **When a person does**: with the commands above, or on the pages with **Ask ACO**, the agent in the side panel. What the person
+  looks at and the last three questions of the conversation go with a question.
+
+Answers stand on the page of the incident, beside the decision of the supervisor and in **What ACO did**, with the mark LLM.
+
+The LLM only suggests. ACO marks a statement as unsupported if its source does
 not exist or does not contain its figures. It cannot check whether a source proves a statement, so compare them. An outside LLM
 never receives names of people, the key, or documents that are not marked for it.

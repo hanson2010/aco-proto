@@ -40,7 +40,7 @@ class Power(Airport):
                          (CIRCUIT, {"mec:chiller:ch-1", "mec:chiller:ch-2"}))
         self.assertTrue(95 < advice["highest"] < 100)
         self.assertEqual(sorted(advice["loads"], key=lambda item: -item["kw"]), advice["loads"])
-        for person, count in (("Li", 1), ("Zhao", 1), ("Chen", 0)):
+        for person, count in (("Li", 0), ("Zhao", 1), ("Chen", 0)):
             found = [item for item in self.graph_area.people.messages(person) if item["text"][0] == "message.supply"]
             self.assertEqual(len(found), count)
         for language, words in (("en", "Start chiller 3"), ("zh-CN", "启动另一回路的 3 号冷水机组")):
@@ -109,9 +109,9 @@ class Peak(Recovery):
         self.assertIn("Separated from incident 1", self.run_aco("incident", "2")[1])
         self.assertEqual(self.incidents.peaks(run)[0]["incidents"], [1])
         for number in self.result["actions"]:
-            self.actions.approve(number, "Li")
+            self.actions.approve(number, "Zhao")
             if self.actions.show(number)["state"] == "approved_once":
-                self.actions.approve(number, "Wang")
+                self.actions.approve(number, "Sun")
         self.result = self.simulation.go_on()
         self.assertTrue(self.result["score"]["right"], self.result["score"])
         self.assertIn(("undo-configuration", "verified"), [(item["runbook"], item["state"]) for item in self.actions.list(run=run)])

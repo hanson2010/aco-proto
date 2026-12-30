@@ -54,6 +54,20 @@ expected answer, and whether a run states a conclusion that the scenario lists a
 - **WHEN** the expected answer in a scenario file is changed and the scenario is run again
 - **THEN** the incident is the same and only the score differs
 
+### Requirement: Explained scenarios
+A scenario file SHALL be able to explain the scenario to people, in every language: what it is about and what to watch, what
+happens at which time, and what ACO should find. The explanation SHALL NOT be part of the scenario that is run or compared.
+The Simulation page SHALL show it closed below each run. Before the run has ended, it SHALL show only what the scenario is
+about, because the rest gives the cause away.
+
+#### Scenario: Run waits for a decision
+- **WHEN** a person opens the explanation below a run that waits
+- **THEN** it says what the scenario is about, and that the rest is shown when the run has ended
+
+#### Scenario: Run has ended
+- **WHEN** a person opens the explanation below a finished run
+- **THEN** it lists what happened, with the simulated times, and what ACO should find
+
 ### Requirement: Adjustable faults
 The system SHALL let a scenario set the type, target resource, strength, start, duration and
 spread of a fault.

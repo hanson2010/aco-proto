@@ -4,7 +4,7 @@ version: 1
 owner: Escalator service
 date: 2026-08-02
 language: en
-role: user
+role: engineer
 outside: no
 ---
 # Handrail speed

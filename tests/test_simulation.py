@@ -191,6 +191,14 @@ class Scoring(Airport):
             self.assertEqual([(check["check"], check["expected"], check["found"]) for check in
                               self.result["score"]["checks"] if check["check"] == "not_allowed"], wrong)
 
+    def test_wrong_story_is_refused(self):
+        self.open()
+        self.assertNotIn("story", self.simulation.files.scenario("apoc-old-data"))  # it is not part of what runs
+        for wrong in ({}, {"about": "a", "answer": "b", "events": [{"text": "c"}]}, {"about": "a", "events": []}):
+            name = self.scenario("apoc-old-data", story=wrong)
+            self.assertEqual(self.problems(self.simulation.run, name)[0][1]["item"], "story")
+            self.assertNotIn(name, self.simulation.stories())
+
     def test_quiet_scenario(self):
         self.assertIsNone(self.run_scenario(self.scenario(faults=[], changes=[], expected={"incidents": 0})))
         self.assertTrue(self.result["score"]["right"])

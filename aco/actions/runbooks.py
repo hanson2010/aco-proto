@@ -1,4 +1,5 @@
 """Runbooks: files that say what can be done about which cause."""
+import re
 from pathlib import Path
 
 from ..pkg.conditions import are_texts, fill, fits, wrong
@@ -24,6 +25,11 @@ class Runbooks:
             self.found[path.stem] = content
         if problems:
             raise Refused(*problems)
+
+    def add(self, name, content):
+        """One that was accepted here. A file of the catalogue with this name goes first; one that no longer fits the types stays out."""
+        if name not in self.found and not self._wrong(content, self.types):
+            self.found[name] = content
 
     def wrong(self, content):
         return self._wrong(content, self.types)
@@ -77,6 +83,14 @@ class Runbooks:
         fitting = [name for name, runbook in self.found.items()
                    if fits(runbook["when"], kind_of_resource, kind_of_cause, change)]
         return min(fitting, key=lambda name: (-len(self.found[name]["when"]), name), default=None)
+
+
+def described(runbook, t):
+    """What a runbook does, as texts for people before there is any incident: what it is filled with stands in brackets."""
+    def texts(name):
+        return [re.sub(r"\{(\w+)\}", lambda found: f"[{t(f'runbook.slot_{found[1]}')}]", t.content(item)) for item in runbook.get(name, ())]
+    return {"steps": texts("steps") or [re.sub(r"\{\w+\}", f"[{t('runbook.slot_resources')}]", t.content(item["step"])) for item in runbook.get("order", ())],
+            "undo_steps": texts("undo_steps"), "repair": texts("repair")}
 
 
 def joined(names, text):

@@ -90,7 +90,7 @@ class Advice(Airport):
         self.assertEqual((setting["from"], setting["to"], setting["purpose"], len(setting["areas"])), (7, 12, "saving", 3))
         self.assertGreater(setting["saving"], 0.03)
         self.assertEqual(self.operations(), [])
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.assertEqual(self.simulation.go_on()["state"], "finished")
         shown, = self.proposals()
         self.assertEqual((shown["state"], self.operations()), ("verified", ["set_water_temperature=12"]))
@@ -128,14 +128,14 @@ class Advice(Airport):
             self.assertFalse(self.actions.cooling.propose(1, {**found, "to": wrong}, self.signals.run(1)["now"]))
         for shown in self.proposals():
             self.assertEqual((shown["state"], shown["records"][-1]["reason"][0]), ("not_allowed", "refused.setting_range"))
-            self.assertTrue(self.problems(self.actions.approve, shown["number"], "Li"))
+            self.assertTrue(self.problems(self.actions.approve, shown["number"], "Zhao"))
 
     @slow
     def test_an_area_leaves_its_range(self):
         """The real humidity rises more than the model of ACO says."""
         self.change_file("cooling", lambda content: content["simulated"]["humidity"].update(per_water_k=5))
         self.night(minutes=125)
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.simulation.go_on()
         shown = self.proposals()[0]
         self.assertEqual([item["kind"] for item in shown["records"]][-2:], ["check_failed", "undone"])

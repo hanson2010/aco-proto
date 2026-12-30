@@ -1,6 +1,6 @@
 Action 1: Undo the configuration change (recovery verified)
   For incident 1, cause: Flight information database (it:database:fids-01), degraded
-  Tier T2: runs after approval by an admin
+  Tier T2: runs after approval by a supervisor
   Acts on: Flight information database (it:database:fids-01)
   Steps:
     Set idle_timeout back to 60 s
@@ -22,12 +22,12 @@ Action 1: Undo the configuration change (recovery verified)
     Score of the cause: 1.0, not confirmed by a person
   Waiting prolongs the failure of: Flight information on the website, Flight displays, east pier, Flight displays, halls, Flight displays, west pier
     Minutes of allowed downtime left: 21.6
-  Approvals needed from different admins: 1. Given by: Li
+  Approvals needed from different people: 1. Given by: Zhao
   Rehearsal: the service recovers. Readings outside the normal range: 0 of 96
 Records:
   08:12:30  proposed
   08:12:30  rehearsed with success
-  08:12:30  approved by Li
+  08:12:30  approved by Zhao
   08:12:35  started
   08:12:35  carried out
   08:16:35  recovery verified: readings outside the normal range or missing: 0 of 96

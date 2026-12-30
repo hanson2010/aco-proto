@@ -14,11 +14,11 @@ class Closed(Recovery):
         """A run whose first action is approved. Returns the number of its incident."""
         run = self.start(name)["run"]
         if self.result["state"] == "waiting":
-            self.actions.approve(self.actions.waiting(run)[0], "Li")
+            self.actions.approve(self.actions.waiting(run)[0], "Zhao")
             self.simulation.go_on()
         incident = self.incidents.list(run)[0]["number"]
         if self.incidents.show(incident)["state"] == "open":
-            self.incidents.close(incident, "Li")
+            self.incidents.close(incident, "Zhao")
         self.reviews.update()
         return incident
 
@@ -94,7 +94,7 @@ class Prevention(Closed):
     def test_accepted_failure_mode_is_recognised(self):
         before = self.incidents.show(self.closed())
         self.assertEqual(before["failure_modes"], [])
-        self.reviews.accept(3, "Li")
+        self.reviews.accept(3, "Zhao")
         again = self.incidents.show(self.closed())
         self.assertEqual([(item["number"], item["incident"]) for item in again["failure_modes"]], [(1, 1)])
         self.assertEqual(again["similar"][0]["recovery"]["action"], 1)
@@ -105,22 +105,22 @@ class Prevention(Closed):
 
     def test_declined_record(self):
         self.closed()
-        self.assertEqual(self.refused(self.reviews.decline, 3, "", "Li"), "refused.no_reason")
-        self.reviews.decline(3, "重复", "Li")
+        self.assertEqual(self.refused(self.reviews.decline, 3, "", "Zhao"), "refused.no_reason")
+        self.reviews.decline(3, "重复", "Zhao")
         record = self.reviews.store.record(3)
-        self.assertEqual((record["state"], record["reason"], record["person"]), ("declined", "重复", "Li"))
-        for call in (lambda: self.reviews.accept(3, "Li"), lambda: self.reviews.decline(3, "x", "Li")):
+        self.assertEqual((record["state"], record["reason"], record["person"]), ("declined", "重复", "Zhao"))
+        for call in (lambda: self.reviews.accept(3, "Zhao"), lambda: self.reviews.decline(3, "x", "Zhao")):
             self.assertEqual(self.refused(call), "refused.record_declined")
         second = self.closed()
         self.assertEqual(self.incidents.show(second)["failure_modes"], [])
         self.assertEqual([item["declined_before"] for item in self.reviews.show(second)["records"]], [None, None, 3])
-        self.assertEqual(self.refused(self.reviews.accept, 9, "Li"), "refused.unknown_record")
+        self.assertEqual(self.refused(self.reviews.accept, 9, "Zhao"), "refused.unknown_record")
 
     def test_unconfirmed_cause(self):
         review = self.reviews.show(self.closed(self.unconfirmed()))
         self.assertFalse(review["cause"]["sure"])
         record, = (item for item in review["records"] if item["kind"] == "failure_mode")
-        self.assertEqual(self.refused(self.reviews.accept, record["number"], "Li"), "refused.record_unconfirmed")
+        self.assertEqual(self.refused(self.reviews.accept, record["number"], "Zhao"), "refused.record_unconfirmed")
         self.assertIn("Unconfirmed cause", self.run_aco("review", "1")[1])
 
     def test_rules_are_checked(self):
@@ -136,29 +136,29 @@ class FollowUps(Closed):
     def test_owner_due_date_and_end(self):
         self.closed()
         self.assertEqual(self.reviews.list()[0]["state"], "incomplete")  # nobody has decided yet
-        self.reviews.accept(1, "Li")
-        self.reviews.accept(2, "Li", owner="Wang", due="2020-01-31")
-        self.reviews.decline(3, "x", "Li")
+        self.reviews.accept(1, "Zhao")
+        self.reviews.accept(2, "Zhao", owner="Sun", due="2020-01-31")
+        self.reviews.decline(3, "x", "Zhao")
         self.assertEqual(self.reviews.list()[0]["state"], "incomplete")  # the first one has no owner
-        self.reviews.change_follow_up(1, "Li", owner="Zhao")
+        self.reviews.change_follow_up(1, "Qian", owner="Zhao")
         self.assertEqual(self.reviews.list()[0]["state"], "complete")
         self.assertEqual([(item["owner"], item["due"], item["overdue"]) for item in self.reviews.follow_ups()],
-                         [("Zhao", None, False), ("Wang", "2020-01-31", True)])
-        self.reviews.change_follow_up(2, "Wang", done=True)
+                         [("Zhao", None, False), ("Sun", "2020-01-31", True)])
+        self.reviews.change_follow_up(2, "Sun", done=True)
         self.assertEqual([(item["state"], item["overdue"]) for item in self.reviews.follow_ups()],
                          [("open", False), ("done", False)])
 
     def test_refusals(self):
         self.closed()
-        self.assertEqual(self.refused(lambda: self.reviews.accept(1, "Li", due="soon")), "refused.bad_date")
-        self.reviews.accept(1, "Li")
-        self.assertEqual(self.refused(self.reviews.accept, 1, "Li"), "refused.record_accepted")
+        self.assertEqual(self.refused(lambda: self.reviews.accept(1, "Zhao", due="soon")), "refused.bad_date")
+        self.reviews.accept(1, "Zhao")
+        self.assertEqual(self.refused(self.reviews.accept, 1, "Zhao"), "refused.record_accepted")
         change = self.reviews.change_follow_up
-        self.assertEqual(self.refused(change, 1, "Li"), "refused.nothing_to_change")
-        self.assertEqual(self.refused(change, 9, "Li"), "refused.unknown_follow_up")
-        change(1, "Li", done=True)
-        self.assertEqual(self.reviews.follow_ups()[0]["owner"], "Li")
-        self.assertEqual(self.refused(lambda: change(1, "Li", owner="Wang")), "refused.follow_up_done")
+        self.assertEqual(self.refused(change, 1, "Qian"), "refused.nothing_to_change")
+        self.assertEqual(self.refused(change, 9, "Qian"), "refused.unknown_follow_up")
+        change(1, "Qian", done=True)
+        self.assertEqual(self.reviews.follow_ups()[0]["owner"], "Qian")
+        self.assertEqual(self.refused(lambda: change(1, "Qian", owner="Sun")), "refused.follow_up_done")
 
 
 class Export(Closed):

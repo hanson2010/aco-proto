@@ -200,12 +200,15 @@ RUN_COMMANDS = ("scenarios", "run", "runs", "incidents", "incident", "confirm-ca
                 "follow-ups", "follow-up", "load-points", "points", "collect", "equipment", "condition",
                 "load-failures", "failures", "flights", "quiet", "alarms", "alarm-over", "inspections", "inspected",
                 "cooling", "supplies", "learn", "learned", "assistant", "load-documents", "ask", "explain",
-                "suggest", "lessons", "draft-report", "answers", "judge", "drafts", "accept-draft", "decline-draft", "measure", "figures", "compare",
+                "suggest", "lessons", "draft-report", "answers", "judge", "drafts", "accept-draft", "decline-draft", "runbooks", "measure", "figures", "compare",
                 "serve", "reset")
 
 
 class Artificial:
     """Runs commands in an artificial language; English words then come from the code itself."""
+    # LI, an admin, runs all commands but these, which need WANG, a supervisor.
+    OPERATIONS = ("take", "confirm-cause", "close", "request", "approve", "reject", "clear", "finish", "report", "accept", "decline",
+                  "follow-up", "maintenance", "messages")
 
     def prepare(self):
         self.locales = self.folder / "locales"
@@ -213,7 +216,7 @@ class Artificial:
         write_json(self.locales / "en.json", texts)
         write_json(self.locales / "xx.json", texts)
         with People(self.database, create=True) as people:
-            for name, role in (("LI", "admin"), ("WANG", "admin"), ("CHEN", "viewer")):
+            for name, role in (("LI", "admin"), ("WANG", "supervisor"), ("SUN", "supervisor"), ("CHEN", "duty-manager")):
                 people.set_role(name, role, "LI")
         settings.save(person="LI")
 
@@ -228,14 +231,16 @@ class Artificial:
                 db.executemany("UPDATE signals_run SET ended = ? WHERE number = ?", [(at, number) for number, at in ended])
 
     def output(self, *arguments, expected=0):
+        if arguments[0] in self.OPERATIONS and "--help" not in arguments and arguments[-2:] not in (("--by", "SUN"), ("--by", "CHEN")):
+            arguments = *(item for place, item in enumerate(arguments) if "--by" not in arguments[max(place - 1, 0):place + 1]), "--by", "WANG"
         code, out, error = self.run_aco(*arguments, "--lang", "xx", locales=self.locales)
         self.assertEqual(code, expected, (arguments, error))
         return out + error
 
     def check(self, outputs, *more):
         allowed = {*GRAPH_COMMANDS, *RUN_COMMANDS, "cause", "work", "orders", "order", "follow",
-                   "ups", "up", "lang", "aco", "me", "xx", "en", "Test", "admin", "user",
-                   "viewer", "airport", "business", "technical", "alarm", "over", "draft", "documents", *more}
+                   "ups", "up", "lang", "aco", "me", "xx", "en", "Test", "admin", "engineer", "supervisor",
+                   "viewer", "duty-manager", "duty", "manager", "airport", "business", "technical", "alarm", "over", "draft", "documents", *more}
         for output in outputs:
             self.assertIn("§", output)
             self.assertEqual(direct_texts(output, allowed), [], output)
@@ -352,7 +357,7 @@ class TextsOfRuns(Artificial, Airport):
         outputs += self.outputs_of_scenarios(by)
         sources = ("logs", "traces", "changes", "alerts", "readings")
         scenarios = {"none", "Redfish"} | {word for path in (self.catalogue / "scenarios").glob("*.json") for word in path.stem.split("-")}
-        simulated = ("running", "idle_timeout", "done", "LI", "WANG", "CHEN", "act", "advice", "line")  # log and change texts are data and are not translated
+        simulated = ("running", "idle_timeout", "done", "LI", "WANG", "SUN", "CHEN", "act", "advice", "line")  # log and change texts are data and are not translated
         self.check(outputs, *sources, *scenarios, *simulated, "ms", "min", "ppm", "Mbit", "query_time", "quality")
 
     def outputs_of_actions(self, by):
@@ -398,9 +403,9 @@ class TextsOfRuns(Artificial, Airport):
         """Roles, messages, urgency and everything that the commands show about risk."""
         east, host, viewer = "apt:service:flight-displays-east", "it:host:a-01", ("--by", "CHEN")
         outputs = [
-            self.output("people"), self.output("person", "NEW", "--role", "user", *by),
+            self.output("people"), self.output("person", "NEW", "--role", "engineer", *by),
             self.output("person", "NEW", "--remove", *by), self.output("person", "NEW", "--remove", *by, expected=1),
-            self.output("person", "LI", "--role", "viewer", *viewer, expected=1), self.output("refusals") + "§",
+            self.output("person", "LI", "--role", "duty-manager", *viewer, expected=1), self.output("refusals") + "§",
             self.output("find", "--by", "NOBODY", expected=1), self.output("refusals") + "§",
             self.output("messages"), self.output("messages"), self.output("messages", "--all"),
             self.output("services"), self.output("services", "--run", "1"), self.output("noise"),
@@ -421,16 +426,16 @@ class TextsOfRuns(Artificial, Airport):
         outputs += [self.output("maintenance", "--end", "2", *by),
                     self.output("report", east, "--text", "文字", *by),
                     self.output("report", "apt:service:passenger-wifi", "--text", "文字", *by), self.output("work-orders")]
-        # High risk: the displays still work at the peak. Then too few admins, and a risk that rises.
+        # High risk: the displays still work at the peak. Then too few supervisors, and a risk that rises.
         self.change_file("targets", lambda content: content.update(services={}))
         self.scenario(flight_load=[{"from_minute": 0, "load": "peak"}, {"from_minute": 40, "load": "low"}])
         outputs.append(self.output("run", "changed"))
         number = str(json.loads(self.output("actions", "--json"))[-1]["number"])
         outputs += [self.output("action", number), self.output("approve", number, *by),
                     self.output("approve", number, *by, expected=1), self.output("action", number), self.output("actions"),
-                    self.output("person", "WANG", "--role", "user", *by), self.output("action", number),
-                    self.output("person", "WANG", "--role", "admin", *by),
-                    self.output("approve", number, "--by", "WANG")]
+                    self.output("person", "SUN", "--role", "engineer", *by), self.output("action", number),
+                    self.output("person", "SUN", "--role", "supervisor", *by),
+                    self.output("approve", number, "--by", "SUN")]
         db = sqlite3.connect(self.database)
         db.execute("UPDATE signals_flight_load SET load = 'low'")
         db.commit()
@@ -453,7 +458,7 @@ class TextsOfRuns(Artificial, Airport):
             number = str(json.loads(self.output("actions", "--json"))[-1]["number"])
             outputs += [self.output("incident", incident), self.output("confirm-cause", incident, cause, *by),
                         self.output("approve", number, *by)]
-            self.run_aco("approve", number, "--by", "WANG")
+            self.run_aco("approve", number, "--by", "SUN")
             outputs += [self.output("continue"), self.output("action", number), self.output("incident", incident),
                         self.output("review", incident), self.output("services"), self.output("work-orders")]
         outputs += [self.output("run", "pier-network-no-standby"), self.output("work-orders"),
@@ -530,7 +535,7 @@ class TextsOfEquipment(Artificial, Airport):
         outputs.append(self.output("condition"))
         self.check(outputs, "conveyor", "wear", "connection", "bags", "min", "mm", "unit", "ms", "Modbus", "TCP",
                    "equipment", "changes", "input", "load", "baggage", "json", "drive", "bearing", "worn", "chiller", "fouled",
-                   "belt", "loose", "object", "jammed", "other", "none", "found", "AssetOpsBench", "Apache", "BACnet", "PostgreSQL", "Prometheus", "Redfish", "Sample", "Conveyor")
+                   "belt", "loose", "object", "jammed", "other", "none", "found", "AssetOpsBench", "Apache", "BACnet", "PostgreSQL", "Prometheus", "Redfish", "Sample", "Conveyor", "WANG")
 
 
     def outputs_of_advice(self):

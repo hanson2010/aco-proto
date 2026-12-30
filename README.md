@@ -18,25 +18,32 @@ with [uv](https://docs.astral.sh/uv/), which brings its own: `uv venv --python 3
 
 ## Start
 
-Enter the first admin and tell ACO who you are. Then add a second admin and a user:
+Enter the first admin and tell ACO who you are. Then add the others, here one for each role:
 
 ```
 python -m aco person Li --role admin
 python -m aco me Li
-python -m aco person Wang --role admin
-python -m aco person Zhao --role user
+python -m aco person Chen --role duty-manager
+python -m aco person Wang --role supervisor
+python -m aco person Zhao --role engineer
+python -m aco person Gao --role viewer
 ```
 
 | Role | May do |
 |---|---|
-| `viewer` | See everything and change their own settings |
-| `user` | Also load data, run scenarios, work on incidents, and close work orders |
-| `admin` | Also approve and reject actions, change the mode, decide about lessons and proposed work, remove old data, and give roles |
+| `admin` | Everything: all that the others may, and manage people, data and settings such as the mode. No work is sent to an admin |
+| `duty-manager` | See everything. Act in place of the supervisor on what was escalated |
+| `supervisor` | Do all that an engineer may, run scenarios, work on incidents, send engineers, approve and reject actions, and decide about drafts, lessons and proposed work |
+| `engineer` | See everything, enter what a check found, close work orders, record inspections and report problems |
+| `viewer` | See everything and change nothing but the own settings, for corporate management or the video wall |
+
+A new work order goes to the engineers. When it is overdue, the supervisors are told, and after the same time again the duty
+managers. An incident that nobody takes charge of goes the same way. An action at a high risk needs two different people.
 
 People without a role can use only `--help`, `lang` and `me`. `--by NAME` carries out one command as another
 person. ACO does not check passwords: everybody who can start it can use every name.
 
-Load all data of the sample airport before the first simulation. Only a user or admin can load data, and only with
+Load all data of the sample airport before the first simulation. Only an admin can load data, and only with
 commands:
 
 ```
@@ -50,6 +57,14 @@ python -m aco load-failures
 | `load` | The resources of the airport and how they depend on each other |
 | `load-points` | The measuring points through which ACO reads IT components and MEC equipment; many scenarios do not start without them |
 | `load-failures` | How MEC equipment fails; incidents then name the failures that fit the readings |
+
+The commands in the documents are those of the supervisor, except where `--by` names somebody else. Switch to the supervisor,
+and list the people as the viewer:
+
+```
+python -m aco me Wang
+python -m aco people --by Gao
+```
 
 ## Web interface
 
@@ -69,14 +84,15 @@ if not set), and the `ACO_LLM_` variables connect an LLM ([LLM support](docs/llm
 | Page | Content |
 |---|---|
 | Overview | For managers, what needs attention now: open incidents, and power circuits near their limit. The business view shows airport services with their availability this month, a plan of what passengers and bags use, colored by services, and Gates and passengers: the flights at each gate and, below them, the passengers departing and arriving each quarter hour. The technical view shows IT components and MEC equipment, a plan colored by equipment, load against limits with the measures, cooling, and whether all data sources answer; Data sources opens them by protocol, with the last question and answer of each controller in the run, or shows which resource speaks for which others and which have no data source. A resource opens in a side panel, with its own data source |
-| Supervisor | For the supervisor of a shift: causes to confirm or to have checked by an engineer on site, actions to approve, work that reviews propose, the open work of the engineers, all incidents of the run, maintenance windows, and the areas where a fire alarm stops ACO's actions (the alarm itself opens an incident). An incident opens on its own page: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
+| Supervisor | For the supervisor of a shift: causes to confirm or to have checked by an engineer on site, actions to approve, runbooks that the LLM drafted, work that reviews propose, the open work of the engineers, all incidents of the run, maintenance windows, and the areas where a fire alarm stops ACO's actions (the alarm itself opens an incident). An incident opens on its own page: how the failure spreads, evidence, timeline, actions to approve, work orders and notes |
 | Engineer | For the engineers on site: work orders, first the checks of a cause with their result to enter; inspections, follow-up work, and the condition of equipment that wears |
-| Simulation | Start, continue or end a run, change its speed, and choose what ACO may do in every run: act, or only advise (propose and rehearse actions, carried out by people as work orders). When ACO may act, a run stops until you continue it when an action needs approval and, unless you switch this off at the start, when a cause needs confirming. A comparison run (fixed limits only, or ACO proposes no actions) does not count in the figures; the Reviews page compares it with a finished run of the same scenario and seed |
-| Reviews | Reviews of closed incidents, each on its own page with its lessons (failure modes for ACO to learn) to accept or decline; drafts of the LLM, figures and comparisons of runs |
+| Simulation | Start, continue or end a run, change its speed, and choose what ACO may do in every run: act, or only advise (propose and rehearse actions, carried out by people as work orders). When ACO may act, a run stops until you continue it when an action needs approval and, unless you switch this off at the start, when a cause needs confirming. Run the same scenario in both modes to see the time that ACO saved |
+| Reviews | What ACO brought: the time and the cooling energy it saved, how early it warned of safety limits, and the runs in which it acted beside those in which it only advised. Reviews of closed incidents, each on its own page with its lessons (failure modes for ACO to learn) to accept or decline; drafts of the LLM, statistics over all runs, and the runbooks with their steps |
+| Ask ACO | On every page: the agent in the side panel, where an [LLM](docs/llm.md) answers questions about the run, an incident, a resource or the documents, explains, suggests and drafts. In Act mode ACO also asks the LLM by itself about incidents whose cause the scoring leaves open. What comes from the LLM has the mark LLM; it only suggests |
 | Settings | Your view and messages; people and roles for admins |
-| Help | Getting started, the model of the airport as an ontology (types, resources, fields, relations, rules, actions and decisions, with an example and diagrams from the loaded airport), the data sources and their protocols, how operations work, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
+| Help | Getting started, the model of the airport as an ontology (types, resources, fields, relations, rules, actions and decisions, with an example and diagrams from the loaded airport), the data sources and their protocols, how operations work and causes are scored, and a glossary. The ⓘ marks on the other pages explain each part, and lead here when clicked |
 
-Everybody with a role can open every page; the role decides what a person may do there. Before the first run, only Simulation, Reviews,
+Everybody with a role can open every page; the role decides what a person may do there, and whether the overview, Supervisor or Engineer opens first. Before the first run, only Simulation, Reviews,
 Settings and Help are shown.
 
 http://127.0.0.1:8080/#/wall is a view for the video wall of an operations center, without menu, that fills the browser window:
@@ -88,7 +104,7 @@ It shows the language chosen in the browser; #/wall/en and #/wall/zh-CN always s
 It shows the run chosen on the other pages of the same browser, and says when that is an older run.
 
 Choose the speed "As fast as possible" for scenarios that simulate a week. One run at a time can be active on the pages. Export
-saves a review, figures, a comparison or a draft as one HTML file, which a browser can print or save as PDF.
+saves a review, the statistics, a comparison or a draft as one HTML file, which a browser can print or save as PDF.
 
 Loading and confirming data, `learn` and `measure` are possible only with commands, except that an admin can load the sample
 airport on the Simulation page while no airport is loaded.
@@ -96,7 +112,7 @@ airport on the Simulation page while no airport is loaded.
 ## On a server
 
 ```
-python -m aco password Li
+python -m aco password Li --by Li
 python -m aco serve --public https://aco.example.com
 ```
 
@@ -126,12 +142,11 @@ installed for you, the files in [deploy](deploy/) run it as the existing user `w
 cd /opt/aco
 sudo install -d -m 750 -o www -g www /var/lib/aco /var/log/aco
 sudo install -d /etc/aco && sudo install -m 640 -g www deploy/aco.env.example /etc/aco/aco.env
-sudo chgrp www catalogue/runbooks && sudo chmod g+w catalogue/runbooks
 sudo env UV_PYTHON_INSTALL_DIR=/opt/python "$(command -v uv)" python install 3.14 --no-bin
 uv venv --python /opt/python/cpython-3.14-linux-x86_64-gnu/bin/python3.14
 sudo install deploy/aco /usr/local/bin/aco
 sudo cp deploy/aco.service /etc/systemd/system/ && sudo cp deploy/aco.logrotate /etc/logrotate.d/aco
-aco person Li --role admin && aco password Li
+aco person Li --role admin && aco password Li --by Li
 sudo systemctl enable --now aco
 ```
 
@@ -144,7 +159,7 @@ whoever can use them there can act as any name with `--by`.
 
 | Document | Content |
 |---|---|
-| [Guide](docs/guide.md) | Commands by task: incidents, actions, equipment, cooling, power and figures |
+| [Guide](docs/guide.md) | Commands by task: incidents, actions, equipment, cooling, power and statistics |
 | [Protocols](docs/protocols.md) | Protocols, measuring points, simulated faults and real-time readings |
 | [Reference](docs/reference.md) | Scores, tiers and risks, options and language |
 | [LLM support](docs/llm.md) | Documents, `ask` and the connection to an LLM |

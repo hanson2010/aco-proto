@@ -48,11 +48,11 @@ SHALL still record them.
 
 ### Requirement: Chosen notifications
 The system SHALL let each person choose the priorities, airport services and systems to be notified
-about, in the business view or the technical view, and by default notify users and admins of P0 to P2.
+about, in the business view or the technical view, and by default notify engineers and supervisors of P0 to P2.
 
 #### Scenario: Only one service
-- **WHEN** a viewer chooses only incidents that affect the flight displays
-- **THEN** no notification is sent to that viewer about a conveyor
+- **WHEN** a duty manager chooses only incidents that affect the flight displays
+- **THEN** no notification is sent to that duty manager about a conveyor
 
 #### Scenario: Two languages
 - **WHEN** an incident notifies two people who chose different languages
@@ -60,15 +60,25 @@ about, in the business view or the technical view, and by default notify users a
 
 #### Scenario: Nobody chose it
 - **WHEN** a P0 or P1 incident matches nobody's choice
-- **THEN** all admins are notified
+- **THEN** all supervisors are notified
 
 ### Requirement: Escalation
-The system SHALL notify the admins when nobody accepts an incident within the time configured for
-its priority.
+The system SHALL notify the supervisors when nobody accepts an incident within the time configured for its priority, and the
+duty managers after the same time again. It SHALL notify the engineers of a new work order, the supervisors when it is overdue,
+and the duty managers when it is overdue by the same time again. What reached the duty managers they SHALL be able to act on
+in place of the supervisor. Admins are told of neither, unless they chose so.
 
 #### Scenario: Nobody responds
 - **WHEN** a P0 incident is not accepted in time
-- **THEN** the admins are notified and the escalation is recorded
+- **THEN** the supervisors are notified and the escalation is recorded
+
+#### Scenario: Supervisors do not respond either
+- **WHEN** the same time passes again
+- **THEN** the duty managers are notified and can take charge of the incident, confirm its cause and approve its action
+
+#### Scenario: Work order stays open
+- **WHEN** a work order of two hours is still open after four hours
+- **THEN** the engineers were told at first, the supervisors after two hours, and the duty managers can now close it or act on its incident
 
 ### Requirement: Repeated alerts combined
 The system SHALL combine alerts of the same kind on the same resource into one, with their number

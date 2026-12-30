@@ -3,6 +3,39 @@
     "en": "A flight peak strains flight information and the power of the chillers",
     "zh-CN": "航班高峰同时影响航班信息和冷水机组供电"
   },
+  "story": {
+    "about": {
+      "en": "On a hot day, the number of flights rises from 13:00. Watch whether ACO can tell too much work from a fault, and whether it sees that several strained systems have the same reason.",
+      "zh-CN": "炎热的一天，航班自 13:00 起增多。请观察 ACO 能否区分负荷过大与故障，以及能否看出多个系统紧张出自同一原因。"
+    },
+    "events": [
+      {
+        "at_minute": 60,
+        "text": {
+          "en": "More flights: six extra departures with 260 passengers each leave the east pier from 15:00 to 15:30, and cooling needs rise",
+          "zh-CN": "航班增多：东指廊 15:00 至 15:30 另有 6 个出发航班，每班 260 名旅客，制冷需求随之上升"
+        }
+      },
+      {
+        "at_minute": 90,
+        "text": {
+          "en": "Requests to the flight information core rise to 2.5 times the usual number, and it answers slowly",
+          "zh-CN": "航班信息核心服务的请求量升至平时的 2.5 倍，响应变慢"
+        }
+      },
+      {
+        "at_minute": 130,
+        "text": {
+          "en": "The requests return to normal",
+          "zh-CN": "请求量恢复正常"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident: the flight information core is overloaded, not failed, and the database is not to blame. No change triggered it, so ACO proposes neither an undo nor a restart, but more capacity, which people provide. It also warns before the power circuit of chillers 1 and 2 reaches its limit, and links this to the same flight peak.",
+      "zh-CN": "一个事件：航班信息核心服务过载，而非故障，也不是数据库的问题。没有变更触发该事件，因此 ACO 不建议撤销或重启，而是建议由人员增加容量。ACO 还会在 1、2 号冷水机组供电回路达到上限之前发出预警，并将其与同一航班高峰关联。"
+    }
+  },
   "start": "2026-12-12T12:00:00+08:00",
   "minutes": 150,
   "flights": [

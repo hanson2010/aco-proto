@@ -45,7 +45,7 @@ class Tables(Airport):
                 for key, values in self.problems(self.collection.load, "Li")]
 
     def test_sample(self):
-        tables = self.collection.load("Zhao")
+        tables = self.collection.load("Li")
         self.assertEqual({table["controller"].split(":")[2]: len(table["points"]) for table in tables
                           if ":controller:" in table["controller"]},
                          {"baggage-1": 41, "baggage-2": 81, "escalators": 24, "power": 14, "cooling": 39,
@@ -109,9 +109,9 @@ class Tables(Airport):
 
     def test_commands(self):
         self.assertIn("No measuring points", self.run_aco("points")[1])
-        self.assertIn("127.0.0.1:15021, measuring points: 41", self.run_aco("load-points")[1])
+        self.assertIn("127.0.0.1:15021, measuring points: 41", self.run_aco("load-points", "--by", "Li")[1])
         self.change_file("points/baggage-1", lambda content: content["points"][0].pop("valid"))
-        code, _, error = self.run_aco("load-points")
+        code, _, error = self.run_aco("load-points", "--by", "Li")
         self.assertEqual(code, 1)
         self.assertIn("baggage-1.json, point 1 (mec:conveyor:cv-t3-001 load): valid", error)
         self.assertIn("measuring points: 41", self.run_aco("points")[1])
@@ -354,7 +354,7 @@ class OverTheNetwork(Airport):
         network = self.simulation.equipment("conveyor-week", "Li")
         self.addCleanup(network.close)
         now = int(time.time())
-        point = self.collection.begin("Zhao", now)
+        point = self.collection.begin("Li", now)
         self.addCleanup(lambda: [reader.send.close() for reader in point.readers])
         self.assertEqual(point.step(now), 124)  # 122 points of this scenario, and the answer time of both controllers
         found = self.signals.evidence(point.run, BELT, now - 60, now)
@@ -454,12 +454,12 @@ class OverTheNetwork(Airport):
         self.fail("no readings")
 
     def test_commands(self):
-        self.assertIn("write attempts refused: 0", self.run_aco("equipment", "--minutes", "0")[1])
-        self.assertIn("0 readings in run 1", self.run_aco("collect", "--minutes", "0")[1])  # nothing answers
-        self.assertEqual(json.loads(self.run_aco("collect", "--minutes", "0", "--json")[1])["readings"], 0)
+        self.assertIn("write attempts refused: 0", self.run_aco("equipment", "--minutes", "0", "--by", "Li")[1])
+        self.assertIn("0 readings in run 1", self.run_aco("collect", "--minutes", "0", "--by", "Li")[1])  # nothing answers
+        self.assertEqual(json.loads(self.run_aco("collect", "--minutes", "0", "--json", "--by", "Li")[1])["readings"], 0)
         self.collection.store.replace([], "Li", "")
         for command in ("collect", "equipment"):
-            self.assertIn("load-points", self.run_aco(command, "--minutes", "0")[2])
+            self.assertIn("load-points", self.run_aco(command, "--minutes", "0", "--by", "Li")[2])
         self.assertEqual(self.run_aco("collect", "--by", "Chen")[0], 1)
 
     def test_refused_request_is_shown(self):

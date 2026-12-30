@@ -6,13 +6,15 @@ from pathlib import Path
 from ..pkg import i18n, times
 from ..pkg.errors import Refused, problem
 from ..pkg.files import is_text
+from ..people.service import ACO, ROLES
 from . import asking, checks, forms, knowledge, reports, search
 from .connection import Model, read_settings
-from .documents import ROLES, read_documents
+from .documents import read_documents
 from .records import Records
 from .store import Store, dump
 
 PARTS = reports.PARTS
+TALK = 3  # earlier questions of a conversation that go with the next one
 DETAILS = ("name", "title", "version", "owner", "date", "language", "role", "outside")  # of a document
 
 
@@ -38,14 +40,14 @@ class Assistant:
 
     def shown(self):
         uses = self.store.uses()
-        return {"state": self.state(), **{name: self.settings[name] for name in ("format", "base_url", "model", "outside")},
+        return {"state": self.state(), **{name: self.settings[name] for name in ("format", "base_url", "model", "outside", "by_itself")},
                 "key": bool(self.model.key), "uses": len(uses),
                 **{name: sum(item["judged"] == name for item in uses) for name in ("right", "wrong")},
                 "sent": sorted({kind for item in uses if item["outside"] for kind in item["sent"]}),
                 "documents": [{name: item[name] for name in DETAILS} for item in self.store.documents()]}
 
     def switch(self, on, person):
-        person = self.people.need(person, "decide", "assistant")
+        person = self.people.need(person, "manage", "assistant")
         self.store.add("switch", used=int(on), at=times.stamp(times.utc_now()), person=person)
 
     # --- documents
@@ -120,8 +122,16 @@ class Assistant:
         self.store.update("use", number, result=dump(result))
         return self.answer(number)
 
-    def _judged(self, statements, records):
-        return [checks.judge(item, records.found, self.signals.resources) for item in statements]
+    def _judged(self, statements, records, most=None):
+        """Every statement with its check; with most, only so many, those with support first."""
+        found = [checks.judge(item, records.found, self.signals.resources) for item in statements]
+        return found if most is None else sorted(found, key=lambda item: bool(item["unsupported"]))[:most]
+
+    def readable(self, text, records, t):
+        """A text of the model without the numbers of records and the identifiers of resources."""
+        resources = self.signals.resources
+        return checks.readable(text, records, lambda kind: t(f"assistant.{kind}"),
+                               lambda item: item in resources and t.content(resources[item]["name"]), t("assistant.comma"))
 
     def _records(self, run, person):
         return Records(self.graph, self.signals, self.incidents, self.actions, run,
@@ -167,14 +177,14 @@ class Assistant:
 
         mark: whether another cause makes the incident need the confirmation of a person.
         """
-        person = self.people.need(person, "work", "explain", incident)
+        person = self.people.need(person, "work", "explain", incident, escalated=self.incidents.escalated(incident))
         shown = self._incident(incident, "open", "closed")
         records = self._records(shown["run"], person)
         records.incident(incident)
         number, answer = self._use("explain", str(incident), person, language, records)
         if answer is None:
             return self._keep(number, None)
-        supports, against = (self._judged(answer[name], records) for name in ("supports", "against"))
+        supports, against = (self._judged(answer[name], records, forms.MOST[name]) for name in ("supports", "against"))
         cause, dropped = "unknown" if answer["kind"] == "unknown" else answer["cause"], None
         if cause != "unknown":
             dropped = "resource" if cause not in self.signals.resources else \
@@ -182,39 +192,96 @@ class Assistant:
         first, unknown = (shown["confirmed"] or shown)["cause"], shown["result"] == "unknown" and not shown["confirmed"]
         differs = not dropped and cause not in ("unknown", first) and not unknown
         result = {"cause": cause, "kind": answer["kind"], "dropped": dropped, "supports": supports, "against": against,
-                  "missing": answer["missing"], "separating_check": answer["separating_check"],
+                  "missing": answer["missing"][:forms.MOST["missing"]], "separating_check": answer["separating_check"],
                   "first": None if unknown else first, "confidence": shown["confidence"],
                   "needs_person": bool(mark and differs and shown["state"] == "open" and not shown["confirmed"])}
         if result["needs_person"]:
             self.incidents.need_confirmation(incident, cause, answer["kind"], number)
         return self._keep(number, result)
 
-    def ask(self, question, person, language):
-        """Passages, and with a model an answer from them."""
+    def ask(self, question, person, language, incident=None, resource=None, run=None, after=None):
+        """Passages, and with a model an answer from them and from the records of the run.
+
+        incident, resource, run: what the person looks at. after: the earlier answer that this question goes on from.
+        """
         person, question = self.people.need(person, "see", "ask"), question.strip()
         if not question:
             raise Refused(problem("refused.no_question"))
+        about = {"question": question, "earlier": self._talk(after, person)} if after else question
+        if incident is not None:
+            run = self.incidents.run_of(self.incidents.current(incident))
         state, more, number = self.state(), [], None
         if state == "on":  # search words in both languages, as the passages may be in the other one
-            number, answer = self._use("words", question, person, language, about=question)
+            number, answer = self._use("words", question, person, language, about=about)
             more = [" ".join(answer[name]) for name in ("english", "chinese") if answer[name]] if answer else []
             state = (self._keep(number, answer) if answer else self.answer(number))["state"]
         found, held, inside = self.search(question, person, more, self.settings["outside"] and state == "answered")
         result = {"held_back": held, "not_sent": inside, "statements": None, "passages": [
             {name: item[name] for name in ("kind", "named", "text", "section", "document")} for item in found]}
-        if state != "answered" or not found:
+        records = self._records(self.signals.run(run)["number"] if run or self.simulation.runs() else 0, person)
+        if state == "answered":
+            for item in found:
+                records.passage(item)
+            if records.run:
+                records.situation()
+            if incident is not None:
+                records.incident(incident)
+            if resource is not None:
+                records.resource(resource)
+        if not records.found:
             return {"number": number, "task": "ask", "state": state, "records": {}, "result": result}
-        records = self._records(self.signals.run()["number"] if self.simulation.runs() else 0, person)
-        for item in found:
-            records.passage(item)
-        number, answer = self._use("ask", question, person, language, records, about=question)
+        number, answer = self._use("ask", question, person, language, records, about=about)
         if answer:
             result["statements"] = self._judged(answer["statements"], records)
         return self._keep(number, result)
 
+    def _talk(self, number, person):
+        """The last questions and answers of a conversation, the oldest first. Nobody goes on from the answers of others."""
+        found = []
+        for use in reversed(self.store.uses()):
+            if use["number"] <= number and use["task"] == "ask" and use["person"] == person and use["state"] == "answered":
+                result = self.answer(use["number"])["result"]
+                found.append({"question": use["subject"], "answer": [item["text"] for item in (result or {}).get("statements") or []]})
+            if len(found) == TALK:
+                break
+        return found[::-1]
+
+    def by_itself(self, run):
+        """What ACO now asks the LLM by itself in act mode, or None: explain an incident whose cause the rules leave to people, or
+        suggest an action where no runbook fits or the action did not help. Each once, for a few incidents of a run, and only
+        when alerts have settled. The answer never confirms, approves or starts anything."""
+        if self.state() != "on" or self.actions.mode()["mode"] != "act":
+            return None
+        asked = {(item["task"], item["subject"]) for item in self.store.uses() if item["task"] in ("explain", "suggest")}
+        own = {item["subject"] for item in self.store.uses() if item["person"] == ACO}
+        now, moving = self.signals.run(run)["now"], {item["number"]: item for item in self.incidents.open(run)}
+        found = [item for item in self.incidents.list(run) if item["state"] in ("open", "closed") and item["cause_kind"] != "alarm"]
+        own &= {str(item["number"]) for item in found}
+        wanted = []
+        for item in found:
+            number, state = item["number"], moving.get(item["number"])
+            if len(own | {str(number)}) > self.settings["by_itself"]:
+                continue
+            over = state is None or state["window_closed"]
+            if not over and now - state["raised"] < self.actions.settings["settled_s"]:
+                continue
+            if self.incidents.needs_person({**self.incidents.show(number), "state": "open"}):
+                if over or item["result"] != "unknown":  # until then the rules may still find it
+                    wanted.append(("explain", item))
+            elif state and not self.signals.resources[(item["confirmed"] or item)["cause"]]["safety_critical"] \
+                    and (over or item["confirmed"]) and (state["again"] or self.actions.helpless(number)):
+                wanted.append(("suggest", item))
+        wanted = [(task, item) for task, item in wanted if (task, str(item["number"])) not in asked]
+        first = min(wanted, key=lambda one: (one[0] != "explain", one[1]["priority"] or "P9", one[1]["number"]), default=None)
+        return first and (first[0], first[1]["number"])
+
+    def by_aco(self, task, incident, language):
+        """Asks what by_itself found."""
+        return {"explain": self.explain, "suggest": self.suggest}[task](incident, ACO, language)
+
     def suggest(self, incident, person, language):
         """An existing runbook, which then goes the usual way to an admin, or the draft of a new one."""
-        person = self.people.need(person, "work", "suggest", incident)
+        person = self.people.need(person, "work", "suggest", incident, escalated=self.incidents.escalated(incident))
         records = self._records(self._incident(incident, "open")["run"], person)
         records.incident(incident)
         records.query({"query": "runbooks", "resource": "", "since": "", "until": "", "words": ""})
@@ -352,15 +419,15 @@ class Assistant:
         return self.store.drafts(number)[0]
 
     def accept_draft(self, number, person, owner=None, due=None):
-        """Puts a draft into effect. Returns the follow-up work of a lesson, the file of a runbook, or None."""
+        """Puts a draft into effect. Returns the follow-up work of a lesson, the name of a runbook, or None."""
         draft = self._undecided(number)
         person = self.people.need(person, "work" if draft["kind"] == "report" else "decide", "accept-draft", number)
         content, result = draft["content"], None
         if draft["kind"] == "runbook":
-            wrong, result = self._wrong_draft(content["name"], content["runbook"]), self.catalogue / "runbooks" / f"{content['name']}.json"
-            if wrong or result.exists():
-                raise Refused(problem("refused.bad_draft", items=", ".join(wrong or ["draft_name"])))
-            result.write_text(json.dumps(content["runbook"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+            wrong, result = self._wrong_draft(content["name"], content["runbook"]), content["name"]
+            if wrong:
+                raise Refused(problem("refused.bad_draft", items=", ".join(wrong)))
+            self.actions.save_runbook(result, content["runbook"], person)
         elif draft["kind"] == "lesson":
             result = self.reviews.add_lesson(content["kind"], content["incidents"], content["text"], person, owner, due)
         self._decide(number, "accepted", person)
@@ -384,8 +451,8 @@ class Assistant:
 
     # --- comparison with the rules
 
-    def compare(self, run, person, language):
-        """What the rules and the model say about the incident that the run's score judges, in a run whose cause is known."""
+    def compare(self, run, language):
+        """What the rules and the model say about the incident that the run's score judges, in a run whose cause is known. ACO asks by itself."""
         scenario = next(item["scenario"] for item in self.simulation.runs() if item["run"] == run)
         named = self.simulation.judged(self.simulation.files.scenario(scenario)["expected"], run)[1]
         if not named:
@@ -394,7 +461,7 @@ class Assistant:
         stated = [(item["resource"], item["kind"]) for item in shown["candidates"]] + \
             [(item["resource"], item["state"]) for item in shown["affected"]]
         rules = self.simulation.judge(scenario, None if shown["result"] == "unknown" else shown["candidates"][0]["resource"], stated)
-        use = self.explain(named["number"], person, language, mark=False)
+        use = self.explain(named["number"], ACO, language, mark=False)
         result, found = use["result"], None
         if result:
             cause = None if result["cause"] == "unknown" or result["dropped"] else result["cause"]

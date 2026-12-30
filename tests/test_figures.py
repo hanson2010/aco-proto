@@ -4,7 +4,7 @@ import json
 from aco.pkg import times
 from aco.reviews import figures
 
-from .support import Case
+from .support import Case, slow
 from .test_actions import DATABASE, GATEWAY
 from .test_reviews import Closed
 
@@ -81,7 +81,7 @@ class Runs(Closed):
     def test_fixed_limits_and_without_actions(self):
         self.closed()
         fixed = self.simulation.run("configuration-fault", limits="fixed")
-        self.actions.approve(self.actions.waiting(2)[0], "Li")
+        self.actions.approve(self.actions.waiting(2)[0], "Zhao")
         self.simulation.go_on()
         self.again()  # the settings of a run are kept for the next start of the program
         shown = self.incidents.show(self.incidents.list(2)[0]["number"])
@@ -91,7 +91,7 @@ class Runs(Closed):
         self.assertEqual((self.actions.list(run=3), self.actions.work_orders(run=3)), ([], []))
         without = self.incidents.list(3)[0]["number"]
         self.assertEqual({alert["kind"] for alert in self.incidents.show(without)["alerts"]}, {"out_of_range"})
-        self.assertEqual(self.refused(self.actions.request, without, "undo-configuration", "Li"), "refused.run_ended")
+        self.assertEqual(self.refused(self.actions.request, without, "undo-configuration", "Zhao"), "refused.run_ended")
 
         found = self.reviews.figures()
         self.assertEqual((found["runs"], found["incidents"], found["left_out"]["comparison"]), ([1], 1, 2))
@@ -118,6 +118,65 @@ class Runs(Closed):
         self.assertIn("Incident 1 of run 1: 6 min 15 s", self.run_aco("figures", "--show", "recover")[1])
         self.assertEqual(self.run_aco("figures", "1", "2", "3")[0], 1)
 
+    def test_summary_of_both_modes(self):
+        """The time that ACO saved comes from the same scenario in both modes, without a special run."""
+        self.closed()
+        found = self.reviews.summary()
+        self.assertEqual((found["saved"]["from"], found["again"]), (0, [{"run": 1, "scenario": "configuration-fault", "seed": 1}]))
+        self.assertEqual((found["sides"]["act"]["runs"], found["sides"]["advice"]["runs"]), (1, 0))
+        self.actions.set_mode("advice", "Li")
+        self.assertEqual(self.simulation.run("configuration-fault")["state"], "finished")
+        self.simulation.run("configuration-fault", limits="fixed")  # not for the summary
+        found = self.reviews.summary()
+        self.assertEqual((found["saved"], found["again"]), ({"with_s": 375, "without_s": 645, "from": 1}, []))
+        self.assertEqual({mode: (side["runs"], side["recover"]["value"], side["actions"]["value"]) for mode, side in found["sides"].items()},
+                         {"act": (1, 375, 1), "advice": (1, 645, None)})
+        self.assertGreater(found["sides"]["advice"]["orders"], 0)
+        self.assertEqual(self.reviews.figures()["goals"]["recover"]["state"], "met")
+
+    @slow
+    def test_warned_before_a_safety_limit(self):
+        """Only people may act on a UPS, so ACO saves no fault time; it warns before the limit. A fire alarm has no limit."""
+        self.open()
+        self.collection.load("Li")
+        self.simulation.run("ups-battery-hot")
+        found, shown = self.reviews.summary(), self.incidents.show(1)
+        limit = next(alert["started"] for alert in shown["alerts"] if alert["kind"] == "unsafe")
+        ahead = (times.parse(limit) - times.parse(shown["opened"])).total_seconds()
+        self.assertGreater(ahead, 3600)
+        self.assertEqual(found["warned"], {"ahead_s": ahead, "before": 1, "from": 1})
+        self.assertEqual((found["saved"]["from"], found["energy"]["from"]), (0, 0))
+
+    @slow
+    def test_energy_of_the_same_day(self):
+        self.open()
+        self.collection.load("Li")
+        day = self.scenario("cooling-day", minutes=185)
+        self.actions.set_mode("act", "Li")
+        self.assertEqual(self.simulation.run(day)["state"], "waiting")
+        self.actions.approve(1, "Zhao")
+        while self.simulation.go_on()["state"] == "waiting":
+            pass
+        found = self.reviews.summary()
+        self.assertEqual((found["energy"]["from"], found["energy"]["with_kwh"], [item["run"] for item in found["again"]]), (0, None, [1]))
+        self.actions.set_mode("advice", "Li")
+        self.simulation.run(day)
+        found = self.reviews.summary()
+        self.assertEqual((found["energy"]["from"], found["again"], found["saved"]["from"]), (1, [], 0))
+        self.assertLess(found["energy"]["with_kwh"], found["energy"]["without_kwh"])
+        # the same as the readings at each moment
+        cooling, since = self.signals.cooling, self.signals.run(2)["started"]
+        course = cooling.course(2, since)
+        self.assertEqual(len(course), 185 // 5)
+        for at in (300, 3600, 11100):
+            self.assertAlmostEqual(course[at][0], cooling.state(2, since + at)["energy_kw"])
+        self.assertEqual(cooling.course(2, since), course)
+
+    def test_summary_without_runs(self):
+        self.open()
+        found = self.reviews.summary()
+        self.assertEqual((found["again"], found["saved"]["from"], found["sides"]["act"]["runs"]), ([], 0, 0))
+
     def test_runs_that_cannot_be_compared(self):
         self.closed()
         self.assertIn("aco run configuration-fault --seed 1 --without-actions", self.run_aco("figures")[1])
@@ -126,7 +185,7 @@ class Runs(Closed):
         self.start("configuration-fault", seed=2)
         for other, reason in ((2, "same_settings"), (3, "other_scenario"), (4, "run_unfinished"), (9, "unknown_run")):
             self.assertEqual(self.refused(self.reviews.compare, 1, other), f"refused.{reason}")
-        self.actions.approve(self.actions.waiting(4)[0], "Li")
+        self.actions.approve(self.actions.waiting(4)[0], "Zhao")
         self.simulation.go_on()
         self.assertEqual(self.refused(self.reviews.compare, 1, 4), "refused.other_seed")
         db = self.simulation.store.db
@@ -148,10 +207,10 @@ class Repeats(Closed):
     def test_repeat_in_spite_of_a_rule(self):
         self.confirmed()
         rule = next(item["number"] for item in self.reviews.show(1)["records"] if item["kind"] == "change_rule")
-        follow_up = self.reviews.accept(rule, "Li", owner="Zhao")
+        follow_up = self.reviews.accept(rule, "Zhao", owner="Zhao")
         self.confirmed(cause=None)  # only likely
         self.assertEqual((self.reviews.figures()["figures"]["repeats"]["value"], self.reviews.follow_ups()[0]["came_back"]), (0, []))
-        self.assertEqual(self.refused(self.reviews.accept, rule, "Li"), "refused.record_accepted")
+        self.assertEqual(self.refused(self.reviews.accept, rule, "Zhao"), "refused.record_accepted")
         self.confirmed(cause=GATEWAY)  # another cause
         self.assertEqual(self.reviews.figures()["figures"]["repeats"]["value"], 0)
         self.confirmed()
@@ -163,12 +222,12 @@ class Repeats(Closed):
             self.assertIn("the fault came back in incident 4", self.run_aco(*command)[1])
         self.assertIn("although these preventive records were in effect", self.run_aco("figures", "--show", "repeats")[1])
 
-        self.assertEqual(self.refused(self.reviews.accept, rule, "Zhao"), "refused.role")
-        self.assertEqual(self.reviews.accept(rule, "Li"), follow_up)  # it stays in effect
+        self.assertEqual(self.refused(self.reviews.accept, rule, "Qian"), "refused.role")
+        self.assertEqual(self.reviews.accept(rule, "Zhao"), follow_up)  # it stays in effect
         self.assertEqual(self.reviews.follow_ups()[0]["came_back"], [])
         self.confirmed()
         self.assertEqual(self.reviews.follow_ups()[0]["came_back"], [5])
-        self.reviews.decline(rule, "It did not help", "Li")
+        self.reviews.decline(rule, "It did not help", "Zhao")
         self.assertIn("record withdrawn", self.run_aco("follow-ups")[1])
         self.assertEqual(self.reviews.follow_ups()[0]["came_back"], [])
 
@@ -177,5 +236,5 @@ class Repeats(Closed):
         self.confirmed()
         rule = next(item["number"] for item in self.reviews.show(1)["records"] if item["kind"] == "change_rule")
         self.simulation.store.db.execute("UPDATE simulation_run SET recorded = '2026-01-01T00:00:00Z'")
-        self.reviews.accept(rule, "Li")
+        self.reviews.accept(rule, "Zhao")
         self.assertEqual(self.reviews.figures()["figures"]["repeats"]["entries"][0]["records"], [])

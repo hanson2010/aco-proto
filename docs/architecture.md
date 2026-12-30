@@ -64,7 +64,7 @@ As in Ongrid, readings and actions use separate paths.
 - **Web:** `web` answers only this computer. Its pages run the same commands as the command line, with the same checks of
   rights, and hold no rules of their own.
 - **LLM:** `assistant` offers the model only functions that read. What it suggests goes through the same request, risk check
-  and approval as a suggestion by a person.
+  and approval as a suggestion by a person. In act mode `web` asks it beside the run (`helper.py`), so that a run never waits for it.
 
 ## Not taken from Ongrid
 

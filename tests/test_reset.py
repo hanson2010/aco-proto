@@ -39,7 +39,7 @@ class Reset(Airport):
         self.simulation._set(1, state="finished")  # it waited for an approval
         used = self.content()
         self.close_all()
-        code, output, _ = self.run_aco("reset", "--json")
+        code, output, _ = self.run_aco("reset", "--json", "--by", "Li")
         found = json.loads(output)
         self.assertEqual((code, found["runs"]), (0, 1))
         self.assertEqual(self.content(), before)
@@ -56,17 +56,17 @@ class Reset(Airport):
         run = self.signals.start_run(0)
         self.simulation.store.db.execute("INSERT INTO simulation_run (run, scenario, seed, state) VALUES (?, 'a', 1, 'running')", (run,))
         before = self.content()
-        self.assertIn("is active", self.run_aco("reset")[2])
+        self.assertIn("is active", self.run_aco("reset", "--by", "Li")[2])
         self.assertEqual(self.content(), before)
         self.assertEqual(self.run_aco("reset", "--by", "Chen")[0], 1)
         with mock.patch.object(reset, "_free", return_value=self.folder / "none" / "copy.db"):
-            self.assertIn("nothing was removed", self.run_aco("reset", "--force")[2])
+            self.assertIn("nothing was removed", self.run_aco("reset", "--force", "--by", "Li")[2])
         self.assertEqual(self.content()[0]["simulation_run"], before[0]["simulation_run"])
         self.assertEqual(list(self.database.parent.glob("*before-reset*")), [])
-        self.assertEqual(self.run_aco("reset", "--force")[0], 0)
+        self.assertEqual(self.run_aco("reset", "--force", "--by", "Li")[0], 0)
         self.assertEqual(self.content()[0]["simulation_run"], [])
 
     def test_copies_do_not_replace_each_other(self):
         with mock.patch("aco.reset.time.strftime", return_value="X"):
-            names = {json.loads(self.run_aco("reset", "--json")[1])["copy"] for _ in range(3)}
+            names = {json.loads(self.run_aco("reset", "--json", "--by", "Li")[1])["copy"] for _ in range(3)}
         self.assertEqual(len(names), 3)

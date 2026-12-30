@@ -296,8 +296,8 @@ class Equipment(Airport):
         self.assertEqual({item.arrived for item in found}, {since + 2 * HOUR})
         self.assertRegex(self.run_aco("evidence", BELT)[1], r"117 readings arrived late")
         told = [item for item in self.graph_area.people.sent(run=1)
-                if item["person"] == "Li" and not item["reason"].startswith("escalated")]
-        self.assertEqual(len(told), 1)
+                if item["person"] == "Zhao" and not item["reason"].startswith("escalated")]
+        self.assertEqual([item["reason"].split(":")[0] for item in told], ["new", "order"])  # the incident, and its work order when it was overdue
         rows = [tuple(row) for row in self.signals.store.rows(
             "SELECT point, at, value, quality FROM signals_reading WHERE run = 1 ORDER BY point, at")]
         # The same run, stopped while the connection is lost, and continued by another start of the program.

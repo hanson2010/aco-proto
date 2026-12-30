@@ -20,9 +20,8 @@ StateDirectory=aco
 StateDirectoryMode=0750
 LogsDirectory=aco
 LogsDirectoryMode=0750
-# Everything else stays read-only; accepted runbook drafts are saved in the catalogue.
+# Everything else stays read-only.
 ProtectSystem=strict
-ReadWritePaths=/opt/aco/catalogue/runbooks
 ProtectHome=yes
 PrivateTmp=yes
 NoNewPrivileges=yes

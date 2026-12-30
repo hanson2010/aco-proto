@@ -3,10 +3,10 @@ import datetime
 import re
 from pathlib import Path
 
+from ..people.service import ROLES
 from ..pkg.errors import Refused, problem
 
 FIELDS = ("title", "version", "owner", "date", "language", "role", "outside")
-ROLES = ("viewer", "user", "admin")
 LONGEST = 1500  # characters of a passage
 
 

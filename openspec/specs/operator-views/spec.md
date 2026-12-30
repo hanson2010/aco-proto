@@ -19,6 +19,14 @@ incidents ordered by priority.
 - **WHEN** an admin opens the overview in the business view
 - **THEN** airport services, affected flights and decisions waiting for approval come first
 
+### Requirement: What ACO did
+Both views of the overview SHALL list every action of the run, the latest first, with the time it last moved, its state, who
+approved it, its incident if it has one, and the energy saved if this can be claimed. More than five SHALL be folded.
+
+#### Scenario: Cooling setting without an incident
+- **WHEN** an approved change of the chilled water has been checked
+- **THEN** the overview lists it with the approver and the estimated saving, although there is no incident
+
 ### Requirement: Incident from start to finish
 The system SHALL show for each incident the events, alerts, causes, decisions, actions, checks,
 review and lessons in time order.
@@ -29,14 +37,27 @@ review and lessons in time order.
 
 ### Requirement: Pages for the supervisor and the engineer
 The web interface SHALL have a page for the supervisor of a shift, with the causes to confirm or to have checked, the actions
-to approve, the work that reviews propose, the open work of the engineers, the incidents of the run, maintenance windows and
+to approve, the runbooks that the LLM drafted, the work that reviews propose, the open work of the engineers, the incidents of the run, maintenance windows and
 fire alarm stops, and a page for the engineers on site, with the work orders, checks of a cause first, inspections,
 follow-up work and the condition of equipment. The technical view of the overview SHALL show the load against limits,
 cooling and the data sources. There SHALL be no separate pages for incidents and maintenance; their earlier addresses SHALL lead to the
-supervisor and the engineer. The rights of a person SHALL be the same on every page.
+supervisor and the engineer. The rights of a person SHALL be the same on every page. An engineer
+SHALL begin with the engineer page, a supervisor with the supervisor page, and everybody else with the overview.
+
+#### Scenario: Runbook drafted by the LLM
+- **WHEN** the LLM has drafted a runbook and nobody has decided about it
+- **THEN** the supervisor page shows its steps and its incident, and a supervisor can accept or decline it there
+
+#### Scenario: Result entered while the run is paused
+- **WHEN** a run paused for the cause of an incident, and the result of the check is entered while nothing else waits
+- **THEN** the run goes on
+
+#### Scenario: Paused without anything to decide
+- **WHEN** a run is paused and nothing waits for a decision any more
+- **THEN** every page says what the run had paused for, or that somebody stopped it or ACO was restarted
 
 #### Scenario: Engineer sent from the supervisor page
-- **WHEN** a user sends an engineer to check a cause while the run waits and nothing else waits for people
+- **WHEN** a supervisor sends an engineer to check a cause while the run waits and nothing else waits for people
 - **THEN** the run goes on, and the engineer page shows the work order
 
 #### Scenario: Run waits for a result
@@ -60,7 +81,7 @@ its sources, the time of export and the statement that the data is simulated.
 - **THEN** the document marks it as such
 
 #### Scenario: Export by role
-- **WHEN** a viewer exports a review
+- **WHEN** a duty manager exports a review
 - **THEN** it contains only what this role may see
 
 ### Requirement: Original records unchanged
@@ -285,7 +306,7 @@ the page; without fire alarm panels in the run it SHALL be left out.
 - **THEN** the card shows the area with the incident of the alarm, and the overview banner links to that incident
 
 #### Scenario: No alarm
-- **WHEN** no area has an alarm or waits for an admin
+- **WHEN** no area has an alarm or waits for a supervisor
 - **THEN** the card says that ACO may act in every area and lists the watched areas in a fold
 
 ### Requirement: Lines that open a page
@@ -305,27 +326,55 @@ is ready to close.
 - **WHEN** exactly one incident is open
 - **THEN** the list says that its page shows how the failure spreads, the evidence, the possible causes and what to decide
 
-### Requirement: Comparison runs apart from what ACO may do
-The simulation page SHALL group fixed limits and no actions as a comparison run at its start, name comparison runs in the
-list of runs, and say where they are compared. The card of what ACO may do SHALL say that the choice applies to every
-run, and, when the run shown is a comparison run, that ACO proposes nothing there whatever is chosen.
+### Requirement: Title line of cards
+Every card of a decision, an action and a work order SHALL begin with a title line that names it by its number, with a link to its
+incident where the card stands outside the page of the incident. An incident in a list SHALL have its number at the
+beginning of its title.
 
-#### Scenario: Comparison run shown
-- **WHEN** the run shown was started without actions
-- **THEN** the card of what ACO may do says that this run is a comparison run in which ACO proposes nothing
+#### Scenario: Work order of an incident
+- **WHEN** an engineer opens the Engineer page
+- **THEN** each card has a title such as "Work order 4" and a link to its incident in the same line
 
-#### Scenario: Usual run shown
-- **WHEN** the run shown was started with actions
-- **THEN** the card says only what the chosen mode does and that it applies to every run
+### Requirement: Summary of what ACO brought
+The Reviews page SHALL always show at its top what the finished runs show about ACO: how long the same faults lasted when ACO
+acted and when no action was carried out, the measured energy of cooling and the comfort on the same day with and without a
+change by ACO, how long before a safety limit was exceeded ACO had warned, and beside each other the runs in which ACO acted
+and those in which it only advised. Without a fault or day that occurred both ways it SHALL say which scenario to run again, and in which mode. The pages SHALL
+NOT start comparison runs or compare two runs; the command line does.
 
-### Requirement: Only comparable runs offered
-"Compare two runs" SHALL offer only pairs of finished runs of the same scenario, seed and content whose settings differ,
-each with the settings that differ. A finished run that has such a partner SHALL offer to compare with the newest one.
+#### Scenario: Same scenario in both modes
+- **WHEN** a scenario was run with an action carried out, and again with the same seed while ACO only advised
+- **THEN** the summary says how long the fault lasted each time and how much shorter it was
 
-#### Scenario: Comparison run finished
-- **WHEN** a comparison run of the same scenario and seed as a finished usual run has finished
-- **THEN** both runs offer "Compare with run N", and the pair is offered under "Compare two runs"
+#### Scenario: Day without a fault
+- **WHEN** ACO changed the chilled water temperature in a run, and the same scenario and seed was run without a change
+- **THEN** the summary says how much energy cooling used each time, and which share of the readings was in the comfort range
 
-#### Scenario: No pair
-- **WHEN** no two finished runs can be compared
-- **THEN** the card says so and points to starting a comparison run
+#### Scenario: Equipment that only people may act on
+- **WHEN** a value such as the temperature of a UPS battery exceeds its safety limit after ACO opened the incident
+- **THEN** the summary says how long before the limit ACO warned, and claims no shorter fault
+
+#### Scenario: Only one mode so far
+- **WHEN** no run in the other mode exists
+- **THEN** the summary names the scenario and seed to run again with "Only advise"
+
+#### Scenario: Different scenarios
+- **WHEN** the runs of the two modes cover different scenarios
+- **THEN** the summary says that only the sentence about the same faults compares like with like
+
+### Requirement: Runbooks
+The Reviews page SHALL list all runbooks, each with its tier, what it is for, its steps, its check and its undo steps, and
+who accepted it if it came from a draft; only a supervisor can remove such a runbook, and none of the catalogue.
+
+#### Scenario: Accepted runbook
+- **WHEN** a supervisor has accepted a drafted runbook
+- **THEN** the page lists it with its steps and who accepted it, and a supervisor can remove it there
+
+### Requirement: What the LLM contributes
+Everything that comes from the LLM SHALL have the same mark and stand where it is needed: its cause and suggestion near the top of
+the page of the incident, its cause beside the decision of the supervisor, what ACO asked by itself in what ACO did, and
+its drafts on the page of reviews. While ACO asks, every page SHALL say so.
+
+#### Scenario: Cause to confirm
+- **WHEN** the LLM named a cause for an incident whose cause waits for confirmation
+- **THEN** the supervisor sees whether it is the calculated cause or another one

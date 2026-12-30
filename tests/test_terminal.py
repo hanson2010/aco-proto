@@ -27,7 +27,7 @@ class Terminal(Recovery):
         self.assertEqual(self.result["state"], "waiting")
         number = self.incidents.list(self.result["run"])[0]["number"]
         self.incidents.confirm_cause(number, target, "Zhao")
-        for person in ("Li", "Wang")[:self.actions.show(1)["approvals_needed"]]:
+        for person in ("Zhao", "Sun")[:self.actions.show(1)["approvals_needed"]]:
             self.actions.approve(1, person)
         self.result = self.simulation.go_on()
         shown, = self.found()
@@ -54,7 +54,7 @@ class Terminal(Recovery):
         self.assertEqual((shown["cause"], shown["cause_kind"], shown["priority"]), (SECTION, "reported", "P0"))
         self.assertEqual(self.reasons(), ["work_order.report_advice", "work_order.advice"])
         self.assertEqual(self.actions.alarms(1), [])  # it is no fire alarm, so it stops no actions
-        self.assertEqual(self.problems(self.actions.approve, 1, "Li"), [("refused.only_people", {"id": SECTION})])
+        self.assertEqual(self.problems(self.actions.approve, 1, "Zhao"), [("refused.only_people", {"id": SECTION})])
         self.assertIn("reports: intrusion alarm. Decide now", self.run_aco("work-order", "1")[1])
         self.assertIn("上报：入侵报警。请立即", self.run_aco("work-order", "1", "--lang", "zh-CN")[1])
         self.assertIn("with the tower", self.run_aco("incident", "1", "--view", "business")[1])

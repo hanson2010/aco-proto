@@ -229,22 +229,22 @@ class Sources(Case):
 
     def test_keep_the_current_value(self):
         self.other(location=ROOM)
-        self.graph().decide(1, False, "Zhao")
+        self.graph().decide(1, False, "Li")
         self.assertEqual(self.graph().show(CONVEYOR)["location"], HALL)
         last = self.graph().history(CONVEYOR)[-1]
-        self.assertEqual((last["change"], last["old"], last["new"], last["person"]), ("kept", HALL, ROOM, "Zhao"))
+        self.assertEqual((last["change"], last["old"], last["new"], last["person"]), ("kept", HALL, ROOM, "Li"))
         self.assertEqual(self.other(location=ROOM)["conflicts"], 0)
         self.assertEqual(self.other(status="standby")["conflicts"], 1)  # a new value is a new conflict
 
     def test_use_the_other_value(self):
         self.other(location=ROOM)
-        self.graph().decide(1, True, "Zhao")
+        self.graph().decide(1, True, "Li")
         for _ in range(2):
             self.assertIn(CONVEYOR, paths_from_room(self.graph()))
             self.load(*sample())  # the owner still sends its old value
             self.other(location=ROOM)
             self.assertEqual(self.graph().conflicts(), [])
-        self.assertEqual(self.problems(self.graph().decide, 1, True, "Zhao")[0][0], "refused.no_conflict")
+        self.assertEqual(self.problems(self.graph().decide, 1, True, "Li")[0][0], "refused.no_conflict")
 
     def test_owner_takes_over_the_other_value(self):
         self.other(location=ROOM)
@@ -259,7 +259,7 @@ class Sources(Case):
         self.load([*resources, shed], relations)
         self.other(location=shed["id"])
         self.load(resources, relations)
-        self.assertEqual(self.problems(self.graph().decide, 1, True, "Zhao")[0][0], "refused.unknown_location")
+        self.assertEqual(self.problems(self.graph().decide, 1, True, "Li")[0][0], "refused.unknown_location")
         self.assertEqual(len(self.graph().conflicts()), 1)
 
     def test_entry_that_another_source_needs(self):

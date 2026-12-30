@@ -83,7 +83,7 @@ class Signals:
 
     def receive(self, run, events, person):
         """Events that a person hands in."""
-        self.people.need(person, "data", "receive", run)
+        self.people.need(person, "run", "receive", run)
         return self.take(run, events)
 
     def points(self, run):

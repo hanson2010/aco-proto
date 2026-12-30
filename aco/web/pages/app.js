@@ -1,8 +1,9 @@
 // Keeps the page up to date: asks the server, draws, and carries out what a person clicks.
-import {S, api, keep, showRun, ownLanguage, t, T, esc, ic, nm, clock, moment, colon, comma, may, stateOf} from './core.js'
+import {S, api, keep, showRun, ownLanguage, t, T, esc, ic, nm, clock, moment, colon, comma, may, roleOf, stateOf} from './core.js'
 import {mount, nameOf, tip} from './draw.js'
 import {PAGES, SPEEDS, panel, fitWall, wallAge} from './pages.js'
 import {blank, notice, hint, passwordForm} from './parts.js'
+import {context, mark} from './agent.js'
 
 const $ = selector => document.querySelector(selector)
 const NAV = [['overview', 'layout-dashboard'], ['supervisor', 'user-check'], ['engineer', 'tool'], ['simulation', 'player-play'],
@@ -12,9 +13,10 @@ const LATER = new Set(['overview', 'supervisor', 'engineer', 'incident']) // pag
 const EVERY = 2000 // milliseconds between two questions to the server
 
 const early = () => S.ran === false
-const home = () => early() ? 'simulation' : 'overview'
+const FIRST = {engineer: 'engineer', supervisor: 'supervisor'} // the page a role begins with; the others with the overview
+const home = () => early() ? 'simulation' : FIRST[roleOf()] || 'overview'
 const routeOf = () => {
-  const [, name, id] = location.hash.split('/'), page = MOVED[name] || name, found = PAGES[page] ? page : 'overview'
+  const [, name, id] = location.hash.split('/'), page = MOVED[name] || name, found = PAGES[page] ? page : FIRST[roleOf()] || 'overview'
   return early() && LATER.has(found) ? {page: 'simulation'} : {page: found, id}
 }
 const known = () => S.people.some(item => item.name == S.person)
@@ -59,6 +61,7 @@ async function fetched() {
 async function detail() {
   if (S.sheet?.members) S.sheet.states = inBox(S.sheet.members) || S.sheet.states
   if (S.sheet?.source) await exchanges(S.sheet).catch(() => {})  // the next question to the server tries again
+  if (S.sheet?.agent) await informed(S.sheet).catch(() => {})
   if (!S.open) return
   const id = S.open
   try {
@@ -75,6 +78,9 @@ const exchanges = async sheet => {
   sheet.found = await api('sources', {...sheet.source, run: S.data?.run?.number})
   if (!sheet.source.file) sheet.title = t('data_sources')  // the language may be another one now
 }
+
+/** Reads what the panel of the agent shows beside the conversation. */
+const informed = async sheet => { sheet.found = await api('agent') }
 
 // --- the side panel: what it shows, and the way back
 
@@ -95,12 +101,14 @@ let here = keyOf(routeOf())
 
 /** Another page: keeps the panel of the one left, and takes up the one that this page had. */
 async function turnTo(route) {
+  const talking = S.sheet?.agent && {sheet: S.sheet}
   if (S.route && keyOf(S.route) == here) leave()  // else the page left was not drawn yet, and its panel stands as it was kept
   if (S.trail.length) panels.set(here, {trail: S.trail, at: S.at})
   else panels.delete(here)
   shut()
   here = keyOf(route)
-  const mine = here, kept = panels.get(here)
+  const mine = here, kept = talking ? null : panels.get(here)
+  if (talking) Object.assign(S, {trail: [talking], at: 0, sheet: talking.sheet})  // the conversation goes along
   if (kept) {
     const {open = null, sheet = null, detail = null} = kept.trail[kept.at]
     Object.assign(S, kept, {open, sheet, detail})
@@ -120,7 +128,7 @@ function inBox(members) {
 }
 
 /** What a sheet asked the server for, to know the same sheet again. */
-const asked = sheet => JSON.stringify(sheet?.args || sheet?.source)
+const asked = sheet => sheet?.agent ? 'agent' : JSON.stringify(sheet?.args || sheet?.source)
 
 /** Opens a place, {open: resource} or {sheet}, after the one shown now; what was gone back from is forgotten. */
 function visit(place) {
@@ -136,7 +144,8 @@ async function fresh() {
   if (S.open) await detail()
   else if (asked(sheet)) {
     try {
-      if (sheet.source) await exchanges(sheet)
+      if (sheet.agent) await informed(sheet)
+      else if (sheet.source) await exchanges(sheet)
       else sheet.found = (await api('show', {arguments: sheet.args})).lines
     } catch (problem) {
       say('refused', problem.refused, problem.resources)
@@ -180,11 +189,11 @@ async function embedded() {
 
 /** Asks for the state of the database and the runs. Returns whether it moved. */
 async function sense() {
-  const {change, run, ran, unread} = await api('state')
+  const {change, run, ran, unread, asking} = await api('state')
   S.answered = Date.now()  // the wall shows how old its data is
-  const moved = change != S.change || ran != S.ran || JSON.stringify(run) != JSON.stringify(S.live)
+  const moved = change != S.change || ran != S.ran || JSON.stringify([run, asking]) != JSON.stringify([S.live, S.asking])
   if (unread != S.unread) { S.unread = unread; header() }
-  Object.assign(S, {change, ran, live: run})
+  Object.assign(S, {change, ran, live: run, asking})
   return moved
 }
 
@@ -259,7 +268,7 @@ function header() {
   const page = routeOf().page, here = {incident: 'supervisor', review: 'reviews'}[page] || page, run = S.data?.run
   const older = S.run != null && !['help', 'settings'].includes(page)  // the browser remembers the choice, so the way back is always here
   put('#top', `<a class="mark" href="#/${home()}">ACO</a><nav>${known() ? NAV.filter(([name]) => !early() || !LATER.has(name)).map(([name, icon]) => `<a href="#/${name}" ${here == name ? 'aria-current="page"' : ''}>${ic(icon)}${T(name)}</a>`).join('') : ''}</nav>
-    <div class="tools">${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? S.public ? `<span class="who">${ic('user')}${esc(S.person)} (${esc(S.people.find(item => item.name == S.person).role_name)})</span><button class="btn lite" data-signout>${T('signout')}</button>`
+    <div class="tools">${known() ? `<button class="btn lite agent" data-agent="{}">${ic('sparkles')}${T('agent')}</button>` : ''}${known() && S.unread ? `<a class="btn lite bell" href="#/settings" aria-label="${T('unread', {count: S.unread})}" data-tip="${T('unread', {count: S.unread})}">${ic('bell')}<b class="num">${S.unread}</b></a>` : ''}${known() ? S.public ? `<span class="who">${ic('user')}${esc(S.person)} (${esc(S.people.find(item => item.name == S.person).role_name)})</span><button class="btn lite" data-signout>${T('signout')}</button>`
       : `<label class="who">${ic('user')}<select data-person aria-label="${T('person')}">${S.people.map(item => `<option value="${esc(item.name)}" ${item.name == S.person ? 'selected' : ''}>${esc(item.name)} (${esc(item.role_name)})</option>`).join('')}</select></label>` : ''}
     <span class="seg"><button data-lang="en" aria-pressed="${S.lang == 'en'}">EN</button><button data-lang="zh-CN" aria-pressed="${S.lang == 'zh-CN'}">中文</button></span>
     <button class="btn lite solo" data-theme-to aria-label="${T('theme')}">${ic(S.theme == 'light' ? 'moon' : 'sun')}</button></div>
@@ -275,6 +284,7 @@ function strip() {
     parts.push(`<span class="pulse"></span><span>${T('run_goes_on')}</span>${may('run') ? `<select data-speed aria-label="${T('speed')}">${SPEEDS.map(([value, key]) => `<option value="${value}" ${live.speed == value ? 'selected' : ''}>${T(key)}</option>`).join('')}</select>
       <button class="btn lite" data-stop>${ic('player-stop')}${T('stop_run')}</button>` : ''}`)
   } else if (live.error) parts.push(`<span>${T('run_failed')}${colon()}${esc(live.error)}</span>`)
+  if (S.asking) parts.push(`${mark()}<span class="pulse"></span><span>${T(`asking_${S.asking.task}`, S.asking.incident && {number: S.asking.incident})}</span><a href="#/incident/${S.asking.incident}">${T('open')}</a>`)
   const asks = !live.active && run?.asks || []
   asks.forEach((item, place) => parts.push(`<span><b>${T('ask_cause', {number: item.number})}</b> ${esc(item.text)}</span><a class="btn main lite" href="#/incident/${item.number}">${ic('user-check')}${T('ask_look')}</a>${
     place == asks.length - 1 && !run.actions && may('run') ? `<button class="btn lite" data-continue="${run.number}">${ic('player-play')}${T('ask_go_on')}</button>` : ''}`))
@@ -284,8 +294,8 @@ function strip() {
       !run.actions && !asks.length && may('run') ? `<button class="btn lite" data-continue="${run.number}">${ic('player-play')}${T('check_go_on')}</button>` : ''}`
       : `<span>${T('check_going', {name: nm(item.resource), time: clock(item.due, true), order: item.order})}</span>`)
   }
-  if (!live.active && run?.state == 'waiting' && may('run') && !stops(run)) {
-    parts.push(`<span>${T('run_can_go_on')}</span><button class="btn main lite" data-continue="${run.number}">${ic('player-play')}${T('continue')}</button>`)
+  if (!live.active && run?.state == 'waiting' && may('go_on', run) && !stops(run)) {
+    parts.push(`<span>${run.paused_for ? T(`paused_${run.paused_for[0]}`, {number: run.paused_for[1]}) : T('paused_hand')}</span><button class="btn main lite" data-continue="${run.number}">${ic('player-play')}${T('continue')}</button>`)
   }
   put('#strip', parts.map(part => `<div>${part}</div>`).join(''))
 }
@@ -363,7 +373,7 @@ async function reader() {
 
 async function become(name) {
   keep('person', name)
-  S.view = null
+  Object.assign(S, {view: null, talk: []})
   const language = S.people.find(item => item.name == name)?.language
   if (language) keep('lang', language)
   await reader()
@@ -389,6 +399,30 @@ async function entered(form, values) {
 async function showSheet(args, title) {
   visit({sheet: {args, title}})
   await fresh()
+}
+
+/** Opens the agent and, with a task or a question, asks. It does not hold up the page: an answer can take a minute. */
+async function talk({args, label, question} = {}) {
+  const about = context()  // before the panel turns to the agent
+  if (!S.sheet?.agent) {
+    visit({sheet: {agent: true, title: t('agent')}})
+    await fresh()
+  }
+  if (!label && !question || S.talk.some(item => item.waits)) return
+  const last = S.talk.findLast(item => item.number && !item.task), who = S.person
+  args ??= ['ask', ...Object.entries({incident: about.incident, resource: about.resource, run: about.run, after: last?.number}).filter(([, value]) => value).map(([name, value]) => `--${name}=${value}`), '--', question || label]
+  const item = {question: question || label, task: args[0] != 'ask', waits: true}
+  S.talk.push(item)
+  const show = () => { draw(); if (S.sheet?.agent) $('#drawer').scrollTop = $('#drawer').scrollHeight }
+  show()
+  try {
+    item.lines = (await api('do', {arguments: args}, true)).lines
+    item.number = Number(item.lines.map(([, text]) => text.match(/aco judge (\d+) --right/)?.[1]).find(Boolean)) || null
+  } catch (problem) { item.refused = problem.refused || [String(problem)] }
+  item.waits = false
+  if (who != S.person) return
+  if (S.sheet?.agent) await informed(S.sheet).catch(() => {})
+  show()
 }
 
 async function save(args) {
@@ -417,11 +451,15 @@ function filled(form) {
 /** Whether a waiting run needs people before it goes on. */
 const stops = run => run.actions || run.asks.length || run.checks.some(item => item.late)
 
+/** After a decision with data-go the run goes on by itself, unless something else waits for people. */
+async function goOn() {
+  const run = S.data?.run
+  if (!S.live.active && run?.state == 'waiting' && may('go_on', run) && !stops(run)) await ACTIONS.continue(run.number)
+}
+
 const ACTIONS = {
   do: async (value, data) => {
-    const done = await command(JSON.parse(value), data.answer), run = S.data?.run
-    // with data-go the run goes on by itself, unless something else waits for people
-    if (done && 'go' in data && !S.live.active && run?.state == 'waiting' && may('run') && !stops(run)) await ACTIONS.continue(run.number)
+    if (await command(JSON.parse(value), data.answer) && 'go' in data) await goOn()
   },
   sheet: (value, data) => showSheet(JSON.parse(value), data.title),
   source: async (value, data) => {
@@ -430,6 +468,8 @@ const ACTIONS = {
   },
   speakers: value => { S.speakers = value == 'yes'; draw() },  // the data sources by protocol, or who speaks for whom
   export: value => save(JSON.parse(value)),
+  agent: value => talk(JSON.parse(value)),
+  anew: () => { S.talk = []; draw() },
   r: async id => {
     visit({open: id})
     await fresh()
@@ -456,7 +496,7 @@ const ACTIONS = {
   },
   signout: async () => {
     await api('signout', {}, true).catch(() => {})
-    Object.assign(S, {person: null, people: [], names: null, data: null, must_change: false})
+    Object.assign(S, {person: null, people: [], names: null, data: null, must_change: false, talk: []})
     shut()
     panels.clear()
     draw()
@@ -468,7 +508,6 @@ const ACTIONS = {
       say('note', [t('password_given', found)])
     } catch (problem) { say('refused', problem.refused) }
   },
-  compare: value => { S.typed.pair = value.split(','); location.hash = '#/reviews' },  // a run and the newest one like it, on the reviews page  // an ⓘ mark leads to its topic
   filter: value => { S.filter = S.filter == value ? null : value; draw() },
   view: value => { S.view = value; draw() },
   plan: value => { S.plan = value; draw() },
@@ -503,12 +542,15 @@ document.addEventListener('submit', async event => {
   event.preventDefault()
   const form = event.target, values = new FormData(form)
   if ('signin' in form.dataset || 'password' in form.dataset) return entered(form, values)
-  if ('pair' in form.dataset) {
-    S.typed.pair = values.get('pair').split(',')
-    return draw()
+  if ('talk' in form.dataset) {
+    const question = values.get('question').trim()
+    if (!question || S.talk.some(item => item.waits)) return
+    delete S.typed.agent
+    form.reset()
+    return talk({question})
   }
   const done = 'run' in form.dataset
-    ? await background({do: 'start', scenario: values.get('scenario'), seed: Number(values.get('seed')), speed: Number(values.get('speed')), fixed: values.has('fixed'), without_actions: values.has('without_actions'), ask_cause: values.has('ask_cause')})
+    ? await background({do: 'start', scenario: values.get('scenario'), seed: Number(values.get('seed')), speed: Number(values.get('speed')), ask_cause: values.has('ask_cause')})
     : await command(filled(form), form.dataset.answer)
   if (!done) return
   delete S.typed[form.dataset.key]
@@ -518,6 +560,7 @@ document.addEventListener('submit', async event => {
     showRun(null)
     location.hash = '#/overview'
   } else draw()
+  if ('go' in form.dataset && S.data?.run?.paused_for) await goOn()  // not when somebody stopped it
 })
 document.addEventListener('input', event => {
   const form = event.target.closest('form[data-key]')
@@ -528,6 +571,7 @@ document.addEventListener('input', event => {
 document.addEventListener('change', async event => {
   const {dataset, value} = event.target
   if (event.target.tagName == 'SELECT') event.target.blur() // otherwise the page waits with drawing until the field is left
+  if (event.target.name == 'scenario') draw()  // with the explanation of this one
   if ('person' in dataset) await become(value)
   if ('speed' in dataset) await background({do: 'speed', speed: Number(value)})
   if ('role' in dataset) await command(['person', `--role=${value}`, '--', dataset.role])
@@ -545,7 +589,10 @@ document.addEventListener('toggle', event => {
   if (key) S.opened[event.target.open ? 'add' : 'delete'](key)
 }, true)
 document.addEventListener('keydown', event => {
-  if (event.key == 'Escape' && (S.open || S.sheet)) ACTIONS.close()
+  if (event.key == 'Enter' && !event.shiftKey && !event.isComposing && event.target.closest?.('form[data-talk]') && event.target.matches('textarea')) {
+    event.preventDefault()
+    event.target.form.requestSubmit()
+  } else if (event.key == 'Escape' && (S.open || S.sheet)) ACTIONS.close()
   else if (event.key == 'Escape' && S.plan_up && S.route?.page == 'overview' && !event.target.matches?.('input,textarea,select')) ACTIONS.plan(S.plan_up)
   if ((event.key == 'Enter' || event.key == ' ') && event.target.matches?.('g.node,g.spot')) {
     event.preventDefault()

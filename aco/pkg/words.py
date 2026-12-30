@@ -33,7 +33,7 @@ class Words:
         if item["kind"] == "priority":
             values |= {"before": item["before"] or "–", "after": item["after"]}
         elif item["kind"] == "escalated":
-            values["minutes"] = item["minutes"]
+            return self.escalated(item)
         elif item["kind"] == "reported":
             values |= {"service": self.name(item["service"]), "text": item["text"]}
         elif item["kind"] in ("check_sent", "ruled_out"):
@@ -50,6 +50,13 @@ class Words:
         if key == "closed" and item["person"]:
             key = "closed_note" if item.get("note") else "closed_by"
         return t(f"event.{key}", **values)
+
+    def escalated(self, item):
+        """Who was told that nobody acts, and why. Older events name nobody: then it was the admins."""
+        if "order" in item:
+            return self.t("event.escalated_order", number=item["order"])
+        return self.t({"supervisor": "event.escalated_supervisor", "duty-manager": "event.escalated_duty"}.get(item.get("to"), "event.escalated"),
+                      minutes=item["minutes"])
 
     def left(self, resource, left):
         """The estimated time until a worn resource reaches its limit."""

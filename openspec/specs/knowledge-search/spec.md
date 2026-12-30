@@ -36,7 +36,7 @@ The system SHALL use only documents and records that the asking user may see.
 
 #### Scenario: Restricted document
 - **WHEN** the only source for an answer is a restricted document
-- **THEN** a viewer is told that no answer is available to this role
+- **THEN** a duty manager is told that no answer is available to this role
 
 ### Requirement: Search without an LLM
 The system SHALL find documents and records by words when no LLM is available.

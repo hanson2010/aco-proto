@@ -3,6 +3,8 @@ import re
 
 IDENTIFIER = re.compile(r"\b(?:it|mec|apt):[a-z-]+:[a-z0-9-]+")
 NAMED = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.:][A-Za-z0-9]+)*")  # CV-T3-003, fids-01, P1: their digits are no figures
+NUMBERS = r"E\d+(?:\s*(?:[,，、/和与及]|and|or)\s*E\d+)*"  # of records
+MENTIONED = re.compile(rf"\s*[(（\[]\s*{NUMBERS}\s*[)）\]]|^\s*{NUMBERS}\s*[:：]\s*|(?<![A-Za-z0-9-]){NUMBERS}(?![A-Za-z0-9-])")
 FIGURE = re.compile(r"\d+(?::\d+)+|\d+(?:[.,]\d+)*")
 
 
@@ -71,3 +73,17 @@ def judge(statement, records, names):
     elif lost := missing_figures(statement["text"], [records[item]["text"] for item in sources]):
         reason, about = "figure", lost
     return {"text": statement["text"], "sources": sources, "unsupported": reason, "about": about}
+
+
+def readable(text, records, kind, name, comma):
+    """A statement as people read it: the numbers of records become the kind of record, and identifiers become names.
+
+    kind, name: functions that give the name of a kind of record and of a resource, or None."""
+    def mentioned(match):
+        numbers = re.findall(r"E\d+", match[0])
+        if any(number not in records for number in numbers):
+            return match[0]
+        if re.search(r"[)）\]:：]\s*$", match[0]):
+            return ""
+        return comma.join(dict.fromkeys(kind(records[number]["kind"]) for number in numbers))
+    return IDENTIFIER.sub(lambda match: name(match[0]) or match[0], MENTIONED.sub(mentioned, text)).strip()

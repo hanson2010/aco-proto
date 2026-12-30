@@ -4,6 +4,9 @@ import json
 from .priority import LEVELS
 from .store import dump
 
+CHAIN = "supervisor", "duty-manager"  # who is told in turn when nobody acts. The engineers are told at first
+REASONS = "escalated", "escalated_duty"
+
 
 class Telling:
     def __init__(self, store, people, resources, settings):
@@ -33,17 +36,25 @@ class Telling:
         if reason:
             names = self.people.fitting(incident["priority"], services, self._systems(resources))
             if not names and incident["priority"] in LEVELS[:2]:
-                names = self.people.admins()
-            if unsafe:  # admins hear of it whatever they have chosen
-                names = list(dict.fromkeys([*names, *self.people.admins()]))
+                names = self.people.holding("supervisor")
+            if unsafe:  # supervisors hear of it whatever they have chosen
+                names = list(dict.fromkeys([*names, *self.people.holding("supervisor")]))
             self._send(names, incident, reason, services, now)
             self.store.update("incident", incident["number"], told=dump(state))
         limit = self.settings.get(f"take_minutes.{incident['priority']}")
-        if limit and not incident["taken_by"] and not incident["escalated"] and now - incident["since"] >= limit * 60:
-            self._send(self.people.admins(), incident, "escalated", services, now)
+        if not limit or incident["taken_by"]:
+            return
+        for step, role in enumerate(CHAIN, 1):  # after the same time again the next role is told, at once when nobody has the role before
+            if incident["escalated"] < step and now - incident["since"] >= limit * 60 * (step if self.people.holding(CHAIN[0]) else 1):
+                self._send(self.people.holding(role), incident, REASONS[step - 1], services, now)
+                self.escalate(incident["number"], step, now, minutes=round((now - incident["since"]) / 60))
+
+    def escalate(self, number, step, now, **about):
+        """Records that the role of this step was told. about: minutes, or the work order that is late."""
+        if self.people.holding(CHAIN[step - 1]):
             with self.store.change():
-                self.store.update("incident", incident["number"], escalated=1)
-                self.store.event(incident["number"], now, "escalated", minutes=limit)
+                self.store.update("incident", number, escalated=step)
+                self.store.event(number, now, "escalated", to=CHAIN[step - 1], **about)
 
     def _systems(self, resources):
         """A system is a domain, a type or one resource."""

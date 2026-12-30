@@ -88,7 +88,7 @@ execute it.
 - **THEN** the proposal is shown as T3 and a work order is created
 
 #### Scenario: Attempt to run a T3 action
-- **WHEN** a user tries to approve or run a T3 action
+- **WHEN** a supervisor tries to approve or run a T3 action
 - **THEN** it is refused and the refusal is recorded
 
 ### Requirement: Limited number of targets
@@ -135,7 +135,7 @@ when its alerts have settled, or for an unknown cause when its analysis window i
 - **THEN** its incidents are the same as without the stop
 
 ### Requirement: Check of a cause on site
-The system SHALL let a user send an engineer to check a cause on site while the cause of an open incident needs a person. This SHALL
+The system SHALL let a supervisor send an engineer to check a cause on site while the cause of an open incident needs a person. This SHALL
 create one work order, or turn the open one that asks to look for the cause into it. The run SHALL go on and stop once for
 the result after the configured time, 15 simulated minutes, also when its scenario has ended. The result SHALL confirm the
 cause, confirm another one, or rule it out; then the next calculated cause SHALL be checked, if one is left.
@@ -192,7 +192,7 @@ due time and state, and require a closing note to close it.
 - **THEN** a work order names the next check that the incident proposes
 
 #### Scenario: Close without a note
-- **WHEN** a user closes a work order without a closing note
+- **WHEN** an engineer closes a work order without a closing note
 - **THEN** it stays open and the user is asked for the note
 
 #### Scenario: Due time passes

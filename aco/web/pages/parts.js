@@ -13,11 +13,11 @@ export const exporting = args => `<button class="btn" data-export="${json(args)}
 
 /** "@name" in args stands for a field; an argument whose field is empty is left out. */
 /** blocked: {texts, resources} of what would refuse it now; the button is then disabled and the reasons stand beside it. */
-export function form(args, fields, label, {icon = 'check', main, sheet, run, blocked} = {}) {
+export function form(args, fields, label, {icon = 'check', main, sheet, run, go, blocked} = {}) {
   const key = args.join(' ')
   const why = blocked ? `<div class="blocked small">${blocked.texts.map(text => `<p>${esc(text)}</p>`).join('')}${blocked.resources.length
     ? `<p>${blocked.resources.map(name => `<button type="button" class="plain link" data-r="${esc(name)}">${esc(nm(name))}</button>`).join(comma())}</p>` : ''}</div>` : ''
-  return `<form class="form" data-key="${esc(key)}" data-args="${json(args)}" ${run ? 'data-run' : ''} ${sheet ? `data-answer="${esc(sheet)}"` : ''}>${fields.join('')}
+  return `<form class="form" data-key="${esc(key)}" data-args="${json(args)}" ${run ? 'data-run' : ''} ${go ? 'data-go' : ''} ${sheet ? `data-answer="${esc(sheet)}"` : ''}>${fields.join('')}
     ${why}<div class="row"><button class="btn ${main ? 'main' : ''}" ${blocked ? 'disabled' : ''}>${ic(icon)}${esc(label)}</button></div></form>`
 }
 export const field = (name, label, {kind = 'text', required, value, hint, min, max, help} = {}) => `<label><span>${esc(label)}${help ? mark(help) : ''}</span><input name="${name}" type="${kind}" ${
@@ -44,6 +44,10 @@ const mark = place => hint(place)
 /** mark: HTML after the label, such as what is wrong in what folds. */
 export const fold = (key, label, content, tip = '', mark = '') => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary>${tip ? `<span class="tipped" data-tip="${esc(tip)}">${esc(label)}</span>` : esc(label)}${mark}</summary>${content}</details>`
 
+/** under: for each row, what stands below it over the whole width, or nothing. */
+export const table = (heads, rows, under = []) => `<div class="scroll"><table><thead><tr>${heads.map(head => `<th>${esc(head)}</th>`).join('')}</tr></thead><tbody>${
+  rows.map((row, at) => `<tr>${row.map(part => `<td>${part}</td>`).join('')}</tr>${under[at] ? `<tr class="below"><td colspan="${heads.length}">${under[at]}</td></tr>` : ''}`).join('')}</tbody></table></div>`
+
 /** help: the place, for an ⓘ mark with its explanation (see HELP). */
 export const card = (title, content, {aside = '', kind = '', help} = {}) =>
   `<section class="card ${kind}">${title ? `<div class="head"><h2>${esc(title)}${help ? hint(help) : ''}</h2>${aside}</div>` : ''}${content}</section>`
@@ -59,14 +63,14 @@ export const HELP_GROUPS = {
 }
 export const TOPICS = ['start', ...Object.values(HELP_GROUPS).flat()]
 export const HELP = {
-  open_incidents: 'incidents', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', plan_business: 'plans', gate_chart: 'flights', alarms: 'safety',
+  open_incidents: 'incidents', acted: 'model_actions', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', plan_business: 'plans', gate_chart: 'flights', alarms: 'safety',
   lane_services: 'model_resources', near_limits: 'flights', data_sources: 'data_sources', path: 'incidents', evidence: 'incidents', timeline: 'loop',
-  possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', orders: 'model_actions',
+  possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', llm_says: 'llm', drafts: 'llm', drafted_runbook: 'llm', agent: 'llm', orders: 'model_actions',
   maintenance_windows: 'maintenance', limits: 'flights', condition: 'maintenance', inspections: 'safety', cooling: 'flights',
-  reviews: 'reviews', review: 'reviews', records: 'reviews', follow_ups: 'reviews', proposed_work: 'reviews', figures: 'reviews', compare: 'reviews', run_new: 'simulation',
+  reviews: 'reviews', review: 'reviews', records: 'reviews', follow_ups: 'reviews', proposed_work: 'reviews', figures: 'reviews', summary: 'reviews', runbooks: 'model_actions', run_new: 'simulation',
   runs: 'simulation', mode: 'model_actions', own: 'views', choice: 'priority', messages: 'priority', people: 'model_decisions', steps: 'loop',
   action: 'model_actions', order: 'model_actions', simulated: 'simulation', scenario: 'simulation', speed: 'simulation', seed: 'simulation',
-  fixed: 'simulation', without: 'simulation', ask: 'simulation', suggested: 'incidents', decisions: 'model_decisions', staff_work: 'model_actions',
+  ask: 'simulation', suggested: 'incidents', decisions: 'model_decisions', staff_work: 'model_actions',
   // what of the model each page shows, beside its title, and the resource panel
   page_overview: 'ontology', page_supervisor: 'model_decisions', page_engineer: 'model_decisions', page_simulation: 'ontology',
   page_incident: 'ontology', page_reviews: 'ontology', page_review: 'ontology', page_settings: 'ontology', resource: 'model_resources',
@@ -127,16 +131,20 @@ export const GO = '<span class="go" aria-hidden="true">›</span>'
 
 /** business: what the incident means for the airport instead of its cause. */
 export function incidentLine(item, business = false) {
+  const name = `${t('incident')} ${item.number}${colon()}`
   if (business && item.services) {
     const named = item.services.length ? item.services.slice(0, 2).map(one => `${nm(one.service)}${colon()}${t(one.state)}`).join(comma()) + (item.services.length > 2 ? ` +${item.services.length - 2}` : '') : t('no_service_affected')
     const now = item.state == 'open' && item.services.some(one => one.state == 'failing')  // as on the page of the incident
-    const facts = [`${t('incident')} ${item.number}`, item.cause ? t('inc_cause', {cause: nm(item.cause)}) : '', item.flights ? t(now ? 'flights_affected' : 'flights_depended', {flights: nf(item.flights), passengers: nf(item.passengers)}) : '', item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody')].filter(Boolean)
-    return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${esc(named)}</b><br><span class="sub">${facts.map(esc).join(t('stop'))}</span>${nextOf(item)}</span>${GO}</a>`
+    const facts = [item.cause ? t('inc_cause', {cause: nm(item.cause)}) : '', item.flights ? t(now ? 'flights_affected' : 'flights_depended', {flights: nf(item.flights), passengers: nf(item.passengers)}) : '', item.taken_by ? t('in_charge', {person: item.taken_by}) : t(item.escalated ? 'with_duty' : 'nobody')].filter(Boolean)
+    return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${esc(name + named)}</b><br><span class="sub">${facts.map(esc).join(t('stop'))}</span>${nextOf(item)}</span>${GO}</a>`
   }
-  const facts = [t('opened', {time: when(item.opened)}), t('alerts', {count: item.alerts}), item.state == 'open' ? item.taken_by ? t('in_charge', {person: item.taken_by}) : t('nobody') : t(`incident_${item.state}`, {number: item.merged_into})]
-  return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${item.cause ? `${esc(nm(item.cause))}: ${esc(item.kind)}` : T('cause_unknown')}</b><br>
-    <span class="sub">${[`${t('incident')} ${item.number}`, ...facts].map(esc).join(t('stop'))}</span>${nextOf(item)}</span>${GO}</a>`
+  const facts = [t('opened', {time: when(item.opened)}), t('alerts', {count: item.alerts}), item.state == 'open' ? item.taken_by ? t('in_charge', {person: item.taken_by}) : t(item.escalated ? 'with_duty' : 'nobody') : t(`incident_${item.state}`, {number: item.merged_into})]
+  return `<a class="inc" href="#/incident/${item.number}"><span>${priority(item.priority)}</span><span><b>${esc(name + (item.cause ? nm(item.cause) + comma() + item.kind : t('cause_unknown')))}</b><br>
+    <span class="sub">${facts.map(esc).join(t('stop'))}</span>${nextOf(item)}</span>${GO}</a>`
 }
+
+/** The link to the incident at the end of a title line. */
+const toIncident = (number, withIncident) => withIncident && number ? `<a class="to-inc small" href="#/incident/${number}">${T('incident')} ${number} ›</a>` : ''
 
 /** What ACO proposes, with everything that a decision needs. */
 export function action(item, withIncident) {
@@ -146,14 +154,14 @@ export function action(item, withIncident) {
   if (item.undo.length) facts.push([t('undo'), item.undo])
   if (item.risk?.interrupts.length) facts.push([t('interrupts'), item.risk.interrupts.map(nm)])
   if (item.approvals.length) facts.push([t('approved_by'), [item.approvals.map(one => one.person || one).join(comma())]])
-  const decide = item.waits && may('decide')
-  return `<section class="card ${item.waits ? 'decision' : ''}"><div class="sub small">${withIncident && item.incident ? `<a class="to-inc" href="#/incident/${item.incident}">${T('incident')} ${item.incident} ›</a>${comma()}` : ''}${T('action')} ${item.number}${comma()}${esc(item.state_name)}${hint('action')}</div>
+  const decide = item.waits && may('decide', item)
+  return card(`${t('action')} ${item.number}`, `<div class="sub small">${esc(item.state_name)}</div>
     <h2 class="name">${esc(item.name)}</h2><dl>${facts.map(([name, found]) => `<dt>${esc(name)}</dt><dd>${found.map(esc).join('<br>')}</dd>`).join('')}</dl>
     ${item.state == 'advised' ? `<p class="note">${T('only_advice')}</p>` : ''}${item.waits && !decide ? `<p class="note">${T('admins_decide')}</p>` : decide && item.against ? `<p class="note">${esc(item.against)}</p>` : ''}
     ${decide ? `<div class="row">${item.against ? '' : doing(['approve', `${item.number}`], t('approve'), 'check', {main: true})}</div>${
       fold(`reject ${item.number}`, t('reject'), form(['reject', `${item.number}`, '--reason=@reason'], [area('reason', t('reason'), {required: true})], t('reject'), {icon: 'x'}))}` : ''}
-    ${may('decide') ? item.blocked.map(id => `<p class="note">${T('blocked', {name: nm(id)})}</p>${fold(`clear ${id}`, t('clear'), form(['clear', id, '--note=@note'], [area('note', t('clear_note'), {required: true})], t('clear')))}`).join('') : ''}
-    <div class="row more">${reading(['action', `${item.number}`], t('details'))}</div></section>`
+    ${may('decide', item) ? item.blocked.map(id => `<p class="note">${T('blocked', {name: nm(id)})}</p>${fold(`clear ${id}`, t('clear'), form(['clear', id, '--note=@note'], [area('note', t('clear_note'), {required: true})], t('clear')))}`).join('') : ''}
+    <div class="row more">${reading(['action', `${item.number}`], t('details'))}</div>`, {kind: item.waits ? 'decision' : '', help: 'action', aside: toIncident(item.incident, withIncident)})
 }
 
 export function order(item, withIncident) {
@@ -163,22 +171,22 @@ export function order(item, withIncident) {
     ...item.check.others.map(id => [id, t('check_other', {name: nm(id)})])], '', {empty: t('check_choose')}))
   if (item.failures.length) fields.push(pick('found', t('order_found'), item.failures, '', {empty: item.must_find ? null : t('not_stated')}))
   fields.push(field('replaced', t('order_replaced')))
-  const finish = open && may('work') ? form(['finish', number, '--cause=@cause', '--note=@note', '--found=@found', '--replaced=@replaced'], fields, t('order_finish')) : ''
-  return `<section class="card order ${item.overdue ? 'late' : ''}"><div class="sub small">${withIncident && item.incident ? `<a class="to-inc" href="#/incident/${item.incident}">${T('incident')} ${item.incident} ›</a>${comma()}` : ''}${T('order')} ${number}${comma()}${
-    open ? T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)}) : T('order_closed', {person: item.closed_by, time: when(item.closed_at)})}${hint('order')}</div>
+  const finish = open && may('site', item) ? form(['finish', number, '--cause=@cause', '--note=@note', '--found=@found', '--replaced=@replaced'], fields, t('order_finish'), {go: !!item.check}) : ''
+  return card(`${t('order')} ${number}`, `<div class="sub small">${
+    open ? T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)}) : T('order_closed', {person: item.closed_by, time: when(item.closed_at)})}</div>
     <h2 class="name">${esc(nm(item.resource))}</h2><p>${esc(item.reason)}</p>${item.team ? `<p class="sub small">${esc(item.team)}</p>` : ''}
     ${item.steps.length ? `<ol class="small">${item.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
     ${item.note ? `<p class="note original">${esc(item.note)}</p>` : ''}${item.finding ? `<p class="small">${T('order_found')}: ${esc(item.finding)}</p>` : ''}
     <div class="row more">${reading(['work-order', number], t('details'))}</div>
-    ${finish && (item.check?.waits ? finish : fold(`finish ${number}`, t(item.check ? 'check_enter' : 'order_finish'), finish))}</section>`
+    ${finish && (item.check?.waits ? finish : fold(`finish ${number}`, t(item.check ? 'check_enter' : 'order_finish'), finish))}`, {kind: `order ${item.overdue ? 'late' : ''}`, help: 'order', aside: toIncident(item.incident, withIncident)})
 }
 
 /** The cause that the ranking and earlier incidents point to, for the person who has to confirm it or sends staff to check it. */
-export const suggested = ({number, priority: level, suggestion}, withIncident) => suggestion ? cardOf('suggested', `${withIncident ? `<div class="sub small">${priority(level)} <a class="to-inc" href="#/incident/${number}">${T('incident')} ${number} ›</a></div>` : ''}
-  <h2 class="name">${esc(suggestion.text)}</h2><ul class="small">${suggestion.reasons.map(text => `<li>${esc(text)}</li>`).join('')}</ul>
+/** second: what the LLM says about it. */
+export const suggested = ({number, priority: level, suggestion, escalated}, withIncident, second = '') => suggestion ? card(withIncident ? `${t('incident')} ${number}${colon()}${t('suggested')}` : t('suggested'), `<h2 class="name">${esc(suggestion.text)}</h2><ul class="small">${suggestion.reasons.map(text => `<li>${esc(text)}</li>`).join('')}</ul>${second}
   <p class="note">${suggestion.check ? T('check_going', {name: nm(suggestion.check.resource), time: when(suggestion.check.due), order: suggestion.check.order}) : T('suggested_check')}</p>${
-    may('work') && suggestion.cause ? `<div class="row">${doing(['confirm-cause', `${number}`, suggestion.cause], t('suggested_confirm'), 'check', {main: true})}${
-      suggestion.check ? '' : doing(['check-cause', `${number}`, suggestion.cause], t('check_send'), 'user', {go: true})}</div>` : ''}`, {kind: 'decision'}) : ''
+    may('work', {escalated}) && suggestion.cause ? `<div class="row">${doing(['confirm-cause', `${number}`, suggestion.cause], t('suggested_confirm'), 'check', {main: true})}${
+      suggestion.check ? '' : doing(['check-cause', `${number}`, suggestion.cause], t('check_send'), 'user', {go: true})}</div>` : ''}`, {kind: 'decision', help: 'suggested', aside: withIncident ? `<span>${priority(level)} <a class="to-inc small" href="#/incident/${number}">${T('open')} ›</a></span>` : ''}) : ''
 
 export const service = (id, state, sub, about = '') => `<button class="svc ${state}" data-r="${esc(id)}" ${about ? `data-tip="${esc(about)}"` : ''}>${cell(state)}<span>${esc(nm(id))}<small>${sub}</small></span></button>`
 export {moment}

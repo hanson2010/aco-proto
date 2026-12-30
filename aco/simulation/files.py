@@ -67,6 +67,21 @@ class Files:
         self._stop_on_problems()
         return found
 
+    def stories(self):
+        """Name -> the explanation for people, of every scenario that has one: about, events and answer."""
+        found = {}
+        for path in sorted((self.folder / "scenarios").glob("*.json")):
+            content = read_json(path, [])
+            if isinstance(content, dict) and "story" in content and self._fits_story(content["story"]):
+                found[path.stem] = content["story"]
+        return found
+
+    @staticmethod
+    def _fits_story(story):
+        return isinstance(story, dict) and is_text(story.get("about")) and is_text(story.get("answer")) \
+            and isinstance(story.get("events"), list) and all(
+                isinstance(item, dict) and is_number(item.get("at_minute")) and is_text(item.get("text")) for item in story["events"])
+
     def groups(self):
         """Every scenario in the order of scenario-groups.json: (names of the group, [(name, titles, minutes)]).
 
@@ -99,6 +114,7 @@ class Files:
         self._stop_on_problems()
         self._check_scenario(path.name, content)
         self._stop_on_problems()
+        content.pop("story", None)  # only for people: another wording does not make it another scenario
         content = {"changes": [], "unreadable": [], "traces": [], "silent": [], "alerts": [], "operations": [],
                    "flight_load": None, "flights": None, "used_before": {}, "flight_updates": "usual",
                    "more_flights": [], "weather": {"mean": 28, "swing": 4}, "water_setting": 7, "doors": [], "step_s": STEP, "through_points": False, "connection_lost": [],
@@ -136,6 +152,7 @@ class Files:
                 "connection_lost": self._fits_spans(content.get("connection_lost", [])),
                 "interfaces": self._fits_interfaces(content.get("interfaces", [])),
                 "sensors": self._fits_sensors(content.get("sensors", [])),
+                "story": "story" not in content or self._fits_story(content["story"]),
                 "expected": self._expected_fits(content.get("expected"))}.items():
             if not right:
                 self._bad(file, item)

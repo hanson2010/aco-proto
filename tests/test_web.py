@@ -1,5 +1,6 @@
 """The web interface: requests, rights, data of the pages, runs in the background, documents, and the pages in a browser."""
 import concurrent.futures
+import contextlib
 import functools
 import http.client
 import io
@@ -8,6 +9,7 @@ import os
 import re
 import shutil
 import signal
+import sqlite3
 import subprocess
 import tempfile
 import threading
@@ -27,7 +29,7 @@ from aco.people.service import People
 from aco.web.service import CHANGES, EXPORTS, READS, Web, public_address
 
 from .support import CATALOGUE, Airport, Case, slow
-from .test_assistant import CORE, DATABASE, GATEWAY, WithModel
+from .test_assistant import CORE, DATABASE, GATEWAY, WithModel, of, said
 
 PAGES = ("names", "overview", "supervisor", "engineer", "reviews", "simulation", "settings")
 KEYS = re.compile(r"\b[tT]\('(\w+)'|none\('(\w+)'\)")  # texts that the scripts ask for by name
@@ -36,14 +38,14 @@ RULES = {"checked": ("type", "needed", "fields", "range", "critical", "place", "
          "acting": ("advice", "approval", "cause", "alarm")}
 FAMILIES = {  # texts whose names are put together from a value
     "help": ("start", "model", "incidents", "airport", "working", "reference"), "chart_key": ("incident", "alarm", "maintenance"),
-    "spreads": ("source", "target", "none"),
-    "kind": ("text", "number", "boolean", "choice"), "arrow": ("reads", "fails"), "rules": tuple(RULES), "rule": tuple(rule for group in RULES.values() for rule in group),
+    "paused": ("cause", "check", "action", "hand"), "spreads": ("source", "target", "none"),
+    "kind": ("text", "number", "boolean", "choice"), "arrow": ("reads", "fails"), "rules": tuple(RULES), "score": ("explains", "abnormal", "first", "logs", "traces", "unknown", "confirm", "likely"), "score_short": ("explains", "abnormal", "first", "logs", "traces"), "rule": tuple(rule for group in RULES.values() for rule in group),
     "rules_checked": ("about",), "rules_concluded": ("about",), "rules_acting": ("about",),
     **{f"concept_{name}": ("word", "about") for name in CONCEPTS}, "concept": CONCEPTS,
     "flight": ("affected", "at_risk"), "group": ("change", "alert", "log", "incident", "action", "order", "review"),
     "step": ("detected", "cause", "proposal", "approval", "action", "check", "review", "lesson"), "risk": ("low", "medium", "high"),
     "mode": ("act", "advice", "act_about", "advice_about"), "incident": ("closed", "merged"), "view": ("technical", "business"),
-    "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "lane": ("services", "IT", "MEC", "places"),
+    "run": ("running", "waiting", "finished", "stopped"), "llm": ("on", "off", "not_set"), "agent": ("off", "not_set"), "asking": ("explain", "suggest"), "lane": ("services", "IT", "MEC", "places"),
     "was": ("failing", "at_risk", "unknown"), "agreement": ("first", "other", "outside"),
     "origin": ("agreed", "against", "confirmed", "unconfirmed"), "quality": ("uncertain", "bad"),
     "speak": ("others_about", "dumb_about", "alone_about", "could_about", "never_about"),
@@ -64,9 +66,9 @@ SINGLE = ("abnormal", "reached", "normal", "unknown", "failing", "at_risk", "dep
 class Client:
     """Sends requests to the web interface like its pages."""
 
-    def open(self, language="en"):
-        """language: the one in which the pages start."""
-        self.web = Web(self.database, self.catalogue, execute, "Li", i18n.Translator(language))
+    def open(self, language="en", person="Li"):
+        """language, person: with which the pages start."""
+        self.web = Web(self.database, self.catalogue, execute, person, i18n.Translator(language))
         self.addCleanup(self.web.__exit__)
         self.addCleanup(self.web.server.shutdown)
         threading.Thread(target=functools.partial(self.web.server.serve_forever, poll_interval=0.02), daemon=True).start()
@@ -140,6 +142,28 @@ class Requests(Client, Airport):
         self.assertIn([ends[0], example["relation"], ends[1]], [link[:3] for link in model["links"]])
         self.assertTrue(example["fields"] and example["other"])
 
+    def test_runbooks_and_cause_scoring(self):
+        """The page of reviews shows each runbook with its steps, and help the values of the catalogue by which causes are scored."""
+        path = self.catalogue / "analysis.json"
+        settings = json.loads(path.read_text(encoding="utf-8"))
+        settings["points"]["logs"], settings["confidence"]["lead"] = 0.12, 0.2
+        path.write_text(json.dumps(settings), encoding="utf-8")
+        with contextlib.closing(sqlite3.connect(self.database)) as connection, connection:
+            content = (self.catalogue / "runbooks" / "undo-configuration.json").read_text(encoding="utf-8")
+            connection.execute("INSERT INTO actions_runbook VALUES ('own-undo', ?, 'Li', '2026-12-01T00:00:00+00:00')", [content])
+        self.open()
+        page = self.get("reviews")
+        found = {item["id"]: item for item in page["runbooks"]}
+        self.assertEqual(set(found), {path.stem for path in (self.catalogue / "runbooks").iterdir()} | {"own-undo"})
+        self.assertTrue(all(item["steps"] and item["tier"] for item in found.values()))
+        self.assertEqual([name for name, item in found.items() if item["accepted"]], ["own-undo"])
+        scoring = self.get("help")["scoring"]
+        self.assertEqual((scoring["points"]["logs"], scoring["lead"], scoring["confirm"]), (0.12, 0.2, 0.85))
+        self.assertEqual(self.get("help")["runbooks"], len(found))
+        self.assertIn("refused", self.do("runbooks", "own-undo", "--remove", person="Qian"))
+        self.assertNotIn("refused", self.do("runbooks", "own-undo", "--remove", person="Zhao"))
+        self.assertNotIn("own-undo", [item["id"] for item in self.get("reviews")["runbooks"]])
+
     def test_attributes_of_a_resource(self):
         found = self.get("resource", id="mec:conveyor:cv-t3-004")
         self.assertIn(["length (m)", "24"], found["fields"])
@@ -209,10 +233,10 @@ class Requests(Client, Airport):
         self.assertIn("refused", self.post("run", person="Chen", do="start", scenario="configuration-fault"))
         self.assertIn("refused", self.do("person", "--role=admin", "--", "Zhao", person="Zhao"))
         self.assertNotIn("refused", self.do("mode", "act"))
-        self.assertEqual(self.get("people")["rights"]["viewer"], ["see"])
+        self.assertEqual(self.get("people")["rights"]["duty-manager"], ["see"])
 
     def test_person_in_chinese(self):
-        self.do("person", "--role=viewer", "--", "王芳")
+        self.do("person", "--role=duty-manager", "--", "王芳")
         self.assertEqual(self.get("settings", person="王芳")["own"]["name"], "王芳")
 
     def test_own_language_and_view(self):
@@ -324,7 +348,7 @@ class OnServer(Client, Airport):
 
     def test_sign_ins_end(self):
         zhao, li = self.sign_in("Zhao")[0], self.sign_in("Li")[0]
-        self.assertNotIn("refused", self.call("/api/do", {"arguments": ["person", "--role=viewer", "--", "Zhao"]}, token=li)[2])
+        self.assertNotIn("refused", self.call("/api/do", {"arguments": ["person", "--role=engineer", "--", "Zhao"]}, token=li)[2])
         self.assertEqual(self.call("/api/overview", token=zhao)[0], 401)  # a new role, a new sign-in
         with People(self.database) as people:
             people.store.db.execute("UPDATE people_session SET used = used - 13 * 3600")
@@ -486,6 +510,18 @@ class Work(Client, WithModel):
         self.assertNotIn("refused", found)
         self.wait()
 
+    def test_story_gives_nothing_away_before_the_end(self):
+        self.assertIn("flight-peak", self.get("simulation")["about"])
+        self.begin("apoc-old-data")
+        story = self.get("simulation")["runs"][0]["story"]
+        self.assertTrue(story["about"])
+        self.assertEqual((story["events"], story["answer"]), ([], None))
+        self.post("run", do="continue", run=1, speed=0)
+        self.wait()
+        item = self.get("simulation")["runs"][0]
+        self.assertEqual((item["state"], [event["at"] for event in item["story"]["events"]]), ("finished", ["2026-12-12T00:10:00Z"]))
+        self.assertTrue(item["story"]["answer"])
+
     def test_from_start_to_lesson(self):
         self.assertIsNone(self.get("overview")["run"])
         self.assertFalse(self.get("state")["ran"])
@@ -493,6 +529,7 @@ class Work(Client, WithModel):
         self.assertTrue(self.get("state")["ran"])
         shown = self.get("overview")
         self.assertEqual(shown["run"]["state"], "waiting")
+        self.assertEqual({(item["incident"], item["state"]) for item in shown["acted"]}, {(1, "rehearsed")})
         self.assertEqual([item["incident"] for item in shown["waiting"]], [1])
         chart = shown["chart"]  # the gate chart: six hours from two hours before now, and moved within the flight plan
         length = moments.parse(chart["until"]) - moments.parse(chart["since"])
@@ -516,12 +553,12 @@ class Work(Client, WithModel):
         chart = incident["charts"][0]
         self.assertTrue(chart["change"] and chart["high"] and chart["limit"])
         number = str(self.get("incident", number=1)["actions"][0]["number"])
-        self.assertIn("refused", self.do("approve", number, person="Zhao"))
+        self.assertIn("refused", self.do("approve", number, person="Qian"))
         self.assertIn("refused", self.do("approve", number, person="Chen"))
         self.do("take", "1", person="Zhao")
         self.assertEqual(self.get("incident", number=1)["taken_by"], "Zhao")
         self.assertNotIn("refused", self.do("confirm-cause", "1", DATABASE, person="Zhao"))
-        self.assertNotIn("refused", self.do("approve", number))
+        self.assertNotIn("refused", self.do("approve", number, person="Zhao"))
         self.assertNotIn("refused", self.post("run", do="continue", run=1, speed=0))
         self.wait()
         incident = self.get("incident", number=1)
@@ -539,7 +576,7 @@ class Work(Client, WithModel):
         self.assertTrue(review["records"] and all(item["type"] == "failure_mode" for item in review["records"]))
         proposed = self.get("supervisor")["proposed"]
         self.assertTrue(proposed and all(item["type"] != "failure_mode" for item in proposed))
-        self.assertNotIn("refused", self.do("accept", str(proposed[0]["number"]), "--owner=Zhao"))
+        self.assertNotIn("refused", self.do("accept", str(proposed[0]["number"]), "--owner=Zhao", person="Zhao"))
         self.assertEqual(self.get("engineer")["follow_ups"][0]["owner"], "Zhao")
         self.assertNotIn("follow_ups", self.get("reviews"))
         self.assertEqual(self.get("incident", number=1)["steps"][-1]["state"], "done")
@@ -561,16 +598,23 @@ class Work(Client, WithModel):
             self.assertIn(part, text)
         self.assertNotRegex(text, r"<script|src=|https?://")
 
+    def test_roles_the_highest_first(self):
+        found = self.get("settings")
+        order = ["admin", "duty-manager", "supervisor", "engineer", "viewer"]
+        self.assertEqual([role for role, _ in found["roles"]], order)
+        self.assertEqual([item["name"] for item in found["people"]], ["Li", "Wang", "Chen", "Sun", "Zhao", "Qian"])
+
     def test_unread_messages(self):
         """The state tells each person how many messages wait; reading them with the command clears the count."""
         self.assertEqual(self.get("state")["unread"], 0)
         self.begin()
-        count = self.get("state")["unread"]
+        self.assertEqual(self.get("state")["unread"], 0)  # an admin and a duty manager are not told
+        count = self.get("state", person="Zhao")["unread"]
         self.assertGreater(count, 0)
-        self.assertEqual(sum(item["unread"] for item in self.get("settings")["messages"]), count)
-        self.assertEqual(self.get("state", person="Chen")["unread"], 0)  # a viewer is not told
-        self.assertNotIn("refused", self.do("messages"))
-        self.assertEqual((self.get("state")["unread"], any(item["unread"] for item in self.get("settings")["messages"])), (0, False))
+        self.assertEqual(sum(item["unread"] for item in self.get("settings", person="Zhao")["messages"]), count)
+        self.assertEqual(self.get("state", person="Chen")["unread"], 0)
+        self.assertNotIn("refused", self.do("messages", person="Zhao"))
+        self.assertEqual((self.get("state", person="Zhao")["unread"], any(item["unread"] for item in self.get("settings", person="Zhao")["messages"])), (0, False))
 
     def test_cause_to_confirm(self):
         """The run stops for an unknown cause; the pages show the calculated one until somebody confirms a cause."""
@@ -599,34 +643,64 @@ class Work(Client, WithModel):
         self.assertNotIn("refused", self.do("check-cause", str(cause["number"]), cause["suggestion"]["cause"], person="Zhao"))
         run = self.get("supervisor")["run"]
         self.assertEqual((run["asks"], [item["late"] for item in run["checks"]]), ([], [False]))
+        self.assertEqual(run["paused_for"], ["cause", cause["number"]])
+        for language in ("en", "zh-CN"):  # the timeline names what is checked
+            self.assertIn(self.get("names", language=language)["resources"][cause["suggestion"]["cause"]][0],
+                          " ".join(item["text"] for item in self.get("incident", language=language, number=cause["number"])["timeline"]))
         self.post("run", do="continue", run=run["number"], speed=0)
         self.wait()
         found = self.get("engineer")
         order, = found["orders"]  # the work order to look for the cause became the check
         self.assertEqual((found["run"]["checks"][0]["late"], order["check"]["waits"], order["must_find"]), (True, True, False))
+        self.assertEqual(found["run"]["paused_for"], ["check", order["number"]])
         self.assertNotIn(cause["suggestion"]["cause"], order["check"]["others"])
-        self.assertIn("refused", self.do("finish", str(order["number"]), "--note=seen"))
-        self.assertNotIn("refused", self.do("finish", str(order["number"]), "--note=seen", "--cause=right"))
+        self.assertIn("refused", self.do("finish", str(order["number"]), "--note=seen", person="Qian"))
+        self.assertNotIn("refused", self.do("finish", str(order["number"]), "--note=seen", "--cause=right", person="Qian"))
         self.assertEqual((self.get("supervisor")["causes"], self.get("supervisor")["run"]["checks"]), ([], []))
 
-    def test_two_admins_and_every_refusal(self):
+    def test_two_approvals_and_every_refusal(self):
         self.begin()
         number = str(self.get("incident", number=1)["actions"][0]["number"])
         with mock.patch("aco.actions.service.Actions._needed_now", lambda *_: 2):
-            self.assertNotIn("refused", self.do("approve", number))
-            shown = self.get("incident", number=1)["actions"][0]
-            self.assertEqual((shown["waits"], shown["approvals"]), (True, ["Li"]))
-            self.assertIn("Li", shown["against"])  # the same admin cannot approve twice
-            self.assertIn("refused", self.do("approve", number))
-            self.assertIsNone(self.get("incident", number=1, person="Wang")["actions"][0]["against"])
-            self.assertNotIn("refused", self.do("approve", number, person="Wang"))
-        self.assertNotIn("refused", self.do("reject", number, "--reason=too late"))
-        self.assertIn("refused", self.do("approve", number))
-        self.assertIn("refused", self.do("confirm-cause", "1", "it:host:nothing"))
+            self.assertNotIn("refused", self.do("approve", number, person="Zhao"))
+            shown = self.get("incident", number=1, person="Zhao")["actions"][0]
+            self.assertEqual((shown["waits"], shown["approvals"]), (True, ["Zhao"]))
+            self.assertIn("Zhao", shown["against"])  # the same person cannot approve twice
+            self.assertIn("refused", self.do("approve", number, person="Zhao"))
+            self.assertIsNone(self.get("incident", number=1, person="Sun")["actions"][0]["against"])
+            self.assertNotIn("refused", self.do("approve", number, person="Sun"))
+        self.assertNotIn("refused", self.do("reject", number, "--reason=too late", person="Zhao"))
+        self.assertIn("refused", self.do("approve", number, person="Zhao"))
+        self.assertIn("refused", self.do("confirm-cause", "1", "it:host:nothing", person="Zhao"))
         self.assertIn("refused", self.get("incident", number=99))
         self.assertIn("refused", self.get("incident", number="x"))
         self.assertIn("refused", self.get("overview", run=7))
         self.assertIn("refused", self.get("resource", id="it:host:nothing"))
+
+    def test_escalated_to_the_duty_manager(self):
+        """The pages say what was escalated, so that they offer it to a duty manager."""
+        self.do("mode", "advice")
+        self.begin("load-peak")
+        run = self.get("overview", person="Chen")["run"]
+        self.assertFalse(run["escalated"] or self.get("incident", number=1, person="Chen")["escalated"])
+        self.assertIn("refused", self.do("take", "1", person="Chen"))
+        with contextlib.closing(sqlite3.connect(self.database)) as connection, connection:
+            connection.execute("UPDATE incidents_incident SET escalated = 2 WHERE number = 1")
+        found = self.get("incident", number=1, person="Chen")
+        self.assertTrue(found["escalated"] and all(item["escalated"] for item in found["orders"]))
+        self.assertTrue(self.get("overview", person="Chen")["run"]["escalated"])
+        # A viewer sees it all the same, and may do nothing about it.
+        self.do("person", "--role=viewer", "--", "Gao")
+        for name in ("overview", "supervisor", "engineer", "reviews", "simulation", "settings", "wall", "help"):
+            self.assertNotIn("refused", self.get(name, person="Gao"), name)
+        for request in (("take", "1"), ("confirm-cause", "1", DATABASE), ("close", "1"), ("explain", "1"), ("finish", "1", "--note=x"), ("mode", "act")):
+            self.assertIn("refused", self.do(*request, person="Gao"), request)
+        self.assertIn("refused", self.post("run", person="Gao", do="start", scenario="quiet-night"))
+        self.assertEqual(self.get("state", person="Gao")["unread"], 0)
+        self.assertNotIn("refused", self.do("choices", "--priority=P0", person="Gao"))
+        self.assertNotIn("refused", self.do("take", "1", person="Chen"))
+        self.assertEqual(self.get("incident", number=1)["taken_by"], "Chen")
+        self.assertNotIn("refused", self.do("close", "1"))  # an admin may do everything
 
     def test_note_and_original_records(self):
         fault = {"fault": "own", "target": DATABASE, "at_minute": 10, "minutes": 10}
@@ -635,7 +709,7 @@ class Work(Client, WithModel):
         numbers = [item["number"] for item in self.get("supervisor")["incidents"] if item["state"] == "open"]
         self.assertTrue(numbers)
         number = str(numbers[0])
-        self.assertNotIn("refused", self.do("close", number, "--note=- 已检查 <i>both</i> lines"))
+        self.assertNotIn("refused", self.do("close", number, "--note=- 已检查 <i>both</i> lines", person="Zhao"))
         timeline = self.get("incident", number=number)["timeline"]
         originals = [item["original"] for item in timeline if item.get("original")]
         self.assertIn("数据库连接已用尽 <b>", originals)  # an English reader sees the Chinese entry as it was written
@@ -695,12 +769,53 @@ class Work(Client, WithModel):
             self.do("assistant", "--on")
             self.assertTrue(self.get("incident", number=1)["assistant"])
             self.answers(self.cause())
-            self.assertIn("Connections were refused.", " ".join(self.do("explain", "1")))
-            use = self.get("incident", number=1)["uses"][0]
+            self.assertIn("Connections were refused.", " ".join(self.do("explain", "1", person="Zhao")))
+            use = self.get("incident", number=1)["llm"]["explain"]
             self.assertTrue(use["answered"])
-            self.assertNotIn("refused", self.do("judge", "1", "--right"))
-            self.assertEqual((use["number"], use["person"]), (1, "Li"))
+            self.assertNotIn("refused", self.do("judge", "1", "--right", person="Zhao"))
+            self.assertEqual((use["number"], use["person"]), (1, "Zhao"))
             self.assertIn("refused", self.do("suggest", "1", person="Chen"))
+
+    def test_aco_asks_the_model_in_act_mode(self):
+        """Beside the run, without a person; the answer stands with the incident, the decision and what ACO did."""
+        self.do("mode", "act")
+        self.answers(self.cause(GATEWAY, "degraded", "It answers late.", "alert"))
+        self.begin(self.unknown())
+        limit = time.monotonic() + 60
+        while self.web.helper.thread.is_alive():
+            self.assertLess(time.monotonic(), limit)
+            time.sleep(0.02)
+        self.assertIsNone(self.get("state")["asking"])
+        said = self.get("incident", number=1)["llm"]["explain"]
+        self.assertEqual((said["own"], said["answered"], said["cause"], [item["text"] for item in said["supports"]]),
+                         (True, True, GATEWAY, ["It answers late."]))
+        self.assertEqual([item["incident"] for item in self.get("overview")["asked"]], [1])
+        self.assertEqual(self.get("supervisor")["causes"][0]["llm"]["number"], said["number"])
+        self.assertEqual([item["own"] for item in self.get("agent", person="Chen")["uses"]], [True])
+
+    def test_drafted_runbook_waits_for_the_supervisor(self):
+        self.begin()
+        draft = json.loads((self.catalogue / "runbooks/undo-configuration.json").read_text(encoding="utf-8")) | {"tier": "T2"}
+        for name in ("own-undo", "other-undo"):
+            self.answers(lambda records, name=name: {"runbook": "", "targets": [], "reasons": [said("Connections were refused.", of(records, "log"))],
+                                                     "draft_name": name, "draft": json.dumps(draft), "need": []})
+            self.assertNotIn("refused", self.do("suggest", "1", person="Zhao"))
+        first, second = self.get("supervisor")["drafts"]
+        self.assertEqual((first["incident"], first["runbook"]["id"], first["runbook"]["steps"]), (1, "own-undo", ["Set [setting] back to [value before]"]))
+        self.assertIn("refused", self.do("accept-draft", str(first["number"]), person="Qian"))
+        self.assertNotIn("refused", self.do("accept-draft", str(first["number"]), person="Zhao"))
+        self.assertNotIn("refused", self.do("decline-draft", str(second["number"]), "--reason=The same again", person="Zhao"))
+        self.assertEqual(self.get("supervisor")["drafts"], [])
+        self.assertIn("own-undo", [item["id"] for item in self.get("reviews")["runbooks"]])
+
+    def test_agent(self):
+        """Anybody may ask; each person sees the own questions and those of ACO."""
+        self.begin()
+        self.answers({"english": [], "chinese": []}, lambda records: {
+            "need": [], "statements": [{"text": "Incident 1 is open.", "sources": [records[0]["number"]]}]})
+        self.assertIn("Incident 1 is open.", " ".join(self.do("ask", "--incident=1", "--", "What is going on?", person="Chen")))
+        self.assertEqual([item["subject"] for item in self.get("agent", person="Chen")["uses"]], ["What is going on?"])
+        self.assertEqual(self.get("agent")["uses"], [])
 
     def test_exported_draft_is_marked(self):
         text = self.web.t("review.record_state_proposed")
@@ -718,7 +833,7 @@ class SampleAirport(Client, Case):
         super().setUp()
         self.catalogue = CATALOGUE
         with People(self.database, create=True) as people:
-            for name, role in (("Li", "admin"), ("Zhao", "user"), ("Chen", "viewer")):
+            for name, role in (("Li", "admin"), ("Zhao", "supervisor"), ("Qian", "engineer"), ("Chen", "duty-manager")):
                 people.set_role(name, role, "Li")
         self.open()
 
@@ -743,7 +858,7 @@ class Browser(Client, WithModel):
     def setUp(self):
         super().setUp()
         self.close_all()
-        Client.open(self)
+        Client.open(self, person="Zhao")
 
     def open(self, *arguments):
         WithModel.open(self, *arguments)
@@ -759,18 +874,28 @@ class Browser(Client, WithModel):
         self.look("en", f"incident/{number}", contains=("needs its cause confirmed", "Continue without confirming", "Confirm this cause", "Send an engineer to check"))
         for page in ("supervisor", "incidents"):  # the address of an earlier version leads to the same page
             self.look("en", page, contains=("Confirm this cause", "Open incidents", "Maintenance windows"))
-        self.do("check-cause", str(number))
+        self.do("check-cause", str(number), person="Zhao")
+        self.look("en", "supervisor", contains=(f"The run paused for the cause of incident {number}.",))
+        self.look("en", f"incident/{number}")
         for page in ("engineer", "maintenance"):
             self.look("en", page, contains=("Enter the result", "Result of the check", "Inspections"))
 
+    def test_who_can_close(self):
+        """The page of an incident says it to those who cannot."""
+        Client.open(self, person="Qian")
+        self.begin()
+        self.look("en", "incident/1", contains=("Only a supervisor or an admin can take charge of this incident",))
+        Client.open(self)  # an admin
+        self.look("en", "incident/1", contains=("What was found and done",))
+
     def test_chinese(self):
-        Client.open(self, "zh-CN")
+        Client.open(self, "zh-CN", "Zhao")
         self.every_page("zh-CN")
 
     def every_page(self, language):
         self.begin()
         for view in ("technical", "business"):
-            self.send("/api/own", {"view": view})
+            self.send("/api/own", {"view": view}, person="Zhao")
             with concurrent.futures.ThreadPoolExecutor(4) as pool:
                 list(pool.map(lambda page: self.look(language, page), self.PAGES if view == "technical" else ("overview",)))
 

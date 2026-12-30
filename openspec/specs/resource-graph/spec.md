@@ -127,7 +127,7 @@ below the configured confidence out of impact and cause queries until a person c
 - **THEN** it is listed as awaiting confirmation and is not used in queries
 
 #### Scenario: Confirmed relation
-- **WHEN** a user confirms that relation
+- **WHEN** an admin confirms that relation
 - **THEN** queries use it, and the person and time are recorded
 
 ### Requirement: Catalogue history
@@ -140,7 +140,7 @@ is added, changed or removed.
 
 ### Requirement: Conflicting sources
 The system SHALL show when two sources describe the same resource differently, and keep
-the value in use until a user decides.
+the value in use until an admin decides.
 
 #### Scenario: Two locations
 - **WHEN** an import places a conveyor in another zone than the present catalogue

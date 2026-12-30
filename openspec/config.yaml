@@ -8,7 +8,7 @@ context: |
 
   Stage: the requirements are agreed. Every change that is built is archived: its requirements are in
   openspec/specs and its proposal, design and tasks in openspec/changes/archive.
-  evaluate-reuse-candidates is open.
+  No change is open.
   The LLM support is tested with a stand-in, and was measured with a real model on 2026-12-16 (aco measure).
   Tests: python -m tests [MODULE ...] runs them in several processes; --changed only those that the
   uncommitted changes can affect, --all also the slow ones. The pages are checked in a headless Chrome or Edge

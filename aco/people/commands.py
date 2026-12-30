@@ -4,7 +4,7 @@ import sys
 
 from ..pkg import cli
 from ..pkg.errors import Refused, problem
-from .service import ROLES, People
+from .service import LISTED, People
 
 
 def add_commands(commands, common, t):
@@ -19,7 +19,7 @@ def add_commands(commands, common, t):
     added = command("person", person, create=True)
     added.add_argument("name", metavar="NAME", help=t("help.person_name"))
     what = added.add_mutually_exclusive_group(required=True)
-    what.add_argument("--role", choices=ROLES, help=t("help.person_role"))
+    what.add_argument("--role", choices=LISTED, help=t("help.person_role"))
     what.add_argument("--remove", action="store_true", help=t("help.person_remove"))
     added = command("password", password)
     added.add_argument("name", metavar="NAME", help=t("help.password_name"))

@@ -397,7 +397,7 @@ class Tables(Airport):
             self.assertEqual((key, values["item"]), ("refused.bad_type_file", "sensors"))
 
     def test_logins_are_not_shown(self):
-        output = self.run_aco("load-points", "--json")[1]
+        output = self.run_aco("load-points", "--json", "--by", "Li")[1]
         self.assertIn("switch-core-a.json", output)
         self.assertNotIn('"access"', output)
 
@@ -434,9 +434,9 @@ class OverTheNetwork(Airport):
         now = int(time.time())
         point = self.collection.begin("Li", now)
         self.addCleanup(lambda: [reader.send.close() for reader in point.readers])
-        inbox = next(reader.send for reader in point.readers if isinstance(reader.send, Inbox))
+        inboxes = [reader.send for reader in point.readers if isinstance(reader.send, Inbox)]
         end = time.monotonic() + 15
-        while not inbox.received and time.monotonic() < end:
+        while not all(inbox.received for inbox in inboxes) and time.monotonic() < end:
             time.sleep(0.1)
         point.step(now)
         self.assertEqual({reader.table["file"]: reader.state for reader in point.readers}, dict.fromkeys(running, "answered"))

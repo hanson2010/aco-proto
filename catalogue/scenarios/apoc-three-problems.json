@@ -3,6 +3,39 @@
     "en": "Three unrelated problems reach the operations center within ten minutes",
     "zh-CN": "十分钟内三起互不相关的问题同时上报运控中心"
   },
+  "story": {
+    "about": {
+      "en": "In the evening, three problems reach the Airport Operations Center (APOC) within ten minutes. Watch whether ACO keeps them apart, and which one it puts first.",
+      "zh-CN": "傍晚，十分钟内有三个问题上报机场运控中心（APOC）。请观察 ACO 能否将它们区分开，以及将哪一个排在首位。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "Some light circuits of the departures hall fail",
+          "zh-CN": "出发大厅部分照明回路发生故障"
+        }
+      },
+      {
+        "at_minute": 13,
+        "text": {
+          "en": "A staff door in the east pier stays open",
+          "zh-CN": "东指廊一扇员工通道门持续开启"
+        }
+      },
+      {
+        "at_minute": 18,
+        "text": {
+          "en": "Water gets into a cable joint of the runway edge lights, and their insulation drops below the safety limit",
+          "zh-CN": "跑道边灯的电缆接头进水，绝缘降至安全限值以下"
+        }
+      }
+    ],
+    "answer": {
+      "en": "Three separate incidents, because nothing connects them. The last to arrive is the most urgent: the runway edge lights are P0, the open door is P1, the hall lights are P2. ACO does not claim to know why the runway lights fail and asks for an inspection. It switches nothing itself: people do all the work here.",
+      "zh-CN": "三个独立的事件，因为它们之间没有关联。最后出现的最紧急：跑道边灯为 P0，未关的门为 P1，大厅照明为 P2。ACO 不会声称知道跑道边灯故障的原因，而是要求检查。ACO 不会自行操作任何设备：这里的工作全部由人员完成。"
+    }
+  },
   "start": "2026-12-12T18:00:00+08:00",
   "minutes": 45,
   "step_s": 15,

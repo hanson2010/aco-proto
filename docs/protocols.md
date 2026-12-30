@@ -97,7 +97,7 @@ Ctrl+C. These readings are stored, not analysed. `protocols-quiet` instead of `c
 
 ```
 python -m aco equipment conveyor-wear
-python -m aco collect
+python -m aco collect --by Li
 ```
 
 ACO only reads: it refuses and records every other request. `points` shows these refusals. Measuring

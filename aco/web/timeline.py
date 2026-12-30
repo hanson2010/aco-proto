@@ -121,10 +121,12 @@ def _event(words, add, item):
     if key == "priority":
         values |= {"before": item["before"] or "–", "after": item["after"]}
     elif key == "escalated":
-        values["minutes"] = item["minutes"]
+        return add(item["at"], "incident", words.escalated(item))
     elif key == "reported":
         values |= {"service": words.name(item["service"]), "text": ""}
         note = item["text"]
+    elif key in ("check_sent", "ruled_out"):
+        values["resource"] = words.name(item["resource"])
     elif key == "refused":
         values["name"] = item["runbook"]
     elif key == "closed" and item["person"]:

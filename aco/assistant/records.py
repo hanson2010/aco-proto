@@ -3,10 +3,10 @@ import json
 import re
 
 from ..pkg import cli, times
-from ..pkg.errors import Refused
+from ..pkg.errors import Refused, problem
 
 MOST, LONGEST = 20, 600  # records of one query, and characters of one text in them
-QUERIES = ("readings", "events", "relations", "runbooks", "incidents", "documents", "judgements")
+QUERIES = ("readings", "events", "relations", "runbooks", "incident", "incidents", "documents", "judgements")
 DAY = 86400
 MOMENT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 
@@ -19,6 +19,7 @@ class Records:
         self.graph, self.signals, self.incidents, self.actions = graph, signals, incidents, actions
         self.paths, self.run, self.passages, self.found = graph.paths(), run, passages, {}
         self.judgements = judgements
+        self.told = set()  # incidents that are among the records in full
 
     def local(self, value):
         """The same content with times as the airport reads them, without digits that nobody needs."""
@@ -47,11 +48,33 @@ class Records:
                               "shown": shown, "text": json.dumps(shown, ensure_ascii=False)}
         return number
 
-    # --- records of an incident
+    # --- records of a run, a resource and an incident
+
+    def situation(self):
+        """The run as it stands now: its incidents, and the newest actions and open work orders."""
+        incidents = [item for item in self.incidents.list(self.run) if item["state"] != "merged"]
+        self.add("run", at=times.text(self.signals.run(self.run)["now"]), run=self.run,
+                 open_incidents=sum(item["state"] == "open" for item in incidents), incidents=len(incidents))
+        for item in sorted(incidents, key=lambda item: item["state"] != "open")[:MOST]:
+            self.add("incident", item["cause"], item["opened"], about={"incident": item["number"]}, incident=item["number"],
+                     confirmed=self._confirmed(item), cause_kind=item["cause_kind"],
+                     **{name: item[name] for name in ("state", "priority", "result", "alerts")})
+        for item in self.actions.list(self.run)[-MOST:]:
+            self.add("action", item["targets"][0], item["at"], about=item["name"], action=item["number"], incident=item["incident"],
+                     action_name=item["name"], state=item["state"], targets=item["targets"])
+        for item in [item for item in self.actions.work_orders(self.run) if item["state"] == "open"][-MOST:]:
+            self.add("order", item["resource"], work_order=item["number"], incident=item["incident"], due=item["due"], overdue=item["overdue"])
+
+    def resource(self, name):
+        """What the page of a resource shows: readings and events of the last hour, and its relations."""
+        self.graph.show(name)
+        for query in ("readings", "events", "relations") if self.run else ("relations",):
+            self.query({"query": query, "resource": name, "since": "", "until": "", "words": ""})
 
     def incident(self, number):
         """Everything that ACO knows about an incident, without what is too long for a model."""
         shown = self.incidents.show(number)
+        self.told.add(number)
         since, until = shown["first"], shown["closed_at"] or times.text(self.signals.run(shown["run"])["now"])
         self.add("incident", at=shown["opened"], incident=number, state=shown["state"], priority=shown["priority"],
                  first=since, until=until, result=shown["result"], alerts=len(shown["alerts"]), confirmed=self._confirmed(shown))
@@ -149,16 +172,26 @@ class Records:
                          resources=[{"id": other, "steps": len(found[other])} for other in near])
 
     def _runbooks(self, asked):
+        kind = asked["resource"].split(":")[1] if asked["resource"].count(":") == 2 else None
         for name, item in self.actions.runbooks.found.items():
+            if kind and kind not in item["when"].get("types", [kind]):
+                continue
             self.add("runbook", about=item["name"], runbook=name, name=item["name"], when=item["when"], tier=item["tier"],
                      targets=item["targets"], does=item.get("do"), steps=item.get("steps", item.get("order")))
+
+    def _incident(self, asked):
+        numbers = re.findall(r"\d+", asked["words"])  # some models write more than the number
+        if len(numbers) != 1:
+            raise Refused(problem("refused.unknown_incident", number=asked["words"]))
+        if int(numbers[0]) not in self.told:
+            self.incident(int(numbers[0]))
 
     def _incidents(self, asked):
         resource = asked["resource"]
         self.graph.show(resource)
         for run in range(1, self.run + 1):
             for item in self.incidents.list(run):
-                if item["cause"] == resource and item["state"] != "merged":
+                if item["cause"] == resource and item["state"] != "merged" and item["number"] not in self.told:
                     self.add("earlier", resource, item["opened"], incident=item["number"], state=item["state"],
                              cause=item["cause_kind"], result=item["result"], finding=self.incidents.finding(item["number"]))
 

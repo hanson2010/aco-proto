@@ -221,6 +221,41 @@ class Cooling:
                 "outside": self.at(run, self.controller, "outside_temperature", at), "areas": areas,
                 "energy_kw": None if None in powers else sum(powers)}
 
+    def course(self, run, since):
+        """Every 5 minutes of a run, which began at since, for which all readings of energy are there: seconds since its start -> (kW, areas with
+        people, those of them in their comfort range). Empty without a plant."""
+        if not self.part_of(run):
+            return {}
+        until = self.now(run)
+        moments = range(since + STEP, until + 1, STEP)
+
+        def values(resource, metric):
+            """The same as at() for all moments, with one look at the readings."""
+            readings = [item for item in self.readings(run, resource, metric, since - 3 * STEP, until) if item.quality != BAD]
+            found, place = [], 0
+            for at in moments:
+                while place < len(readings) and readings[place].at <= at:
+                    place += 1
+                last = readings[place - 1] if place else None
+                found.append(last.value if last and last.at > at - 3 * STEP else None)
+            return found
+
+        powers = list(zip(*(values(*item) for item in self._powers())))
+        comfort = {(area, name): [values(unit, name) for unit in self.units[area] if self.resources[unit]["fields"].get("measures_area")]
+                   for area in self.places for name in COMFORT}
+        found = {}
+        for place, at in enumerate(moments):
+            if None in powers[place]:
+                continue
+            present, used, kept = self.passengers.at(run, at), 0, 0
+            for area in self.places:
+                if (present.get(area) or 0) > self.settings["occupied_from"]:
+                    known = {name: [own[place] for own in comfort[area, name] if own[place] is not None] for name in COMFORT}
+                    used += 1
+                    kept += not self.outside_range({name: sum(own) / len(own) if own else None for name, own in known.items()})
+            found[at - since] = sum(powers[place]), used, kept
+        return found
+
     def _powers(self):
         return [*((chiller, "electric_power") for chiller in self.chillers),
                 *((unit, "fan_power") for units in self.units.values() for unit in units)]

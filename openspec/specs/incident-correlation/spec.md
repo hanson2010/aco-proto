@@ -115,7 +115,7 @@ first-ranked cause is below the configured limit.
 - **THEN** the incident is marked as needing confirmation and shows both candidates
 
 #### Scenario: Person confirms the cause
-- **WHEN** a user confirms a candidate
+- **WHEN** a supervisor confirms a candidate
 - **THEN** the incident records the cause, the user and the time
 
 ### Requirement: Calculated cause
@@ -203,7 +203,7 @@ The system SHALL record with each confirmed cause whether the person chose the f
 another candidate or a resource outside the list, as ranked by the newest analysis at that moment.
 
 #### Scenario: Person chooses the second candidate
-- **WHEN** a user confirms the second-ranked candidate
+- **WHEN** a supervisor confirms the second-ranked candidate
 - **THEN** the confirmation is recorded as another candidate, with the user and the time
 
 #### Scenario: Later analysis

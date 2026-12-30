@@ -5,5 +5,6 @@
   "form": "schema",
   "outside": true,
   "seconds": 60,
-  "queries": 5
+  "queries": 5,
+  "by_itself": 5
 }

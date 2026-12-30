@@ -4,13 +4,14 @@ import json
 import sqlite3
 import threading
 import time
+from datetime import timedelta
 
-from ..actions.service import OPEN, Actions
+from ..actions.service import OPEN, Actions, state_key
 from ..assistant.service import Assistant
 from ..collection.service import Collection
 from ..graph.service import Graph
 from ..incidents.service import Incidents
-from ..people.service import PRIORITIES, RIGHTS, ROLES, VIEWS, People
+from ..people.service import ACO, ESCALATED, HOLDER, LISTED, PRIORITIES, RIGHTS, VIEWS, People
 from ..pkg import times
 from ..pkg.cli import Lines
 from ..pkg.errors import Refused, problem
@@ -44,10 +45,10 @@ def gates_of_area(areas, area):
 DECISIONS = (("take", "incident", "work"), ("confirm-cause", "incident", "work"),
              ("check-cause", "incident", "work"), ("close", "incident", "work"),
              ("request", "incident", "work"), ("approve", "action", "decide"), ("reject", "action", "decide"),
-             ("clear", "resource", "decide"), ("finish", "work_order", "work"), ("report", "service", "work"),
-             ("inspected", "resource", "work"), ("maintenance", "resource", "work"), ("alarm-over", "alarm", "decide"),
+             ("clear", "resource", "decide"), ("finish", "work_order", "site"), ("report", "service", "site"),
+             ("inspected", "resource", "site"), ("maintenance", "resource", "work"), ("alarm-over", "alarm", "decide"),
              ("accept", "preventive_record", "decide"), ("decline", "preventive_record", "decide"),
-             ("follow-up", "preventive_record", "work"), ("mode", "mode", "decide"), ("judge", "answer", "work"),
+             ("follow-up", "preventive_record", "site"), ("mode", "mode", "manage"), ("judge", "answer", "work"),
              ("accept-draft", "draft", "decide"), ("decline-draft", "draft", "decide"), ("run", "run", "run"),
              ("person", "person", "manage"))
 OBJECTS = {"alarm": "web.chart_key_alarm", "person": "web.person"}  # otherwise the name of the term in the glossary
@@ -78,12 +79,13 @@ class Views:
         # One connection stays open: it sees every change that others make.
         self.conditions = None, []  # what it was found for, and the result: after some days of readings it takes seconds
         self.wall_conditions = None, 0, []  # for the wall: its run, when, and the result; found again after WALL_CONDITION_S
+        self.courses = {}  # the energy of finished runs, which takes a second to find
         self.watch = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
         self.pages = {"names": self._names, "overview": self._overview_page, "sources": self._sources_page, "incident": self._incident,
                       "supervisor": self._supervisor, "engineer": self._engineer,
                       "resource": self._resource, "wall": self._wall,
                       "reviews": self._reviews, "review": self._review, "simulation": self._simulation, "settings": self._settings,
-                      "help": self._help}
+                      "help": self._help, "agent": self._agent}
 
     def close(self):
         self.watch.close()
@@ -98,8 +100,7 @@ class Views:
     def people(self, t):
         with People(self.place[0]) as people:
             return {"people": [{**item, "role_name": t(f"people.role_{item['role']}")} for item in people.list()],
-                    "rights": {role: [right for right, least in RIGHTS.items() if ROLES.index(role) >= ROLES.index(least)]
-                               for role in ROLES}, "texts": {**t.texts("web"), **t.texts("explain")}}
+                    "rights": RIGHTS, "escalated": ESCALATED, "texts": {**t.texts("web"), **t.texts("explain")}}
 
     def need(self, person, right="see", request="web"):
         with People(self.place[0]) as people:
@@ -163,10 +164,11 @@ class Views:
         checks = areas.actions.under_check(found["number"]) if waits else []
         under = {item["incident"] for item in checks}
         waiting = [item for item in areas.actions.list(found["number"]) if item["number"] in areas.actions.waiting(found["number"])] if waits else []
-        return {"actions": sum(item["incident"] not in under for item in waiting),
+        return {"actions": sum(item["incident"] not in under for item in waiting), "escalated": areas.incidents.escalated(run=found["number"]),
                 "checks": [{"order": item["work_order"], "resource": item["resource"], "due": times.text(item["due"]), "late": bool(item["told"])}
                            for item in checks],
                 "asks": [{"number": number, **Views._suggestion(areas, number)} for number in areas.actions.asked(found["number"])] if waits else [],
+                "paused_for": areas.actions.paused_for(found["number"], found["now"]) if waits else None,
                 "number": found["number"], "now": times.text(found["now"]), "started": times.text(found["started"]), "at": found["now"],
                 "state": about and about["state"], "scenario": about and about["scenario"],
                 "title": about and areas.t.content(titles.get(about["scenario"], about["scenario"]))}
@@ -216,7 +218,7 @@ class Views:
             for alert in incident["alerts"]:
                 if alert["kind"] != "missing" and areas.incidents.alarms(alert["resource"]):
                     panels.setdefault(alert["resource"], set()).add(incident["number"])
-        return [{**item, "incidents": sorted({number for panel, numbers in panels.items() if areas.incidents.inside(panel, item["area"]) for number in numbers})}
+        return [{**item, "escalated": areas.incidents.escalated(run=run, area=item["area"]), "incidents": sorted({number for panel, numbers in panels.items() if areas.incidents.inside(panel, item["area"]) for number in numbers})}
                 for item in areas.actions.alarms(run)]
 
     @staticmethod
@@ -301,15 +303,34 @@ class Views:
                 "cooling": bool(areas.actions.cooling.view(number)), "mode": areas.actions.mode()["mode"]}
 
     def _overview_page(self, areas, values, person):
-        """The overview with whether the data sources of the run answer, which the wall does not show."""
+        """The overview with what ACO did and whether the data sources of the run answer, which the wall does not show."""
         found = self._overview(areas, values, person)
         if found["run"] is None:
             return found
         read = [item for item in self._sources(areas, found["run"]["number"]) if item["exchange"]]
         controllers = lambda wrong: sorted({item["controller"] for item in read if wrong(item)})
-        return {**found, "sources": {"read": len(read), "lost": self._lost(areas, read), "silent": controllers(lambda item: item["silent"]),
+        return {**found, "acted": self._acted(areas, found["run"]["number"]), "asked": self._asked(areas, found["run"]["number"]), "sources": {"read": len(read), "lost": self._lost(areas, read), "silent": controllers(lambda item: item["silent"]),
                                      "alarmed": controllers(lambda item: any(one["alarm"] for one in item["exchange"]["readings"])),
                                      "speaks": self._speaks(areas)}}
+
+    @staticmethod
+    def _acted(areas, run):
+        """Every action of the run in one line, the latest first: when it last moved, its state and what it brought."""
+        saved = {item["number"]: item["result"]["saving"] for item in areas.actions.cooling.results(run)
+                 if item["result"] and item["result"].get("clear")}
+        found = [{**{name: item[name] for name in ("number", "incident", "state", "approvals")}, "name": areas.t.content(item["name"]),
+                  "at": item["records"][-1]["at"] if item["records"] else item["at"], "state_name": areas.t(state_key(item)),
+                  "saving": saved.get(item["number"])} for item in areas.actions.list(run)]
+        return sorted(found, key=lambda item: (item["at"], item["number"]), reverse=True)
+
+    @staticmethod
+    def _asked(areas, run):
+        """The incidents of the run about which ACO asked the LLM by itself, the latest first, with what it answered."""
+        mine, own = {item["number"] for item in areas.incidents.list(run)}, {}
+        for item in areas.assistant.answers():
+            if item["person"] == ACO and item["task"] in ("explain", "suggest") and int(item["subject"]) in mine:
+                own[int(item["subject"])] = item["number"]
+        return [{"incident": number, **Views._llm(areas, number)} for number in sorted(own, key=own.get, reverse=True)]
 
     @staticmethod
     def _speaks(areas):
@@ -428,7 +449,7 @@ class Views:
         """Incidents as they are listed, the most urgent first."""
         def line(item):
             about = item["confirmed"] or {"cause": item["cause"], "kind": item["cause_kind"]}
-            return {**{name: item[name] for name in ("number", "state", "opened", "priority", "taken_by", "merged_into", "result")},
+            return {**{name: item[name] for name in ("number", "state", "opened", "priority", "taken_by", "merged_into", "result", "escalated")},
                     "alerts": item["alerts"] if isinstance(item["alerts"], int) else len(item["alerts"]), "cause": about["cause"],
                     "kind": areas.t(f"cause.{about['kind']}"), "confirmed": bool(item["confirmed"]),
                     "services": [{"service": one["service"], "state": one["state"]} for one in sorted(
@@ -454,10 +475,16 @@ class Views:
                                 "close": not waiting and not open_orders and not areas.incidents.why_not_close(item["number"])}
         found = self._open(areas, run["number"])
         shown = [item for item in found if areas.incidents.needs_person(item)]
-        causes = [{**line, "suggestion": self._suggestion(areas, line["number"])} for line in self._short(areas, shown)]
+        causes = [{**line, "suggestion": self._suggestion(areas, line["number"]), "llm": self._llm(areas, line["number"])["explain"]} for line in self._short(areas, shown)]
         return {"run": run, "incidents": incidents, "orders": orders, "actions": actions, "causes": causes,
                 "alarms": self._alarms(areas, run["number"], found), "maintenance": areas.incidents.maintenance()[::-1],
-                "proposed": self._work(areas)[0]}
+                "proposed": self._work(areas)[0], "drafts": self._runbook_drafts(areas)}
+
+    def _runbook_drafts(self, areas):
+        """The runbooks that the LLM drafted and nobody has decided about, with the incident each was drafted for."""
+        waiting = [item for item in areas.assistant.drafts() if item["kind"] == "runbook" and item["state"] == "proposed"]
+        shown = self._runbooks(areas, [areas.actions.shown_runbook(item["content"]["name"], item["content"]["runbook"], areas.t) for item in waiting])
+        return [{"number": item["number"], "incident": item["content"]["incident"], "runbook": runbook} for item, runbook in zip(waiting, shown)]
 
     @staticmethod
     def _check(areas, item):
@@ -479,7 +506,7 @@ class Views:
         def finding(item):
             return t.content(item["name"]) if item["name"] else t(f"finding.{item['found']}")
 
-        return [{**{name: item[name] for name in ("number", "incident", "resource", "state", "overdue", "due", "note", "closed_by", "closed_at")},
+        return [{**{name: item[name] for name in ("number", "incident", "resource", "state", "overdue", "due", "note", "closed_by", "closed_at", "escalated")},
                  "check": Views._check(areas, item),
                  "must_find": bool(item["failure"]) and not item["check"] and not areas.incidents.finding(item["incident"]),
                  "reason": t(item["reason"][0], **item["reason"][1]), "team": t.content(item["team"]),
@@ -500,9 +527,9 @@ class Views:
             against = areas.actions.against(item["number"], person) if waits else None
             shown.append({
                 **{name: item[name] for name in ("number", "incident", "state", "tier", "at", "targets", "approvals", "approvals_needed",
-                                                 "admins", "blocked")},
-                "name": t.content(item["name"]), "state_name": t("action.state_ready" if ready else f"action.state_{item['state']}"),
-                "waits": waits, "against": against and t(against[0], **against[1]),
+                                                 "approvers", "blocked")},
+                "name": t.content(item["name"]), "state_name": t(state_key(item)),
+                "waits": waits, "escalated": areas.incidents.escalated(item["incident"]), "against": against and t(against[0], **against[1]),
                 "steps": [t.content(step) for step in item["steps"]],
                 "undo": [t.content(step) for step in item["undo_steps"] or ()] if item["undo"] else [],
                 "risk": risk and {"level": risk["level"], "interrupts": risk["factors"]["interrupts"], "text": t(f"risk.{risk['level']}")},
@@ -559,13 +586,40 @@ class Views:
             "runbooks": [{"name": name, "title": t.content(item["name"])} for name, item in areas.actions.runbooks.found.items()],
             "similar": [{name: item[name] for name in ("number", "run", "share", "origin")} for item in found["similar"]],
             "review": review, "assistant": areas.assistant.state() == "on",
-            "uses": self._uses(areas, lambda item: item["task"] in ("explain", "suggest") and str(item["subject"]) == str(number))}
+            "llm": self._llm(areas, number)}
+
+    @staticmethod
+    def _llm(areas, number):
+        """What the LLM last said about an incident: its cause and its suggestion, each None before anybody asked."""
+        t, found = areas.t, {}
+        uses = [item for item in areas.assistant.answers() if str(item["subject"]) == str(number)]
+        for task in ("explain", "suggest"):
+            mine = [item for item in uses if item["task"] == task]
+            if not mine:
+                found[task] = None
+                continue
+            use = areas.assistant.answer(max(mine, key=lambda item: (item["state"] == "answered", item["number"]))["number"])
+            result = use["result"] or {}
+            found[task] = {**{name: use[name] for name in ("number", "at", "model", "judged")}, "own": use["person"] == ACO,
+                           "person": use["person"], "answered": use["state"] == "answered" and bool(result),
+                           "state": t(f"assistant.use_{use['judged'] or use['state']}")}
+            plain = lambda text: areas.assistant.readable(text, use["records"], t)
+            says = lambda name: [{"text": plain(item["text"]), "unsupported": bool(item["unsupported"])} for item in result.get(name, ())]
+            if found[task]["answered"] and task == "explain":
+                known = result["cause"] != "unknown" and not result["dropped"]
+                found[task] |= {"cause": result["cause"] if known else None, "kind": t(f"cause.{result['kind']}") if known else None,
+                                "first": result["first"], "supports": says("supports"), "against": says("against"),
+                                "missing": [plain(text) for text in result["missing"]], "check": plain(result["separating_check"])}
+            elif found[task]["answered"]:
+                found[task] |= {"runbook": result["name"] and t.content(result["name"]), "draft": result["draft"], "reasons": says("reasons"),
+                                "refused": result["refused"] and t(result["refused"][0], **result["refused"][1])}
+        return found
 
     @staticmethod
     def _uses(areas, wanted=lambda item: True):
         """Answers of the LLM, the newest first."""
         return [{**{name: item[name] for name in ("number", "at", "person", "subject", "judged")}, "answered": item["state"] == "answered",
-                 "task": areas.t(f"assistant.task_{item['task']}"), "state": areas.t(f"assistant.use_{item['judged'] or item['state']}")}
+                 "task": areas.t(f"assistant.task_{item['task']}"), "own": item["person"] == ACO, "state": areas.t(f"assistant.use_{item['judged'] or item['state']}")}
                 for item in areas.assistant.answers()[::-1] if wanted(item)]
 
     @staticmethod
@@ -749,18 +803,33 @@ class Views:
                                      for item in areas.reviews.records(incident))
         reviews = [{**item, "kind": t(f"cause.{item['kind']}"), "state_name": t(f"review.state_{item['state']}"), "lessons": waits(item["incident"])}
                    for item in areas.reviews.list()]
+        areas.reviews.courses = self.courses
+        summary, titles = areas.reviews.summary(), areas.simulation.scenarios()
         return {"reviews": reviews[::-1],
-                "assistant": areas.assistant.state() == "on", "uses": self._uses(areas),
+                "assistant": areas.assistant.state() == "on",
                 "drafts": [{"number": item["number"], "kind": t(f"assistant.draft_{item['kind']}"), "lesson": item["kind"] == "lesson",
                             "report": item["kind"] == "report", "state": item["state"], "state_name": t(f"review.record_state_{item['state']}")}
                            for item in areas.assistant.drafts()[::-1]],
                 "figures": [[name, t(f"figures.name_{name}")] for name in FIGURES],
-                "pairs": [{"runs": item["runs"], "settings": [self._setting(t, name) for name in item["settings"]]} for item in areas.reviews.pairs()]}
+                "runbooks": self._runbooks(areas),
+                "summary": {**summary, "again": [{**item, "title": t.content(titles.get(item["scenario"], item["scenario"]))} for item in summary["again"]]}}
 
     @staticmethod
-    def _setting(t, name):
-        """The name of a setting in which runs can differ; the analysis settings keep their own."""
-        return t(f"figures.setting_{name}") if name in ("limits", "actions", "mode", "learned") else name
+    def _runbooks(areas, found=None):
+        """What can be done about which cause: each runbook with its steps. found: only these, such as drafts."""
+        t, types = areas.t, areas.graph.types.resources
+        return [{**item, "wait": item["wait_s"] and areas.words.duration(item["wait_s"]), "check": item["check_s"] and areas.words.duration(item["check_s"]),
+                 "types": [t.content(types[kind]["name"]) for kind in item["when"].get("types", ()) if kind in types],
+                 "kinds": [t(f"cause.{kind}") for kind in item["when"].get("kinds", ())]} for item in (areas.actions.shown_runbooks(t) if found is None else found)]
+
+    @staticmethod
+    def _scoring(areas):
+        """The values of the catalogue by which causes are scored and alerts are grouped."""
+        settings, duration = areas.incidents.settings, areas.words.duration
+        return {"points": {part: settings[f"points.{part}"] for part in ("explains", "abnormal", "first", "logs", "traces")},
+                "unknown": settings["confidence.unknown_below"], "confirm": settings["confidence.confirm_below"], "lead": settings["confidence.lead"],
+                "lasting": duration(settings["alert.lasting_s"]), "group": duration(settings["incident.group_s"]), "first": duration(settings["incident.first_s"]),
+                "before": duration(settings["incident.look_back_s"]), **areas.incidents.EARLIER}
 
     def _review(self, areas, values, person):
         """One review: what the document says comes as a reading; here its facts, its lessons and how much work it proposes."""
@@ -774,18 +843,14 @@ class Views:
         work = [item for item in own.values() if item["kind"] != "failure_mode" and (item["state"] == "proposed" or item["came_back"])]
         return {"number": number, "cause": found["cause"]["resource"], "kind": t(f"cause.{found['cause']['kind']}"),
                 "state_name": t(f"review.state_{found['state']}"), "closed_at": areas.incidents.show(number)["closed_at"],
-                "records": lessons, "work": len(work)}
+                "records": lessons, "work": len(work), "assistant": areas.assistant.state() == "on"}
 
     def _help(self, areas, values, person):
         """The model of the airport, for its help topics; the help texts came with the page texts. The clock gets its run."""
-        t, types = areas.t, areas.graph.types.resources
-        runbooks = [{"name": t.content(item["name"]), "tier": item["tier"],
-                     "types": [t.content(types[kind]["name"]) for kind in item["when"].get("types", ()) if kind in types],
-                     "kinds": [t(f"cause.{kind}") for kind in item["when"].get("kinds", ())]} for item in areas.actions.runbooks.found.values()]
+        t = areas.t
         decisions = [{"command": command, "text": t(f"help.{command}"), "on": t(OBJECTS.get(on, f"explain.term.{on}.name")),
-                      "role": t(f"people.role_{RIGHTS[right]}")} for command, on, right in DECISIONS]
-        return {"run": self._run(areas, values), "runbooks": sorted(runbooks, key=lambda item: (item["tier"], item["name"])),
-                "decisions": decisions,
+                      "role": t(f"people.role_{HOLDER[right]}")} for command, on, right in DECISIONS]
+        return {"run": self._run(areas, values), "runbooks": len(areas.actions.runbooks.found), "scoring": self._scoring(areas), "decisions": decisions,
                 "model": model(areas.graph, areas.actions.runbooks.found.values(), areas.signals.metrics.types, t)}
 
     @staticmethod
@@ -822,13 +887,23 @@ class Views:
              t("scenario.line", title=t.content(item["title"]), time=simulated_time(t, item["minutes"]))]
             for item in group["scenarios"]]] for group in areas.simulation.scenario_groups()]
         shown = self._run(areas, values)  # for the clock, as on the other pages
-        partner = {}  # run -> the newest run with which it can be compared
-        for item in areas.reviews.pairs():
-            for one, other in (item["runs"], item["runs"][::-1]):
-                partner[one] = max(partner.get(one, 0), other)
-        runs = [{**item, "compare_with": partner.get(item["run"])} for item in runs]
-        return {"run": shown, "scenarios": groups, "runs": runs[::-1],
+        stories = areas.simulation.stories()
+        runs = [{**item, "story": self._story(t, stories.get(item["scenario"]), item)} for item in runs]
+        return {"run": shown, "scenarios": groups, "runs": runs[::-1], "about": {name: t.content(item["about"]) for name, item in stories.items()},
                 "mode": areas.actions.mode()["mode"], "waiting": self._waiting(areas, shown["number"]) if shown else []}
+
+    @staticmethod
+    def _story(t, story, run):
+        """The explanation of a scenario for one run. What happened and what ACO should find only once it has ended: before,
+        this would give the cause away."""
+        if story is None:
+            return None
+        if run["state"] not in ("finished", "stopped"):
+            return {"about": t.content(story["about"]), "events": [], "answer": None}
+        start = times.parse(run["started"])
+        events = [(times.stamp(start + timedelta(minutes=item["at_minute"])), t.content(item["text"])) for item in story["events"]]
+        return {"about": t.content(story["about"]), "answer": t.content(story["answer"]),
+                "events": [{"at": at, "text": text} for at, text in events if times.parse(at) <= times.parse(run["now"])]}
 
     def _settings(self, areas, values, person):
         t, messages = areas.t, []
@@ -838,9 +913,15 @@ class Views:
             messages.append({"at": item["at"], "run": item["run"], "incident": item["incident"], "text": t(key, **words),
                              "unread": item["read"] is None})
         return {"own": areas.people.person(person), "priorities": PRIORITIES, "messages": messages,
-                "roles": [[role, t(f"people.role_{role}")] for role in ROLES],
-                "people": [{**item, "role_name": t(f"people.role_{item['role']}")} for item in areas.people.list()],
-                "assistant": areas.assistant.state()}
+                "roles": [[role, t(f"people.role_{role}")] for role in LISTED],
+                "people": [{**item, "role_name": t(f"people.role_{item['role']}")} for item in sorted(areas.people.list(), key=lambda item: LISTED.index(item["role"]))],
+                "assistant": areas.assistant.state(), "by_itself": areas.assistant.settings["by_itself"]}
+
+    def _agent(self, areas, values, person):
+        """What the panel of the agent shows beside the conversation: whether an LLM answers, and earlier answers to this person
+        and to ACO."""
+        return {"assistant": areas.assistant.state(), "model": areas.assistant.settings["model"], "outside": areas.assistant.settings["outside"],
+                "uses": self._uses(areas, lambda item: item["task"] != "words" and item["person"] in (person, ACO))[:20]}
 
 
 def _points(areas, run, resource, metric, since, until):

@@ -193,8 +193,8 @@ class Commands(Airport):
         self.assertIn("query time: latest 12.5 ms", shown)
         self.assertIn("new setting", shown)
         self.assertIn("No readings", self.run_aco("evidence", DATABASE, "--until", "2027-01-15T15:00")[1])
-        self.assertIn("Readings removed: 0", self.run_aco("expire")[1])
-        self.assertEqual(json.loads(self.run_aco("expire", "--json", "--run", str(run))[1])["metric"], 0)
+        self.assertIn("Readings removed: 0", self.run_aco("expire", "--by", "Li")[1])
+        self.assertEqual(json.loads(self.run_aco("expire", "--json", "--run", str(run), "--by", "Li")[1])["metric"], 0)
 
     def test_airport_of_an_earlier_version(self):
         self.open()

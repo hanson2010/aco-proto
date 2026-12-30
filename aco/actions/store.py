@@ -96,6 +96,15 @@ CREATE TABLE actions_check (
 ) STRICT;
 """
 SUGGESTED = "ALTER TABLE actions_request ADD COLUMN suggested INTEGER NOT NULL DEFAULT 0;"  # by the LLM
+# Runbooks that an admin accepted here, beside those of the catalogue: the program does not need to write there.
+RUNBOOK = """
+CREATE TABLE actions_runbook (
+    name TEXT PRIMARY KEY,
+    content TEXT NOT NULL CHECK (json_valid(content)),
+    person TEXT NOT NULL,
+    recorded TEXT NOT NULL
+) STRICT;
+"""
 SCHEMA = """
 CREATE TABLE actions_proposal (
     number INTEGER PRIMARY KEY,
@@ -132,7 +141,7 @@ CREATE TABLE actions_mode (
     recorded TEXT NOT NULL,
     person TEXT NOT NULL
 ) STRICT;
-""" + WORK_ORDER + REPLACED + FAILURE + QUIET + REQUEST + SAFETY + SUGGESTED + WITHOUT + ASK + CHECK + growing(GROWING)
+""" + WORK_ORDER + REPLACED + FAILURE + QUIET + REQUEST + SAFETY + SUGGESTED + WITHOUT + ASK + CHECK + RUNBOOK + growing(GROWING)
 UPGRADES = {2: "ALTER TABLE actions_step ADD COLUMN risk TEXT; ALTER TABLE actions_work_order RENAME TO actions_before;"
                + WORK_ORDER + "INSERT INTO actions_work_order SELECT * FROM actions_before; DROP TABLE actions_before;"
                + REQUEST + growing(["request"]),
@@ -143,7 +152,8 @@ UPGRADES = {2: "ALTER TABLE actions_step ADD COLUMN risk TEXT; ALTER TABLE actio
             7: SUGGESTED,
             8: WITHOUT,
             9: ASK,
-            10: CHECK}
+            10: CHECK,
+            11: RUNBOOK}
 
 
 def dump(value):
@@ -152,7 +162,7 @@ def dump(value):
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="actions", version=10, schema=SCHEMA, create=create, wait=wait,
+        super().__init__(path, area="actions", version=11, schema=SCHEMA, create=create, wait=wait,
                          upgrades=UPGRADES)
 
     def add(self, table, **values):
@@ -189,6 +199,11 @@ class Store(Database):
         """Checks of a cause on site, with their work orders, the oldest first."""
         return [dict(row) for row in self.rows("SELECT * FROM actions_check WHERE (?1 IS NULL OR run = ?1)"
                                                " AND (?2 IS NULL OR work_order = ?2) ORDER BY work_order", run, order)]
+
+    def runbooks(self):
+        """Name -> content of the runbooks that were accepted here, with who accepted them and when."""
+        return {row["name"]: {**dict(row), "content": json.loads(row["content"])}
+                for row in self.rows("SELECT * FROM actions_runbook ORDER BY name")}
 
     def requested(self, incident):
         """The newest runbook that a person asked for, or None."""

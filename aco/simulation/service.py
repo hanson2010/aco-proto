@@ -66,6 +66,9 @@ class Simulation:
     def scenarios(self):
         return self.files.scenarios()
 
+    def stories(self):
+        return self.files.stories()
+
     def scenario_groups(self):
         return [{"name": name, "scenarios": [dict(zip(("name", "title", "minutes"), item)) for item in items]}
                 for name, items in self.files.groups()]
@@ -189,7 +192,8 @@ class Simulation:
 
     def go_on(self, run=None, minutes=None, real_time=False, *, person):
         """Continues a waiting run, at most for some minutes of its time."""
-        self.people.need(person, "run", "continue", run)
+        latest = max((item["run"] for item in self.runs()), default=0)
+        self.people.need(person, "go_on", "continue", run, escalated=self.incidents.escalated(run=latest if run is None else run))
         if minutes is not None and minutes <= 0:
             raise Refused(problem("refused.bad_minutes"))
         rows = self.store.rows("SELECT * FROM simulation_run WHERE state = 'waiting' AND (?1 IS NULL OR run = ?1)"
@@ -280,7 +284,7 @@ class Simulation:
 
     def learn(self, runs=None, seed=1, workers=None, *, person):
         """Makes a new version of the learned method and compares it with the rule. Returns its number."""
-        person, learned = self.people.need(person, "decide", "learn"), self.incidents.learned
+        person, learned = self.people.need(person, "manage", "learn"), self.incidents.learned
         if runs is not None and runs < 1 or seed < 1:
             raise Refused(problem("refused.bad_learning"))
         kind, limits, metrics, models = learned.settings["type"], None, {}, set()

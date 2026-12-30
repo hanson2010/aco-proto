@@ -195,7 +195,7 @@ class Simulated(Airport):
         self.simulation.run("configuration-fault")
         before = len(self.signals.store.rows("SELECT * FROM signals_flight_change WHERE run = 1"))
         self.again()
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.simulation.go_on()
         self.actions.set_mode("advice", "Li")
         self.simulation.run("configuration-fault")

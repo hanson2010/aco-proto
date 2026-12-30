@@ -3,6 +3,25 @@
     "en": "The screens of the operations center show old data while its servers look healthy",
     "zh-CN": "运控中心屏幕显示过期数据，而服务器看似正常"
   },
+  "story": {
+    "about": {
+      "en": "In the morning, something is wrong with the screens of the Airport Operations Center (APOC), although no server reports a fault. Watch how ACO finds the cause without an error message.",
+      "zh-CN": "早晨，机场运控中心（APOC）的屏幕出现异常，但没有服务器报告故障。请观察 ACO 如何在没有错误信息的情况下找出原因。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The operations overview, the program behind the screens, takes in no new data any more: what they show grows older every second",
+          "zh-CN": "为屏幕提供内容的运行态势平台不再接收新数据：屏幕上的内容逐渐过期"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident: the operations overview has the problem, not the screens, although every screen raises an alert. Nothing was logged and no change was recorded, so a person has to confirm the cause. Then a supervisor can approve the restart that ACO proposes. Without both, the screens stay out of date until the run ends.",
+      "zh-CN": "一个事件：问题在运行态势平台，而不在屏幕，尽管每块屏幕都会告警。没有日志记录，也没有变更记录，因此需由人员确认原因，然后主管可批准 ACO 建议的重启。两者缺一，屏幕内容直到运行结束都不会更新。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 30,
   "step_s": 15,

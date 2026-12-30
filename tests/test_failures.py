@@ -47,8 +47,8 @@ class Files(Airport):
     def test_versions(self):
         self.open()
         self.assertEqual(self.problems(self.incidents.load_failures, "Chen")[0][0], "refused.role")
-        self.assertEqual(self.incidents.load_failures("Zhao")["new"], [LOOSE, "chiller-fouled", BEARING, CHAIN, JAM])
-        self.assertEqual(self.incidents.load_failures("Zhao")["unchanged"], [LOOSE, "chiller-fouled", BEARING, CHAIN, JAM])
+        self.assertEqual(self.incidents.load_failures("Li")["new"], [LOOSE, "chiller-fouled", BEARING, CHAIN, JAM])
+        self.assertEqual(self.incidents.load_failures("Li")["unchanged"], [LOOSE, "chiller-fouled", BEARING, CHAIN, JAM])
         self.change_file(f"failures/{JAM}", lambda content: content.update(part="皮带"))
         self.change_file(f"failures/{LOOSE}", lambda content: content.pop("source"))
         self.problems(self.incidents.load_failures, "Li")
@@ -66,7 +66,7 @@ class Files(Airport):
 
     def test_commands(self):
         self.assertIn("aco load-failures", self.run_aco("failures")[1])
-        self.assertIn(f"New: {LOOSE}", self.run_aco("load-failures")[1])
+        self.assertIn(f"New: {LOOSE}", self.run_aco("load-failures", "--by", "Li")[1])
         self.assertIn(f"Worn drive bearing ({BEARING}), version 1", self.run_aco("failures")[1])
         shown = self.run_aco("failures", LOOSE)[1]
         self.assertIn("Required sign: belt tension falls slowly", shown)
@@ -261,7 +261,7 @@ class Chain(BeltReadings):
         now = NOW + 4 * DAY
         self.incidents.store.db.execute("UPDATE incidents_alert SET ended = ?, back = ?", (now, now))
         self.incidents.confirm_cause(1, BELT, "Zhao")
-        self.incidents.close(1, "Li")
+        self.incidents.close(1, "Zhao")
         self.simulation.store.db.execute("INSERT INTO simulation_run (run, scenario, seed, content, state)"
                                          " VALUES (?, 'conveyor-wear', 1, ?, 'finished')", (self.number, json.dumps(
                                              json.loads((self.catalogue / "scenarios/conveyor-wear.json").read_text("utf-8")))))

@@ -166,9 +166,9 @@ class Services(Feed):
         self.minutes(5)
         found = [item for item in self.graph_area.people.sent(run=self.run_number)
                  if item["reason"].startswith("allowance")]
-        self.assertEqual([item["person"] for item in found], ["Li", "Wang", "Zhao"])  # one message for both services
-        key, values = next(item["text"] for item in self.graph_area.people.messages("Li")
-                           if item["number"] == found[0]["number"])
+        self.assertEqual([item["person"] for item in found], ["Qian", "Sun", "Zhao"])  # one message for both services
+        key, values = next(item["text"] for item in self.graph_area.people.messages("Zhao")
+                           if item["number"] == found[-1]["number"])
         self.assertEqual((key, len(values["services"])), ("message.allowance", 2))
 
     def sorted_bags(self, good, every):
@@ -206,7 +206,7 @@ class Repeated(Feed):
     def usual(self):
         self.history(lambda day, second: 40 + (day + second // 300) % 5)
 
-    def sent(self, person="Li"):
+    def sent(self, person="Zhao"):
         return [item["reason"].split(":")[0] for item in self.graph_area.people.sent(run=self.run_number)
                 if item["person"] == person]
 
@@ -369,7 +369,7 @@ class Maintenance(Feed):
 
 
 class Messages(Recovery):
-    def reasons(self, run, person="Li"):
+    def reasons(self, run, person="Zhao"):
         """Kind and priority of each message."""
         return [":".join(item["reason"].split(":")[::3]) for item in self.graph_area.people.sent(run=run)
                 if item["person"] == person]
@@ -377,18 +377,18 @@ class Messages(Recovery):
     def test_one_message_for_the_configuration_fault(self):
         for seed in (1, 2, 3):
             run = self.start(seed=seed)["run"]
-            self.actions.approve(self.actions.waiting(run)[0], "Li")
+            self.actions.approve(self.actions.waiting(run)[0], "Zhao")
             self.simulation.go_on()
             number = self.incidents.list(run)[0]["number"]
-            self.assertEqual([self.reasons(run, name) for name in ("Li", "Wang", "Zhao", "Chen")], [["new:P0"]] * 3 + [[]])
+            self.assertEqual([self.reasons(run, name) for name in ("Zhao", "Sun", "Qian", "Li", "Chen")], [["new:P0"]] * 3 + [[]] * 2)
             noise = self.incidents.show(number)["noise"]
             self.assertEqual((noise["received"], noise["incidents"], noise["messages"], noise["people"],
                               noise["escalations"]), (12, 1, 3, 3, 0))
 
     def test_own_language_and_read_messages(self):
-        self.graph_area.people.set_own("Wang", language="zh-CN")
+        self.graph_area.people.set_own("Sun", language="zh-CN")
         self.start()
-        self.assertRegex(self.run_aco("messages", "--by", "Wang")[1], "[一-鿿]{2}.*事件")
+        self.assertRegex(self.run_aco("messages", "--by", "Sun")[1], "[一-鿿]{2}.*事件")
         first = self.run_aco("messages")[1]
         self.assertIn("P0", first)
         self.assertNotIn("P0", self.run_aco("messages")[1])
@@ -396,17 +396,17 @@ class Messages(Recovery):
 
     def test_choices(self):
         self.incidents.choose("Chen", services=[EAST])
-        self.incidents.choose("Wang", systems=["MEC"])
+        self.incidents.choose("Sun", systems=["MEC"])
         self.incidents.choose("Zhao", priorities=["P1"])
         self.start()
-        self.assertEqual([self.reasons(1, name) for name in ("Li", "Wang", "Zhao", "Chen")],
+        self.assertEqual([self.reasons(1, name) for name in ("Qian", "Sun", "Zhao", "Chen")],
                          [["new:P0"], [], [], ["new:P0"]])
 
     def test_nobody_chose_it(self):
-        for name in ("Li", "Wang", "Zhao"):
+        for name in ("Zhao", "Sun", "Qian"):
             self.incidents.choose(name, priorities=[])
         self.start()
-        self.assertEqual([self.reasons(1, name) for name in ("Li", "Wang", "Zhao")], [["new:P0"], ["new:P0"], []])
+        self.assertEqual([self.reasons(1, name) for name in ("Zhao", "Sun", "Qian", "Li")], [["new:P0"], ["new:P0"], [], []])
 
     def later(self):
         now = self.signals.run(1)["now"] + 5
@@ -417,8 +417,9 @@ class Messages(Recovery):
     def test_higher_priority(self):
         self.start("load-peak")
         self.incidents.mark_urgent(1)
-        self.assertEqual(self.later(), ["new:P1", "higher:P0"])
-        self.assertEqual(self.later(), ["new:P1", "higher:P0"])
+        # nobody has taken it for longer than a P0 may wait
+        self.assertEqual(self.later(), ["new:P1", "higher:P0", "escalated:P0"])
+        self.assertEqual(self.later(), ["new:P1", "higher:P0", "escalated:P0"])
 
     def test_first_safety_critical_resource(self):
         self.start("load-peak")
@@ -431,10 +432,11 @@ class Messages(Recovery):
     def test_escalation(self):
         self.actions.set_mode("advice", "Li")
         self.start()
-        self.assertEqual([self.reasons(1, name) for name in ("Li", "Zhao")], [["new:P0", "escalated:P0"], ["new:P0"]])
-        entry, = [item for item in self.incidents.show(1)["events"] if item["kind"] == "escalated"]
-        self.assertEqual(entry["minutes"], 5)
-        self.assertEqual(self.incidents.noise(1)["escalations"], 2)
+        self.assertEqual([self.reasons(1, name) for name in ("Zhao", "Sun", "Qian", "Chen", "Li")],
+                         [["new:P0", "escalated:P0"]] * 2 + [["new:P0", "order"], ["escalated_duty:P0"], []])
+        self.assertEqual([(item["to"], item["minutes"]) for item in self.incidents.show(1)["events"] if item["kind"] == "escalated"],
+                         [("supervisor", 5), ("duty-manager", 10)])
+        self.assertEqual(self.incidents.noise(1)["escalations"], 3)
 
     def test_time_to_take_depends_on_the_priority(self):
         for minutes, escalated in ((3, True), (60, False)):
@@ -448,7 +450,7 @@ class Messages(Recovery):
     def test_taken(self):
         for take in (lambda: self.incidents.take(self.number, "Zhao"),
                      lambda: self.incidents.confirm_cause(self.number, DATABASE, "Zhao"),
-                     lambda: self.actions.reject(self.actions.waiting(self.run_number)[0], "x", "Li")):
+                     lambda: self.actions.reject(self.actions.waiting(self.run_number)[0], "x", "Zhao")):
             self.run_number = self.start()["run"]
             self.number = self.incidents.list(self.run_number)[0]["number"]
             take()
@@ -456,7 +458,7 @@ class Messages(Recovery):
                 self.simulation.go_on()
             self.assertEqual(self.reasons(self.run_number), ["new:P0"])
             self.assertIsNotNone(self.incidents.show(self.number)["taken_at"])
-        self.assertEqual(self.problems(self.incidents.take, 1, "Li"),
+        self.assertEqual(self.problems(self.incidents.take, 1, "Zhao"),
                          [("refused.incident_taken", {"number": "1", "person": "Zhao"})])
 
     def test_records_cannot_be_changed(self):
@@ -464,6 +466,79 @@ class Messages(Recovery):
         for statement in ("UPDATE incidents_event SET at = 1", "DELETE FROM incidents_event"):
             with self.assertRaises(sqlite3.IntegrityError):
                 self.incidents.store.db.execute(statement)
+
+
+class Escalation(Recovery):
+    """Engineer, supervisor, duty manager: who is told of what nobody did in time, and who may do it then."""
+
+    def reasons(self, name):
+        return [item["reason"].split(":")[0] for item in self.graph_area.people.sent(run=1) if item["person"] == name]
+
+    def later(self, minutes):
+        """The time goes on while nobody does anything."""
+        now = self.signals.run(1)["now"] + 60 * minutes
+        self.signals.move_clock(1, now)
+        self.incidents.step(1, now)
+        self.actions._tell_of_orders(1, now)
+
+    def test_incident_nobody_takes(self):
+        self.start()
+        calls = (lambda who: self.incidents.take(1, who), lambda who: self.incidents.confirm_cause(1, DATABASE, who),
+                 lambda who: self.actions.approve(1, who))
+        for call in calls:
+            self.assertEqual(self.problems(call, "Chen")[0], ("refused.not_escalated", {"person": "Chen"}))
+        self.later(5)
+        self.assertIn("escalated", self.reasons("Zhao"))
+        self.assertEqual(self.reasons("Chen"), [])
+        self.assertFalse(self.incidents.escalated(1))
+        self.assertEqual(self.problems(calls[0], "Chen")[0][0], "refused.not_escalated")
+        self.later(5)
+        self.assertEqual(self.reasons("Chen"), ["escalated_duty"])
+        self.assertIn("incident 1 was escalated to you", self.run_aco("messages", "--by", "Chen", "--lang", "en")[1])
+        for call in calls:
+            call("Chen")
+        self.assertEqual(self.simulation.go_on(person="Chen")["state"], "finished")
+        self.assertEqual((self.incidents.show(1)["taken_by"], self.actions.show(1)["approvals"], self.actions.show(1)["state"]),
+                         ("Chen", ["Chen"], "verified"))
+        # What was not escalated stays with the others, and an admin was told of nothing.
+        self.assertEqual(self.problems(self.simulation.run, "quiet-night", person="Chen")[0][0], "refused.role")
+        self.assertEqual(self.problems(self.incidents.announce, [HOST], 0, 5, "x", "Chen")[0][0], "refused.role")
+        self.assertEqual(self.reasons("Li"), [])
+
+    def test_incident_somebody_took(self):
+        self.start()
+        self.incidents.take(1, "Zhao")
+        self.later(60)
+        self.assertEqual((self.reasons("Chen"), self.incidents.escalated(1)), ([], False))
+        self.assertEqual(self.problems(self.incidents.close, 1, "Chen")[0][0], "refused.not_escalated")
+
+    def test_nobody_is_supervisor(self):
+        self.start()
+        for name in ("Zhao", "Sun"):
+            self.graph_area.people.set_role(name, "engineer", "Li")
+        self.later(5)
+        self.assertEqual((self.reasons("Chen"), self.incidents.escalated(1)), (["escalated_duty"], True))
+
+    def test_work_order(self):
+        """Overdue: the supervisors are told; by the same time again: the duty manager, who may then do all of it."""
+        self.start("load-peak")
+        self.incidents.take(1, "Zhao")
+        order, = self.actions.work_orders()
+        self.assertEqual([self.reasons(name).count("order") for name in ("Qian", "Zhao", "Sun", "Chen", "Li")], [1, 0, 0, 0, 0])
+        self.assertEqual(self.problems(self.actions.finish_order, order["number"], "done", "Chen")[0][0], "refused.not_escalated")
+        minutes = (times.parse(order["due"]) - times.parse(order["created"])).total_seconds() / 60
+        self.later(minutes + 1)
+        self.assertEqual([self.reasons(name).count("order") for name in ("Qian", "Zhao", "Sun", "Chen", "Li")], [1, 1, 1, 0, 0])
+        self.assertFalse(self.actions.work_order(order["number"])["escalated"])
+        self.later(minutes)
+        self.later(1)
+        self.assertEqual([self.reasons(name).count("order") for name in ("Qian", "Zhao", "Sun", "Chen", "Li")], [1, 1, 1, 1, 0])
+        self.assertTrue(self.actions.work_order(order["number"])["escalated"] and self.incidents.escalated(1))
+        self.assertEqual([(item["to"], item["order"]) for item in self.incidents.show(1)["events"] if item["kind"] == "escalated"],
+                         [("duty-manager", order["number"])])
+        self.actions.finish_order(order["number"], "done", "Chen")
+        self.assertEqual(self.actions.work_order(order["number"])["closed_by"], "Chen")
+        self.incidents.close(1, "Chen")
 
 
 class Again(Recovery):
@@ -475,7 +550,7 @@ class Again(Recovery):
         self.change_file("priorities", lambda content: content.update(again_minutes=60))
         self.again()
         self.start(self.scenario(faults=[fault, {**fault, "fault": "leak-again", "at_minute": 30}], minutes=45))
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.assertEqual(self.simulation.go_on()["state"], "finished")
         shown = self.incidents.show(1)
         self.assertEqual((shown["again"], shown["state"], len(self.incidents.list(1))), (1, "open", 1))

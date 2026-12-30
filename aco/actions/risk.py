@@ -4,7 +4,7 @@ LEVELS = ("low", "medium", "high")
 # criticality of the most critical working service -> risk at low, normal and peak load
 BASE = {"P3": (0, 0, 0), "P2": (0, 0, 1), "P1": (0, 1, 1), "P0": (1, 1, 2)}
 LOADS = {"low": 0, "normal": 1, "peak": 2, "unknown": 2}  # an unknown load counts as a peak
-APPROVALS = {"T1": (0, 1, 2), "T2": (1, 1, 2)}  # number of admins for low, medium and high risk
+APPROVALS = {"T1": (0, 1, 2), "T2": (1, 1, 2)}  # number of supervisors or admins for low, medium and high risk
 SURE = 0.95
 
 

@@ -87,7 +87,7 @@ function concepts(data) {
   const metrics = total(Object.values(S.names.metrics).map(found => Object.keys(found).length))
   const found = [['types', 'model_types', nf(Object.keys(kinds).length)], ['resources', 'model_resources', nf(Object.keys(S.names.resources).length)],
     ['fields', 'model_types', nf(fields + metrics)], ['relations', 'model_relations', nf(total(links.map(link => link[3])))],
-    ['rules', 'model_rules', nf(Object.values(RULES).flat().length)], ['actions', 'model_actions', nf(data.runbooks.length)]]
+    ['rules', 'model_rules', nf(Object.values(RULES).flat().length)], ['actions', 'model_actions', nf(data.runbooks)]]
   return card(t('ontology_concepts'), `<div class="concepts">${found.map(([key, topic, count]) => `<a class="concept" href="#/help/${topic}"><small>${T(`concept_${key}_word`)}</small>
     <span class="head"><b>${T(`concept_${key}`)}</b><b class="num">${count}</b></span><span class="sub">${T(`concept_${key}_about`, {fields, metrics})}</span></a>`).join('')}</div>`)
 }
@@ -159,6 +159,10 @@ const RULES = {
   acting: ['advice', 'approval', 'cause', 'alarm'],
 }
 
+/** The rules of a group, each with what it means in the loaded airport where that is known. */
+const ruleList = (group, facts = {}) => `<p class="sub">${T(`rules_${group}_about`)}</p><ul class="rules">${RULES[group].map(key =>
+  `<li>${T(`rule_${key}`)}${facts[key] ? `<br><span class="small sub">${T('ontology_here')}${colon()}${esc(facts[key])}</span>` : ''}</li>`).join('')}</ul>`
+
 function rules({model}) {
   const kinds = Object.entries(model.kinds), fields = kinds.flatMap(([, kind]) => kind.fields), names = test => kinds.filter(([, kind]) => test(kind)).map(([kind]) => typeName(kind)).sort(natural).join(comma())
   const relationNames = Object.values(S.names.relations).filter(([, , affected]) => affected != 'none').map(([name]) => name).join(comma())
@@ -169,8 +173,7 @@ function rules({model}) {
     critical: names(kind => kind.safety), place: names(kind => kind.place), ends: t('fact_links', {count: nf(total(model.links.map(link => link[3])))}),
     spread: relationNames, certain: t('fact_limit', {value: nf(model.confidence_limit)}), advice: t('fact_safety', {count: model.safety_critical}),
   }
-  return Object.entries(RULES).map(([group, found]) => card(t(`rules_${group}`), `<p class="sub">${T(`rules_${group}_about`)}</p><ul class="rules">${found.map(key =>
-    `<li>${T(`rule_${key}`)}${facts[key] ? `<br><span class="small sub">${T('ontology_here')}${colon()}${esc(facts[key])}</span>` : ''}</li>`).join('')}</ul>`)).join('')
+  return Object.keys(RULES).map(group => card(t(`rules_${group}`), ruleList(group, facts))).join('')
 }
 
 /** What a topic about the model shows of the loaded airport, as cards. */

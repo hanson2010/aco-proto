@@ -20,7 +20,7 @@ change is expected to save energy or restore comfort.
 - **THEN** no proposal is made
 
 ### Requirement: Approval of every change
-The system SHALL treat each change of cooling settings as a T2 action that an admin
+The system SHALL treat each change of cooling settings as a T2 action that a supervisor
 approves, and withdraw a proposal when the next one is due.
 
 #### Scenario: Nobody approves

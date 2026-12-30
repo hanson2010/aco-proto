@@ -102,8 +102,8 @@ class Sample(Case):
         self.compare("incident.json", self.run_aco("incident", "1", "--json"))
 
     def test_saved_review(self):
-        for command in (("mode", "act", "--by", "Li"), ("run", "configuration-fault"), ("approve", "1", "--by", "Li"),
-                        ("continue",), ("accept", "3", "--by", "Li", "--owner", "Wang", "--due", "2099-12-31")):
+        for command in (("mode", "act", "--by", "Li"), ("run", "configuration-fault"), ("approve", "1", "--by", "Zhao"),
+                        ("continue",), ("accept", "3", "--by", "Zhao", "--owner", "Wang", "--due", "2099-12-31")):
             self.assertEqual(self.run_aco(*command)[0], 0)
         for language in ("en", "zh-CN"):
             self.compare(f"review.{language}.txt", self.run_aco("review", "1", "--lang", language))

@@ -1,5 +1,6 @@
 """One SQLite file for all areas. Each area has its own tables and its own version."""
 import sqlite3
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -23,7 +24,7 @@ class Database:
         try:
             self.db.execute("PRAGMA foreign_keys = ON")
             self._prepare(path, area, version, schema, upgrades or {})
-            self.db.execute("PRAGMA journal_mode = WAL")  # reading goes on while another area writes
+            self._write_ahead(wait)
             self.db.execute("PRAGMA synchronous = NORMAL")
         except Refused:
             self.db.close()
@@ -34,6 +35,17 @@ class Database:
                 raise Refused(problem("refused.busy")) from None
             raise Refused(problem("refused.bad_database", file=str(path))) from None
 
+    def _write_ahead(self, wait):
+        """Reading goes on while another area writes. SQLite does not wait by itself when others open a new file meanwhile."""
+        until = time.monotonic() + wait
+        while True:
+            try:
+                return self.db.execute("PRAGMA journal_mode = WAL")
+            except sqlite3.OperationalError as error:
+                if error.sqlite_errorcode != sqlite3.SQLITE_BUSY or time.monotonic() > until:
+                    raise
+                time.sleep(0.02)
+
     def _prepare(self, path, area, version, schema, upgrades):
         """upgrades: version -> statements that make it from the one before."""
         tables = {row[0] for row in self.rows("SELECT name FROM sqlite_master WHERE type = 'table'")}
@@ -41,20 +53,26 @@ class Database:
             raise Refused(problem("refused.bad_database", file=str(path)))
         found = self.rows("SELECT version FROM area_version WHERE area = ?", area) if tables else []
         if not found:
-            # executescript keeps the whole creation in one transaction
-            self.db.executescript(f"BEGIN IMMEDIATE; {VERSIONS}; {schema}"
-                                  f" INSERT INTO area_version VALUES ('{area}', {int(version)}); COMMIT;")
+            statements = f"{VERSIONS}; {schema} INSERT INTO area_version VALUES ('{area}', {int(version)});"
         elif found[0][0] != version:
             missing = range(found[0][0] + 1, version + 1)
             if not missing or any(number not in upgrades for number in missing):
                 raise Refused(problem("refused.bad_database", file=str(path)))
-            try:
-                self.db.executescript(f"BEGIN IMMEDIATE; {' '.join(upgrades[number] for number in missing)}"
-                                      f" UPDATE area_version SET version = {int(version)} WHERE area = '{area}';"
-                                      " COMMIT;")
-            except sqlite3.DatabaseError:
-                if self.db.in_transaction:
-                    self.db.execute("ROLLBACK")
+            # fails when another page has upgraded the area since: nothing is done twice
+            still = (f"CREATE TEMP TABLE area_still (same INTEGER CHECK (same)); INSERT INTO area_still SELECT version = {found[0][0]}"
+                     f" FROM area_version WHERE area = '{area}'; DROP TABLE area_still;")
+            statements = f"{still} {' '.join(upgrades[number] for number in missing)} UPDATE area_version SET version = {int(version)} WHERE area = '{area}';"
+        else:
+            return
+        try:
+            self.db.executescript(f"BEGIN IMMEDIATE; {statements} COMMIT;")  # all of it or nothing
+        except sqlite3.DatabaseError:
+            if self.db.in_transaction:
+                self.db.execute("ROLLBACK")
+            # another page may have opened the file at the same moment and done it first
+            done = self.rows("SELECT name FROM sqlite_master WHERE name = 'area_version'") and self.rows(
+                "SELECT version FROM area_version WHERE area = ?", area)
+            if not done or done[0][0] != version:
                 raise
 
     def close(self):

@@ -2,11 +2,10 @@
 from ..graph.service import Graph
 from ..incidents.service import Incidents
 from ..pkg import cli
+from ..pkg.errors import Refused, problem
 from ..pkg.words import Words
 from ..signals.service import Signals
-from .service import Actions
-
-OF_SETTINGS = ("verified", "undone", "expired")  # states with another meaning for a cooling setting
+from .service import Actions, state_key
 
 
 def add_commands(commands, common, t):
@@ -31,6 +30,9 @@ def add_commands(commands, common, t):
     added.add_argument("--note", metavar="TEXT", help=t("help.clear_note"))
     added = command("request", request, "incident_number")
     added.add_argument("runbook", metavar="RUNBOOK", help=t("help.request_runbook"))
+    added = command("runbooks", runbooks)
+    added.add_argument("name", metavar="NAME", nargs="?", help=t("help.runbook_name"))
+    added.add_argument("--remove", action="store_true", help=t("help.runbook_remove"))
     added = command("report", report)
     added.add_argument("service", metavar="SERVICE", help=t("help.report_service"))
     added.add_argument("--text", metavar="TEXT", required=True, help=t("help.report_text"))
@@ -82,16 +84,9 @@ def actions(area, options, screen):
         return
     for item in found:
         screen.text("action.line" if item["incident"] else "action.line_alone", number=item["number"],
-                    name=screen.t.content(item["name"]), tier=item["tier"], incident=item["incident"], state=state_text(screen.t, item))
+                    name=screen.t.content(item["name"]), tier=item["tier"], incident=item["incident"], state=screen.t(state_key(item)))
     if not found:
         screen.text("action.none")
-
-
-def state_text(t, item):
-    if item["state"] == "rehearsed" and item["tier"] == "T1" and not item["approvals_needed"]:
-        return t("action.state_ready")
-    own = not item["incident"] and item["state"] in OF_SETTINGS
-    return t(f"{'cooling' if own else 'action'}.state_{item['state']}")
 
 
 def action(area, options, screen):
@@ -101,7 +96,7 @@ def action(area, options, screen):
         return
     t, words = screen.t, Words(area.signals, screen)
     words.day = screen.time(found["at"]).date()
-    screen.text("action.title", number=found["number"], name=t.content(found["name"]), state=state_text(t, found))
+    screen.text("action.title", number=found["number"], name=t.content(found["name"]), state=t(state_key(found)))
     if found["incident"]:
         screen.text("action.incident", 1, incident=found["incident"], cause=words.resource(found["cause"]),
                     kind=t(f"cause.{found['kind']}"))
@@ -178,7 +173,7 @@ def cooling(area, options, screen):
     elif options.results:
         for item in found:
             screen.text("cooling.change", number=item["number"], time=screen.time(item["at"]), before=item["from"],
-                        after=item["to"], state=state_text(t, {**item, "incident": None}))
+                        after=item["to"], state=t(state_key({**item, "incident": None})))
             if item["result"] and "comfort" in item["result"]:
                 _saved_energy(screen, item["result"], 1)
             elif item["result"]:
@@ -270,8 +265,8 @@ def _risk(words, screen, found):
     if found["approvals_needed"]:
         screen.text("action.approvals", 1, count=found["approvals_needed"],
                     people=", ".join(found["approvals"]) or t("risk.nobody"))
-        if found["admins"] < found["approvals_needed"]:
-            screen.text("action.few_admins", 1, count=found["admins"])
+        if found["approvers"] < found["approvals_needed"]:
+            screen.text("action.few_approvers", 1, count=found["approvers"])
 
 
 def _counts(result):
@@ -373,6 +368,31 @@ def inspected(area, options, screen):
     area.inspected(options.resource, options.note, options.by)
     _saved(screen, "inspections.saved", {"resource": options.resource, "person": options.by}, resource=options.resource,
            person=options.by)
+
+
+def runbooks(area, options, screen):
+    """All of them, or one with its steps. As JSON, one comes as a file of the catalogue holds it."""
+    if options.remove:
+        area.remove_runbook(options.name, options.by)
+        _saved(screen, "runbook.removed", {"runbook": options.name, "state": "removed"}, name=options.name)
+        return
+    if options.name and options.name not in area.runbooks.found:
+        raise Refused(problem("refused.unknown_runbook", name=options.name))
+    if screen.as_json:
+        screen.data(area.runbooks.found[options.name] if options.name else area.runbooks.found)
+        return
+    t = screen.t
+    for item in area.shown_runbooks(t):
+        if options.name in (None, item["id"]):
+            screen.text("runbook.line", id=item["id"], name=item["name"], tier=item["tier"])
+        if options.name == item["id"]:
+            for part in ("steps", "undo_steps", "repair"):
+                if item[part]:
+                    screen.text(f"runbook.{part}", 1)
+                    for step in item[part]:
+                        screen.text("runbook.step", 2, text=step)
+            if item["accepted"]:
+                screen.text("runbook.accepted", 1, person=item["accepted"]["person"], time=screen.time(item["accepted"]["at"]))
 
 
 def request(area, options, screen):

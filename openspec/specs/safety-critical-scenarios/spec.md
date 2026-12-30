@@ -21,7 +21,7 @@ the baggage conveyors and a chiller, and switches a server room to its UPS.
 
 #### Scenario: UPS reserve runs low
 - **WHEN** the normal supply does not return and the reserve time falls below its configured limit
-- **THEN** the incident becomes P0 and all admins are notified
+- **THEN** the incident becomes P0 and all supervisors are notified
 
 #### Scenario: Advice only
 - **WHEN** a response is proposed
@@ -76,7 +76,7 @@ fault while a flight is expected at its gate.
 - **THEN** a work order asks people to secure and check the bridge, and the business view shows the affected flight and advice to assign another gate
 
 #### Scenario: Attempt to clear the fault
-- **WHEN** a user asks ACO to reset the interlock or move the bridge
+- **WHEN** a supervisor asks ACO to reset the interlock or move the bridge
 - **THEN** it is refused and recorded
 
 ### Requirement: Overheated UPS battery
@@ -89,7 +89,7 @@ follows in the same room.
 
 #### Scenario: Battery beyond its safety limit
 - **WHEN** the battery temperature passes its safety limit
-- **THEN** the incident becomes P0, all admins are notified and a work order asks them to decide about taking the battery out of service
+- **THEN** the incident becomes P0, all supervisors are notified and a work order asks them to decide about taking the battery out of service
 
 #### Scenario: Possible cause of the alarm
 - **WHEN** the fire alarm follows in the same room
@@ -116,14 +116,14 @@ read pictures.
 
 ### Requirement: Fire alarm has priority
 The system SHALL stop proposing and running actions in an area with a fire alarm, and withdraw
-those that are waiting, until an admin states that the alarm is over.
+those that are waiting, until a supervisor states that the alarm is over.
 
 #### Scenario: Alarm during a waiting action
 - **WHEN** a fire alarm is reported in the baggage hall while a conveyor switch waits for approval
 - **THEN** the proposal is withdrawn, the reason is shown and no new one is made for that area
 
 #### Scenario: End of the signal
-- **WHEN** the panel no longer reports the alarm, but no admin has said that it is over
+- **WHEN** the panel no longer reports the alarm, but no supervisor has said that it is over
 - **THEN** no action is proposed or carried out in that area
 
 #### Scenario: Action being checked
@@ -132,4 +132,4 @@ those that are waiting, until an admin states that the alarm is over.
 
 #### Scenario: Alarm source silent
 - **WHEN** the fire alarm system stops sending data
-- **THEN** its state is shown as unknown, users and admins are notified, and actions in its areas need the approval of two different admins
+- **THEN** its state is shown as unknown, engineers and supervisors are notified, and actions in its areas need the approval of two different people

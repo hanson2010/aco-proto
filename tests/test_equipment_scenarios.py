@@ -45,8 +45,8 @@ class Change(Airport):
 
     def approve(self):
         self.incidents.confirm_cause(1, BELT, "Zhao")
-        if self.actions.approve(1, "Li"):
-            self.actions.approve(1, "Wang")
+        if self.actions.approve(1, "Zhao"):
+            self.actions.approve(1, "Sun")
 
     def values(self, resource, metric, since, minutes):
         return [item.value for item in self.signals.readings(1, resource, metric, since, since + minutes * 60, 2**62)]
@@ -63,7 +63,7 @@ class Change(Airport):
         self.assertGreater(proposal["line"]["delayed"], 0)
         self.assertEqual(proposal["line"]["alone"], [OTHER])
         self.assertIn("apt:service:baggage-sorting", proposal["services"])
-        self.assertEqual(self.problems(self.actions.approve, 1, "Li")[0][0], "refused.action_cause")
+        self.assertEqual(self.problems(self.actions.approve, 1, "Zhao")[0][0], "refused.action_cause")
         self.approve()
         self.assertTrue(self.simulation.go_on()["score"]["right"])
         shown, proposal = self.incidents.show(1), self.actions.show(1)
@@ -263,7 +263,7 @@ class Escalators(Airport):
         self.assertEqual(self.signals.flight_load(1, int(times.parse(order["quiet"]["at"]).timestamp())), "low")
         self.assertEqual(self.signals.store.rows("SELECT * FROM simulation_operation"), [])
         # Nobody can make ACO operate it.
-        for call in ((self.actions.approve, 1, "Li"), (self.actions.request, 1, "close-escalator", "Zhao"),
+        for call in ((self.actions.approve, 1, "Zhao"), (self.actions.request, 1, "close-escalator", "Zhao"),
                      (self.actions.request, 1, "use-standby-line", "Zhao")):
             self.assertEqual(self.problems(*call), [("refused.only_people", {"id": STEPS})])
         self.assertEqual(self.actions.show(1)["records"][-1]["reason"][0], "refused.only_people")

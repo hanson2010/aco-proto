@@ -30,7 +30,12 @@ def add_commands(commands, common, t):
     switch.add_argument("--on", action="store_true", help=t("help.assistant_on"))
     switch.add_argument("--off", action="store_true", help=t("help.assistant_off"))
     command("load-documents", load_documents).add_argument("folder", metavar="FOLDER", type=Path, help=t("help.documents_folder"))
-    command("ask", ask).add_argument("question", metavar="QUESTION", help=t("help.ask_question"))
+    asks = command("ask", ask)
+    asks.add_argument("question", metavar="QUESTION", help=t("help.ask_question"))
+    asks.add_argument("--incident", metavar="NUMBER", type=int, help=t("help.ask_incident"))
+    asks.add_argument("--resource", metavar="ID", help=t("help.ask_resource"))
+    asks.add_argument("--run", metavar="NUMBER", type=int, help=t("help.run_number"), dest="run_number")
+    asks.add_argument("--after", metavar="NUMBER", type=int, help=t("help.ask_after"))
     command("explain", explain, "incident_number")
     command("suggest", suggest, "incident_number")
     command("lessons", lessons).add_argument("--since", metavar="DATE", required=True, help=t("help.closed_since"))
@@ -91,6 +96,7 @@ def assistant(area, options, screen):
         screen.text("assistant.model", model=found["model"], address=found["base_url"], format=found["format"])
         screen.text("assistant.outside" if found["outside"] else "assistant.inside")
         screen.text("assistant.key" if found["key"] else "assistant.no_key")
+        screen.text("assistant.by_itself" if found["by_itself"] else "assistant.only_asked", count=found["by_itself"])
     screen.text("assistant.uses", count=found["uses"], right=found["right"], wrong=found["wrong"])
     if found["sent"]:
         screen.text("assistant.sent", kinds=", ".join(t(f"assistant.{kind}") for kind in found["sent"]))
@@ -111,10 +117,16 @@ def load_documents(area, options, screen):
 
 # --- answers
 
-def _source(words, number, item):
+def _words(area, screen):
+    words = Words(area.signals, screen)
+    words.readable = lambda text, records: area.readable(text, records, screen.t)
+    return words
+
+
+def _source(words, item):
     """One line about a record, or about a passage."""
     t, about = words.t, item["about"]
-    values = {"number": number, "kind": t(f"assistant.{item['kind']}")}
+    values = {"kind": t(f"assistant.{item['kind']}")}
     text = ""
     if isinstance(about, dict) and "named" in about:
         text = _passage(t, about)
@@ -146,17 +158,17 @@ def _passage(t, item):
 def _statements(words, statements, records):
     """Each statement with its sources, or with the reason why it is unsupported."""
     for item in statements:
-        yield 0, f"- {item['text']}"
+        yield 0, f"- {words.readable(item['text'], records)}"
         if item["unsupported"]:
             yield 1, words.t(f"assistant.unsupported_{item['unsupported']}", about=", ".join(item["about"]))
         for number in item["sources"]:
             if number in records:
-                yield 1, _source(words, number, records[number])
+                yield 1, _source(words, records[number])
 
 
 def _shown(area, screen, use):
     """(level, text) of every line about one use."""
-    t, words = screen.t, Words(area.signals, screen)
+    t, words = screen.t, _words(area, screen)
     if use["state"] != "answered" and use["task"] != "ask":
         yield 0, t(f"assistant.no_answer_{use['state']}")
         return
@@ -188,9 +200,9 @@ def _explained(area, words, use, result):
     for name in ("missing",):
         if result[name]:
             yield 0, t(f"assistant.{name}")
-            yield from ((1, f"- {item}") for item in result[name])
+            yield from ((1, f"- {words.readable(item, records)}") for item in result[name])
     if result["separating_check"]:
-        yield 0, t("assistant.separating_check", text=result["separating_check"])
+        yield 0, t("assistant.separating_check", text=words.readable(result["separating_check"], records))
 
 
 def _wordings(area, words, use, result):
@@ -270,7 +282,8 @@ def _show(area, screen, use):
 
 
 def ask(area, options, screen):
-    _show(area, screen, area.ask(options.question, options.by, _language(screen)))
+    _show(area, screen, area.ask(options.question, options.by, _language(screen), incident=options.incident,
+                                resource=options.resource, run=options.run_number, after=options.after))
 
 
 def explain(area, options, screen):
@@ -323,7 +336,7 @@ def _draft(area, words, item):
     if item["reason"]:
         yield 1, t("assistant.declined_because", reason=item["reason"])
     if item["kind"] == "runbook":
-        yield 1, t("assistant.draft_runbook_text", name=t.content(content["runbook"]["name"]), file=f"{content['name']}.json",
+        yield 1, t("assistant.draft_runbook_text", name=t.content(content["runbook"]["name"]), file=content["name"],
                    number=content["incident"])
         steps = content["runbook"].get("steps") or [step["step"] for step in content["runbook"].get("order", ())]
         yield from ((2, f"- {t.content(step)}") for step in steps)
@@ -352,7 +365,7 @@ def _report(area, words, item):
 
 def drafts(area, options, screen):
     found = [area.draft(options.number)] if options.number else area.drafts()
-    words = Words(area.signals, screen)
+    words = _words(area, screen)
     if options.export and options.number:
         text = "\n".join("  " * level + line for level, line in _draft(area, words, found[0])) + "\n"
         try:
@@ -396,7 +409,7 @@ def decline_draft(area, options, screen):
 
 def measure(area, options, screen):
     """Runs scenarios with a known cause in a copy of the database and compares the rules with the model."""
-    area.people.need(options.by, "decide", "measure")
+    area.people.need(options.by, "manage", "measure")
     names = area.simulation.causes()
     unknown = [name for name in options.scenarios if name not in names]
     if unknown:
@@ -419,7 +432,7 @@ def measure(area, options, screen):
         with _opened(copy, options.catalogue) as other:
             for name in names:
                 run = other.simulation.run(name, person=options.by)["run"]
-                found.append(other.compare(run, options.by, _language(screen)))
+                found.append(other.compare(run, _language(screen)))
                 if not screen.as_json:
                     screen.line(_compared(screen.t, found[-1]))
     if screen.as_json:

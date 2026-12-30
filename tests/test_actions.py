@@ -58,7 +58,7 @@ class Recovery(Airport):
     def approved(self, name="configuration-fault"):
         """Runs a scenario with an approved first action to its end and returns the action."""
         self.start(name)
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.result = self.simulation.go_on()
         return self.actions.show(1)
 
@@ -126,8 +126,8 @@ class WaitingRuns(Recovery):
         self.start(self.hung(traces=[], unreadable=[{"source": "logs", "at_minute": 1}]))
         incident = self.incidents.show(1)
         self.assertEqual((self.result["state"], incident["result"]), ("waiting", "to_confirm"))
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_cause")
-        self.incidents.confirm_cause(1, SEARCH, "Li")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_cause")
+        self.incidents.confirm_cause(1, SEARCH, "Zhao")
         self.simulation.go_on()
         self.assertEqual(self.actions.show(1)["state"], "verified")  # T1 needs no approval
 
@@ -142,7 +142,7 @@ class WaitingRuns(Recovery):
         self.assertEqual(self.simulation.go_on()["state"], "finished")  # once for each incident, also after a new start
         self.start(name, ask=True)
         number, = self.result["causes"]
-        self.incidents.confirm_cause(number, self.incidents.suggestion(number)["cause"], "Li")
+        self.incidents.confirm_cause(number, self.incidents.suggestion(number)["cause"], "Zhao")
         self.assertEqual(self.actions.asked(3), [])
         self.actions.set_mode("advice", "Li")
         self.assertEqual(self.start(name, ask=True)["state"], "finished")
@@ -151,8 +151,8 @@ class WaitingRuns(Recovery):
         """A run that stopped for the result of a check on site, with its incident and work order."""
         self.start(self.unknown(), ask=True, **options)
         number, = self.result["causes"]
-        order = self.actions.check_cause(number, "Li")
-        self.assertEqual(self.refused(self.actions.check_cause, number, "Li"), "refused.check_open")
+        order = self.actions.check_cause(number, "Zhao")
+        self.assertEqual(self.refused(self.actions.check_cause, number, "Zhao"), "refused.check_open")
         sent = self.signals.run(self.result["run"])["now"]
         self.again()
         self.result = self.simulation.go_on()
@@ -164,7 +164,7 @@ class WaitingRuns(Recovery):
         self.again()
         number, order = self.checked()
         self.assertEqual(self.reasons(), ["work_order.check_cause"])
-        self.assertEqual(self.refused(self.actions.finish_order, order, "seen", "Li"), "refused.no_check_result")
+        self.assertEqual(self.refused(self.actions.finish_order, order, "seen", "Zhao"), "refused.no_check_result")
         first = self.incidents.suggestion(number)["cause"]
         self.actions.finish_order(order, "not here", "Zhao", cause="unknown")
         self.assertEqual(self.incidents.checked(number), (first,))
@@ -177,15 +177,15 @@ class WaitingRuns(Recovery):
         self.actions.finish_order(order, "it hangs", "Zhao", cause="right")
         self.assertEqual(self.incidents.show(number)["confirmed"]["by"], "Zhao")
         self.assertEqual(self.simulation.go_on()["state"], "finished")
-        self.assertEqual(self.refused(self.actions.check_cause, number, "Li"), "refused.run_ended")
+        self.assertEqual(self.refused(self.actions.check_cause, number, "Zhao"), "refused.run_ended")
 
     def test_action_after_a_check(self):
         """The run goes on beyond the end of its scenario, so that the action can still be approved and checked."""
         self.start("stalled-feed", ask=True)
-        order = self.actions.check_cause(1, "Li")
+        order = self.actions.check_cause(1, "Zhao")
         self.assertEqual(self.simulation.go_on()["checks"], [order])
         self.actions.finish_order(order, "stalled", "Zhao", cause="right")
-        for name in ("Li", "Wang")[:self.actions.show(1)["approvals_needed"]]:
+        for name in ("Zhao", "Sun")[:self.actions.show(1)["approvals_needed"]]:
             self.actions.approve(1, name)
         self.assertEqual(self.simulation.go_on()["state"], "finished")
         self.assertEqual((self.actions.show(1)["state"], self.incidents.show(1)["state"]), ("verified", "closed"))
@@ -193,7 +193,7 @@ class WaitingRuns(Recovery):
     def test_result_while_the_run_goes_on(self):
         """The run stops for the approval, because the action waited for the cause."""
         self.start("stalled-feed", ask=True)
-        order = self.actions.check_cause(1, "Li")
+        order = self.actions.check_cause(1, "Zhao")
         self.simulation.go_on(minutes=2)
         self.actions.finish_order(order, "stalled", "Zhao", cause="right")
         found = self.simulation.go_on()
@@ -201,11 +201,11 @@ class WaitingRuns(Recovery):
 
     def test_confirmed_other_cause_makes_the_action_outdated(self):
         self.start()
-        self.incidents.confirm_cause(1, GATEWAY, "Li")
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_outdated")
+        self.incidents.confirm_cause(1, GATEWAY, "Zhao")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_outdated")
         self.assertEqual(self.simulation.go_on()["state"], "waiting")
         self.assertEqual([item["state"] for item in self.actions.list()], ["outdated", "rehearsed"])
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_outdated")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_outdated")
 
     def test_only_waiting_runs_go_on(self):
         self.assertEqual(self.refused(self.simulation.go_on), "refused.no_waiting_run")
@@ -216,7 +216,7 @@ class WaitingRuns(Recovery):
 
     def test_longer_until_the_check_is_finished(self):
         self.start(self.scenario(minutes=14))
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.assertEqual(self.simulation.go_on()["state"], "finished")
         self.assertEqual(self.kinds()[-1], "verified")
 
@@ -350,7 +350,7 @@ class Proposals(Recovery):
         order, = self.actions.work_orders()
         self.assertEqual((order["reason"][0], order["resource"], order["state"]), ("work_order.advice", CORE, "open"))
         self.assertIn("further instance", order["steps"][0]["en"])
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_advised")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_advised")
         self.assertEqual(self.kinds()[-1], "refused")
 
     def test_no_rollback_without_the_earlier_value(self):
@@ -371,10 +371,10 @@ class Proposals(Recovery):
         self.again()
         self.start(name)
         self.assertEqual((self.actions.show(1)["tier"], self.result["state"]), ("T2", "waiting"))
-        self.incidents.confirm_cause(1, CONVEYOR, "Li")
+        self.incidents.confirm_cause(1, CONVEYOR, "Zhao")
         self.simulation.go_on(minutes=1)
         self.assertEqual(self.actions.show(1)["state"], "rehearsed")  # it still needs the approval
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.simulation.go_on()
         self.assertEqual(self.actions.show(1)["state"], "verified")
 
@@ -385,7 +385,7 @@ class Proposals(Recovery):
         self.start(name)
         self.assertEqual((self.actions.show(1)["tier"], self.kinds()), ("T3", ["proposed", "advised"]))
         self.assertEqual(self.reasons(), ["work_order.advice"])
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.only_people")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.only_people")
 
     def test_rehearsal_that_fails(self):
         self.runbook()
@@ -395,7 +395,7 @@ class Proposals(Recovery):
         self.start(name)
         self.assertEqual(self.kinds(), ["proposed", "rehearsal_failed"])
         self.assertEqual(self.reasons(), ["work_order.rehearsal_failed"])
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_rehearsal_failed")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_rehearsal_failed")
 
 
 class Checks(Recovery):
@@ -403,18 +403,18 @@ class Checks(Recovery):
 
     def recorded(self, key):
         last = self.actions.show(1)["records"][-1]
-        self.assertEqual((last["kind"], last["person"], last["reason"][0]), ("refused", "Li", key))
+        self.assertEqual((last["kind"], last["person"], last["reason"][0]), ("refused", "Zhao", key))
 
     def test_advice_only(self):
         self.start()
         self.actions.set_mode("advice", "Wang")
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.advice_only")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.advice_only")
         self.recorded("refused.advice_only")
         self.assertEqual((self.actions.mode()["mode"], self.actions.mode()["person"]), ("advice", "Wang"))
 
     def test_mode_is_changed_after_the_approval(self):
         self.start()
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.actions.set_mode("advice", "Li")
         self.simulation.go_on()
         self.assertEqual(self.kinds()[-1], "not_allowed")
@@ -423,7 +423,7 @@ class Checks(Recovery):
     def test_finished_run(self):
         self.start()
         self.simulation.go_on()
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_expired")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_expired")
         self.recorded("refused.action_expired")
         self.assertEqual(self.reasons(), ["work_order.undecided"])
 
@@ -433,7 +433,7 @@ class Checks(Recovery):
                          senders=[GATEWAY, CORE, SEARCH, LAYOUT])
         self.again()
         self.start(name)
-        self.incidents.confirm_cause(1, DATABASE, "Li")  # it is not part of this scenario
+        self.incidents.confirm_cause(1, DATABASE, "Zhao")  # it is not part of this scenario
         self.simulation.go_on()
         action = self.actions.show(2)
         self.assertEqual((action["targets"], action["state"]), ([DATABASE], "not_allowed"))
@@ -445,7 +445,7 @@ class Checks(Recovery):
         self.start(self.three())
         self.assertEqual(self.kinds(), ["proposed", "not_allowed"])
         self.assertEqual(self.reasons(), ["refused.action_limit"])
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_not_allowed")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_not_allowed")
 
     def three(self):
         fault = self.fault(CORE, [{"steps": 1, "types": ["gateway"], "delay_s": 20, **SLOW}], **SLOW, own_ms=800,
@@ -471,7 +471,7 @@ class Checks(Recovery):
 
     def test_changed_targets_need_a_new_approval(self):
         self.start()
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         path = next(path for path in (self.catalogue / "airport").glob("*.json")
                     if f'"{DATABASE}", "name"' in path.read_text(encoding="utf-8"))
         content = json.loads(path.read_text(encoding="utf-8"))
@@ -491,7 +491,7 @@ class Checks(Recovery):
 
     def test_second_request(self):
         self.approved()
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_verified")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_verified")
         self.recorded("refused.action_verified")
         self.assertEqual(self.kinds().count("started"), 1)
         with self.assertRaises(sqlite3.IntegrityError):
@@ -499,9 +499,9 @@ class Checks(Recovery):
 
     def test_rejection(self):
         self.start()
-        self.assertEqual(self.refused(self.actions.reject, 1, " ", "Li"), "refused.no_reason")
-        self.actions.reject(1, "高峰期", "Li")
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.action_rejected")
+        self.assertEqual(self.refused(self.actions.reject, 1, " ", "Zhao"), "refused.no_reason")
+        self.actions.reject(1, "高峰期", "Zhao")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.action_rejected")
         self.simulation.go_on()
         self.assertEqual(self.kinds(), ["proposed", "rehearsed", "rejected", "refused"])
         self.assertEqual(self.actions.show(1)["records"][2]["reason"], ["action.reason", {"text": "高峰期"}])
@@ -510,7 +510,7 @@ class Checks(Recovery):
     def test_names_and_numbers(self):
         self.start()
         self.assertEqual(self.refused(self.actions.approve, 1, " "), "refused.no_name")
-        self.assertEqual(self.refused(self.actions.approve, 9, "Li"), "refused.unknown_action")
+        self.assertEqual(self.refused(self.actions.approve, 9, "Zhao"), "refused.unknown_action")
         self.assertEqual(self.refused(self.actions.set_mode, "act", ""), "refused.no_name")
 
 
@@ -570,14 +570,14 @@ class Execution(Recovery):
         self.assertEqual(self.actions.show(1)["blocked"], [DATABASE])
         self.start()
         self.assertEqual((self.actions.show(2)["state"], self.reasons(run=2)), ("not_allowed", ["refused.action_blocked"]))
-        self.assertEqual(self.refused(self.actions.clear, DATABASE, "", "Li"), "refused.no_note")
-        self.assertEqual(self.refused(self.actions.clear, GATEWAY, "x", "Li"), "refused.not_blocked")
-        self.actions.clear(DATABASE, "已检查", "Li")
+        self.assertEqual(self.refused(self.actions.clear, DATABASE, "", "Zhao"), "refused.no_note")
+        self.assertEqual(self.refused(self.actions.clear, GATEWAY, "x", "Zhao"), "refused.not_blocked")
+        self.actions.clear(DATABASE, "已检查", "Zhao")
         self.assertEqual(self.start()["state"], "waiting")
 
     def test_program_that_stops_after_the_start(self):
         self.start()
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.actions.record(self.actions.store.proposal(1), "started", self.signals.run(1)["now"])
         self.again()
         self.simulation.go_on()
@@ -585,7 +585,7 @@ class Execution(Recovery):
 
     def test_broken_off_run(self):
         self.start()
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         with mock.patch.object(self.incidents, "step", side_effect=KeyboardInterrupt), \
                 self.assertRaises(KeyboardInterrupt):
             self.simulation.go_on()
@@ -593,7 +593,7 @@ class Execution(Recovery):
 
     def test_incident_merged_during_the_check(self):
         self.start()
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.simulation.go_on(minutes=1)
         store = self.incidents.store
         other = store.add("incident", run=1, state="open", opened=0, first=0, latest=0, window_closed=1,
@@ -611,18 +611,18 @@ class Execution(Recovery):
                           analysis=store.incident(1)["analysis"])
         store.db.execute("UPDATE incidents_alert SET incident = ?", (other,))
         store.update("incident", 1, state="merged", merged_into=other)
-        self.assertEqual(self.refused(self.actions.approve, 1, "Li"), "refused.incident_merged")
+        self.assertEqual(self.refused(self.actions.approve, 1, "Zhao"), "refused.incident_merged")
         self.assertEqual(self.simulation.go_on()["state"], "waiting")
         self.assertEqual([(item["incident"], item["state"]) for item in self.actions.list()],
                          [(1, "outdated"), (other, "rehearsed")])
 
     def test_incident_closed_by_a_person_during_the_check(self):
         self.start()
-        self.actions.approve(1, "Li")
+        self.actions.approve(1, "Zhao")
         self.simulation.go_on(minutes=3)
-        self.incidents.close(1, "Wang")
+        self.incidents.close(1, "Sun")
         self.simulation.go_on()
-        self.assertEqual((self.kinds()[-1], self.incidents.show(1)["closed_by"]), ("verified", "Wang"))
+        self.assertEqual((self.kinds()[-1], self.incidents.show(1)["closed_by"]), ("verified", "Sun"))
 
 
 class Records(Recovery):
@@ -639,7 +639,7 @@ class Records(Recovery):
         self.again()
         self.assertEqual([(step["kind"], step["at"][11:19], step["person"])
                           for step in self.actions.show(1)["records"]],
-                         [("proposed", "00:12:30", None), ("rehearsed", "00:12:30", None), ("approved", "00:12:30", "Li"),
+                         [("proposed", "00:12:30", None), ("rehearsed", "00:12:30", None), ("approved", "00:12:30", "Zhao"),
                           ("started", "00:12:35", None), ("carried_out", "00:12:35", None),
                           ("verified", "00:16:35", None)])
 
@@ -650,13 +650,13 @@ class Records(Recovery):
                          ("2026-12-12T00:12:15Z", "2026-12-12T01:12:15Z", False))
         self.signals.move_clock(1, int(times.parse(order["due"]).timestamp()) + 1)
         self.assertTrue(self.actions.work_order(1)["overdue"])
-        self.assertEqual(self.refused(self.actions.finish_order, 1, None, "Li"), "refused.no_note")
+        self.assertEqual(self.refused(self.actions.finish_order, 1, None, "Zhao"), "refused.no_note")
         self.assertEqual(self.actions.work_order(1)["state"], "open")
-        self.actions.finish_order(1, "已扩容", "Li")
+        self.actions.finish_order(1, "已扩容", "Zhao")
         found = self.actions.work_order(1)
         self.assertEqual((found["state"], found["overdue"], found["note"], found["closed_by"]),
-                         ("closed", False, "已扩容", "Li"))
-        self.assertEqual(self.refused(self.actions.finish_order, 1, "x", "Li"), "refused.work_order_closed")
+                         ("closed", False, "已扩容", "Zhao"))
+        self.assertEqual(self.refused(self.actions.finish_order, 1, "x", "Zhao"), "refused.work_order_closed")
         self.assertEqual(self.refused(self.actions.work_order, 9), "refused.unknown_work_order")
 
     def test_same_reason_once(self):
@@ -674,7 +674,7 @@ class WholeChain(Recovery):
             run = self.start(seed=seed)["run"]
             action = self.actions.waiting(run)[0]
             self.simulation.go_on(minutes=3)
-            self.actions.approve(action, "Li")
+            self.actions.approve(action, "Zhao")
             self.simulation.go_on()
             last = self.actions.show(action)["records"][-1]
             self.assertEqual(last["kind"], "verified")

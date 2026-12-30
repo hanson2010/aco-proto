@@ -10,7 +10,7 @@ from .advice import repair_advice
 from .alerts import Watcher, alone
 from .availability import Availability, read_targets
 from .causes import Analysis
-from .experience import suggest
+from .experience import ALIKE, CAUTION, suggest
 from .failures import read_failures
 from .knowledge import Knowledge
 from .learned import BLOCK, BLOCKS, LOOK, Learned, block, seen
@@ -41,6 +41,8 @@ def read_settings(catalogue):
 
 
 class Incidents:
+    EARLIER = {"caution": CAUTION, "alike": ALIKE}  # how earlier incidents count, for the help page
+
     def __init__(self, database, catalogue, graph, signals, create=False):
         self.settings, self.catalogue = read_settings(catalogue), Path(catalogue)
         targets = read_targets(catalogue, graph.types.resources)
@@ -377,7 +379,7 @@ class Incidents:
 
     def use_version(self, number, person):
         """Puts a version of the learned method into use. None stops the one in use."""
-        person = self.people.need(person, "decide", "learned", number)
+        person = self.people.need(person, "manage", "learned", number)
         self.learned.use(number, person, times.stamp(times.utc_now()))
 
     def replaced(self, run, resource, part, work_order, person):
@@ -460,7 +462,8 @@ class Incidents:
                 "resources": len({alert["resource"] for alert in alerts}), **self._certainty(incident, content),
                 "confidence": content["confidence"], "cause": first["resource"], "cause_kind": first["kind"],
                 "confirmed": self._confirmed(incident), "urgent": bool(incident["urgent"]),
-                "priority": incident["priority"], "taken_by": incident["taken_by"]}
+                "priority": incident["priority"], "taken_by": incident["taken_by"],
+                "escalated": incident["escalated"] > 1}
 
     def _certainty(self, incident, content):
         """A cause that the LLM doubts with evidence, or that staff ruled out on site, needs a person, like one that the
@@ -685,6 +688,7 @@ class Incidents:
 
     @staticmethod
     def _noise(alerts, messages, incidents):
+        messages = [item for item in messages if not item["reason"].startswith("order:")]  # those are about work, not about alerts
         escalations = [item for item in messages if item["reason"].startswith("escalated")]
         return {"received": sum(alert["count"] + len(alert["behind"]) for alert in alerts), "combined": len(alerts),
                 "incidents": incidents, "messages": len(messages) - len(escalations),
@@ -770,10 +774,27 @@ class Incidents:
                 "alerts": {(alert["resource"].split(":")[1], alert["metric"] or alert["kind"])
                            for alert in self.store.alerts(incident["number"])}}
 
+    # --- escalation
+
+    def escalated(self, number=None, run=None, area=None):
+        """Whether the incident was escalated to the duty manager, or any open one of a run, in the area of an alarm if one is given."""
+        if run is None:
+            return bool(number) and self.store.incident(self.current(number))["escalated"] > 1
+        return any(row["escalated"] > 1 and (area is None or any(self.alarms(alert["resource"]) and self.inside(alert["resource"], area)
+                                                                 for alert in self.store.alerts(row["number"])))
+                   for row in self.store.open(run))
+
+    def escalate(self, number, order, now):
+        """A work order of the incident is so late that the duty manager decides about the incident now."""
+        number = self.current(number)
+        incident = self.store.incident(number)
+        if incident["state"] == "open" and incident["escalated"] < 2:
+            self.telling.escalate(number, 2, now, order=order)
+
     # --- decisions of people
 
     def _decided_by(self, number, person, request):
-        person = self.people.need(person, "work", request, number)
+        person = self.people.need(person, "work", request, number, escalated=self.escalated(number))
         incident = self.store.incident(number)
         if incident["state"] != "open":
             raise Refused(problem(f"refused.incident_{incident['state']}", number=str(number)))
@@ -781,6 +802,15 @@ class Incidents:
 
     def confirm_cause(self, number, resource, person):
         incident, person, now = self._decided_by(number, person, "confirm-cause")
+        self._confirm(incident, resource, person, now)
+
+    def confirm_checked(self, number, resource, person):
+        """The cause that an engineer found on site. The right to close the work order was checked, and is enough for it."""
+        incident = self.store.incident(number)
+        self._confirm(incident, resource, person, self.signals.run(incident["run"])["now"])
+
+    def _confirm(self, incident, resource, person, now):
+        number = incident["number"]
         with self.store.change():
             if resource not in self.signals.known:
                 raise Refused(problem("refused.unknown_resource", id=resource))
