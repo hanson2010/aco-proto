@@ -95,6 +95,10 @@ follows in the same room.
 - **WHEN** the fire alarm follows in the same room
 - **THEN** its incident shows the hot battery as a possible cause that is not proven
 
+#### Scenario: No cause to confirm
+- **WHEN** a fire alarm panel opened an incident
+- **THEN** no page, list or command asks a person to confirm its cause, and the incident names the panel that reported the alarm
+
 ### Requirement: Heat in a server room
 The system SHALL read the air temperature and humidity of each server room and provide a scenario in which the cooling of one fails.
 

@@ -36,6 +36,9 @@ CREATE TABLE actions_work_order (
 REPLACED = "ALTER TABLE actions_work_order ADD COLUMN replaced TEXT;"
 FAILURE = "ALTER TABLE actions_work_order ADD COLUMN failure TEXT;"
 QUIET = "ALTER TABLE actions_work_order ADD COLUMN quiet TEXT;"
+# urgent: people have to act now; changes: null or every reason that the order has had, {at, reason}, the oldest first
+CHANGES = ("ALTER TABLE actions_work_order ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0;"
+           "ALTER TABLE actions_work_order ADD COLUMN changes TEXT;")
 REQUEST = """
 CREATE TABLE actions_request (
     number INTEGER PRIMARY KEY,
@@ -141,7 +144,7 @@ CREATE TABLE actions_mode (
     recorded TEXT NOT NULL,
     person TEXT NOT NULL
 ) STRICT;
-""" + WORK_ORDER + REPLACED + FAILURE + QUIET + REQUEST + SAFETY + SUGGESTED + WITHOUT + ASK + CHECK + RUNBOOK + growing(GROWING)
+""" + WORK_ORDER + REPLACED + FAILURE + QUIET + REQUEST + SAFETY + SUGGESTED + WITHOUT + ASK + CHECK + RUNBOOK + CHANGES + growing(GROWING)
 UPGRADES = {2: "ALTER TABLE actions_step ADD COLUMN risk TEXT; ALTER TABLE actions_work_order RENAME TO actions_before;"
                + WORK_ORDER + "INSERT INTO actions_work_order SELECT * FROM actions_before; DROP TABLE actions_before;"
                + REQUEST + growing(["request"]),
@@ -153,7 +156,8 @@ UPGRADES = {2: "ALTER TABLE actions_step ADD COLUMN risk TEXT; ALTER TABLE actio
             8: WITHOUT,
             9: ASK,
             10: CHECK,
-            11: RUNBOOK}
+            11: RUNBOOK,
+            12: CHANGES}
 
 
 def dump(value):
@@ -162,7 +166,7 @@ def dump(value):
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="actions", version=11, schema=SCHEMA, create=create, wait=wait,
+        super().__init__(path, area="actions", version=12, schema=SCHEMA, create=create, wait=wait,
                          upgrades=UPGRADES)
 
     def add(self, table, **values):
@@ -190,10 +194,11 @@ class Store(Database):
             "SELECT * FROM actions_step WHERE action = ? ORDER BY number", action)]
 
     def work_orders(self, run=None, number=None, incident=None):
-        return [{**dict(row), **{name: json.loads(row[name] or "null")
-                                 for name in ("reason", "steps", "next_check", "team", "failure", "quiet")}} for row in self.rows(
+        found = [{**dict(row), **{name: json.loads(row[name] or "null")
+                                  for name in ("reason", "steps", "next_check", "team", "failure", "quiet", "changes")}} for row in self.rows(
             "SELECT * FROM actions_work_order WHERE (?1 IS NULL OR run = ?1) AND (?2 IS NULL OR number = ?2)"
             " AND (?3 IS NULL OR incident = ?3) ORDER BY number", run, number, incident)]
+        return [{**item, "changes": item["changes"] or [{"at": item["created"], "reason": item["reason"]}]} for item in found]
 
     def checks(self, run=None, order=None):
         """Checks of a cause on site, with their work orders, the oldest first."""

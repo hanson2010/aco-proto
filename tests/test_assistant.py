@@ -747,11 +747,10 @@ class Closed(WithModel):
             shown.append(found["result"])
             out = self.run_aco("drafts", str(found["result"]["draft"]))[1]
             self.assertEqual(out.index("Effect") < out.index("\n  Cause"), view == "business")
-            self.assertIn("proposed", out)
+            self.assertIn("written by the LLM", out)
         self.assertEqual(shown[0]["figures"], shown[1]["figures"])
         self.assertEqual((shown[0]["figures"]["incidents"], shown[0]["left_out"]), (1, 1))
-        self.assertEqual(self.problems(self.assistant.accept_draft, 1, "Chen")[0][0], "refused.role")
-        self.assistant.accept_draft(1, "Zhao")
+        self.assertEqual(self.problems(self.assistant.accept_draft, 1, "Zhao")[0][0], "refused.report_decided")
         file = self.folder / "report.txt"
         self.assertEqual(self.run_aco("drafts", "1", "--export", str(file), "--lang", "zh-CN")[0], 0)
         self.assertIn("旅客", file.read_text(encoding="utf-8"))
@@ -760,6 +759,15 @@ class Closed(WithModel):
         self.assertEqual((found["draft"], found["differences"][0]["about"], found["figures"]["incidents"]), (None, ["987,654"], 3))
         self.assertIn("The draft is refused", self.run_aco("answers", "3")[1])
         self.assertEqual(self.problems(self.assistant.report, "Zhao", ENGLISH, "business", None, "2027-01-01")[0][0], "refused.no_closed")
+        # A runbook for a closed incident: an existing one starts nothing, and a new one is a draft.
+        before, reasons = len(self.actions.list()), lambda records: [said("A timeout was switched off.", of(records, "closed"))]
+        none = {"runbook": "", "targets": [], "draft_name": "", "draft": "", "need": []}
+        self.answers(lambda records: {**none, "reasons": reasons(records), "runbook": "undo-configuration", "targets": [DATABASE]})
+        found = self.assistant.suggest(1, "Zhao", ENGLISH)["result"]
+        self.assertEqual((found["exists"], found["refused"], found["draft"], len(self.actions.list())), (True, None, None, before))
+        draft = (self.catalogue / "runbooks/undo-configuration.json").read_text(encoding="utf-8").replace('"T1"', '"T2"')
+        self.answers(lambda records: {**none, "reasons": reasons(records), "draft_name": "own-undo", "draft": draft})
+        self.assertTrue(self.assistant.suggest(1, "Zhao", ENGLISH)["result"]["draft"])
 
 
 class Measure(WithModel):
@@ -868,7 +876,7 @@ class TextsOfAnswers(Artificial, WithModel):
         figure = told(lambda records: said("文字", of(records, "figures")))
         out += [self.use("draft-report", *since, say=figure), self.use("draft-report", "2", "--view", "technical", say=figure),
                 self.use("draft-report", *since, say=told(lambda records: said("999999", of(records, "figures")))),
-                self.use("drafts", "4"), self.use("accept-draft", "4"), self.use("drafts", "5"),
+                self.use("drafts", "4"), self.use("accept-draft", "4", expected=1), self.use("drafts", "5"),
                 self.use("drafts", "4", "--export", str(self.folder / "x.txt")), self.use("drafts"), self.use("answers")]
         out += [self.use("answers", str(item["number"])) for item in self.assistant.store.uses()]
         out += [self.use("assistant"), self.use("assistant", "--off"), self.use("explain", "1", expected=1), self.use("assistant", "--on"),

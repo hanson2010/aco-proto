@@ -3,6 +3,25 @@
     "en": "The flight data feed stalls at night while no updates are due",
     "zh-CN": "夜间无航班更新时数据转发停止"
   },
+  "story": {
+    "about": {
+      "en": "At 02:00, no flight updates are due. Watch what ACO makes of a service that passes nothing on.",
+      "zh-CN": "凌晨 2 时没有应到的航班更新。请观察 ACO 如何看待一项没有转发任何内容的服务。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The airport message service stops passing on flight updates, but there are none to pass on",
+          "zh-CN": "机场消息服务停止转发航班更新，但此时本无更新可转发"
+        }
+      }
+    ],
+    "answer": {
+      "en": "No incident. Old data is only a problem when newer data should be there. ACO checks this before it warns, so quiet nights cause no false alarms. The same fault by day is the scenario with the stalled flight data feed.",
+      "zh-CN": "没有事件。只有当应有更新的数据时，数据陈旧才是问题。ACO 在告警前会核对这一点，因此安静的夜间不会误报。白天发生的同一故障见航班数据停止更新的场景。"
+    }
+  },
   "start": "2026-12-12T02:00:00+08:00",
   "minutes": 25,
   "flight_updates": "none",

@@ -275,9 +275,9 @@ class Chain(BeltReadings):
         self.assertIn("Found on site by Zhao", self.run_aco("review", "1")[1])
 
     def test_review_of_another_fault(self):
-        records = [item for item in self.review("other")["records"] if item["kind"] == "failure_mode"]
+        records = [item for item in self.review("other")["records"] if item["kind"] == "failure_change"]
         self.assertEqual(len(records), 1)
-        self.assertIn("write a description", records[0]["text"]["en"])
+        self.assertIn("write the failure signs", records[0]["text"]["en"])
 
 
 class Simulated(Airport):

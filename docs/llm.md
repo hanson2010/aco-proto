@@ -1,6 +1,6 @@
 # Documents and LLM support
 
-Load documents and search them together with failure descriptions, runbooks and closed incidents:
+Load documents and search them together with failure signs, runbooks and closed incidents:
 
 ```
 python -m aco load-documents catalogue/documents --by Li
@@ -38,10 +38,10 @@ Environment variables come first, then that file, then `assistant.json`. The tes
 |---|---|
 | `ask "QUESTION"` | An answer with its sources, from the documents and the run. `--incident N` and `--resource ID` say what it is about, `--after N` goes on from an earlier answer |
 | `explain N` | A cause for incident N, with evidence for and against. If it differs from the calculated one, a person has to confirm the cause |
-| `suggest N` | A runbook for incident N, or the draft of a new one. A supervisor always has to approve the action |
-| `lessons --since DATE` | Drafts of preventive records from several closed incidents |
-| `draft-report N`, `draft-report --since DATE` | Draft of a report; `--view business` or `--view technical` |
-| `drafts N`, `accept-draft N`, `decline-draft N --reason TEXT` | Show, accept or decline a draft; `drafts N --export FILE` saves it |
+| `suggest N` | A runbook for incident N, or the draft of a new one. A supervisor always has to approve the action. For a closed incident no action is proposed |
+| `lessons --since DATE` | Follow-up work that could prevent several closed incidents |
+| `draft-report N`, `draft-report --since DATE` | A report, which needs no approval; `--view business` or `--view technical` |
+| `drafts N`, `accept-draft N`, `decline-draft N --reason TEXT` | Show a draft or report, accept or decline a draft; `drafts N --export FILE` saves it |
 | `answers N`, `judge N --right` or `--wrong` | Show an earlier answer, and record whether it was right. Later answers about the same resource see this judgement and the cause people confirmed |
 | `measure --start` | Compare the LLM with the cause scoring in all scenarios; without `--start` only the number of requests is shown |
 | `assistant` | Settings, number of uses and kinds of data sent; `--off` switches the LLM off, `--on` on again |

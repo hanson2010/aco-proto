@@ -3,6 +3,39 @@
     "en": "A fire alarm in the baggage hall while a conveyor wears out",
     "zh-CN": "输送机磨损期间行李大厅发生火灾报警"
   },
+  "story": {
+    "about": {
+      "en": "A conveyor wears out during the week, and then there is a fire alarm in the same hall. Watch what ACO still does while the alarm lasts.",
+      "zh-CN": "一周内一条输送机逐渐磨损，随后同一大厅发生火灾报警。请观察报警期间 ACO 还会做什么。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "A drive bearing of conveyor CV-T3-003 begins to wear out",
+          "zh-CN": "CV-T3-003 输送机的一个驱动轴承开始磨损"
+        }
+      },
+      {
+        "at_minute": 7920,
+        "text": {
+          "en": "A fire alarm in the baggage hall",
+          "zh-CN": "行李大厅发生火灾报警"
+        }
+      },
+      {
+        "at_minute": 7980,
+        "text": {
+          "en": "The fire alarm ends",
+          "zh-CN": "火灾报警解除"
+        }
+      }
+    ],
+    "answer": {
+      "en": "Two incidents: the worn conveyor, as in its own scenario, and days later the fire alarm with the highest priority, P0. A fire alarm goes before everything else: ACO operates nothing in the baggage hall, and a work order says to follow the fire plan. Even when the alarm has ended, a supervisor has to allow actions there again.",
+      "zh-CN": "两个事件：磨损的输送机（与其单独场景相同），以及数天后最高优先级 P0 的火灾报警。火灾报警优先于一切：ACO 不在行李大厅进行任何操作，并以工单要求执行消防预案。即使报警解除，也须由主管重新允许在该区域执行处置。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

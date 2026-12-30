@@ -138,23 +138,41 @@ class Actions:
         return self._send(run, number, resource, person)
 
     def _send(self, run, incident, resource, person):
-        """An open work order that only asks to look for the cause becomes this check, so that there is one for it."""
+        """The open work order for the resource gets the check on top of its work, and one that only asks to look for the
+        cause becomes the check, so that there is one for it."""
         now, owner = self._now(run), self.signals.resources[resource]
-        due = now + round(self.settings["check_minutes"] * 60)
-        values = {"reason": dump(problem("work_order.check_cause", id=resource)), "steps": dump([]),
+        due, reason = now + round(self.settings["check_minutes"] * 60), problem("work_order.check_cause", id=resource)
+        values = {"reason": dump(reason), "steps": dump([]),
                   "next_check": dump({"check": "inspect", "resource": resource}), "resource": resource,
-                  "team": dump(owner["team"] or "–"), "due": due}
+                  "team": dump(owner["team"] or "–"), "due": due, "changes": None}
         with self.store.change():
-            order = next((item["number"] for item in self.store.work_orders(incident=incident)
-                          if item["state"] == "open" and item["reason"][0] in INSPECT), None)
-            if order:
+            found = [item for item in self.store.work_orders(incident=incident) if item["state"] == "open" and not self.store.checks(order=item["number"])]
+            same = next((item for item in found if item["resource"] == resource and item["reason"][0] not in INSPECT), None)
+            order = same["number"] if same else next((item["number"] for item in found if item["reason"][0] in INSPECT), None)
+            if same:
+                self._note_change(same, reason, now)
+            elif order:
                 names = ", ".join(f"{name} = ?" for name in values)
                 self.store.db.execute(f"UPDATE actions_work_order SET {names} WHERE number = ?", (*values.values(), order))
             else:
                 order = self.store.add("work_order", run=run, incident=incident, action=None, created=now, **values)
             self.store.add("check", work_order=order, run=run, incident=incident, resource=resource, person=person, at=now, due=due)
+        self.told.pop(order, None)  # people hear of the check
         self.incidents.note_check(incident, "check_sent", resource, person)
         return order
+
+    def _note_change(self, order, reason, now):
+        self.store.db.execute("UPDATE actions_work_order SET changes = ? WHERE number = ?",
+                              (dump([*order["changes"], {"at": now, "reason": reason}]), order["number"]))
+
+    def _with_check(self, order):
+        """An open work order as people have to do it now: a check without a result comes first, with its due time, and what
+        is urgent stays on top."""
+        check = next((item for item in self.store.checks(order=order["number"]) if item["result"] is None), None)
+        if order["state"] != "open" or check is None:
+            return order
+        return {**order, "due": min(order["due"], check["due"]),
+                "reason": order["reason"] if order["urgent"] else problem("work_order.check_cause", id=check["resource"])}
 
     def under_check(self, run):
         """Checks without a result whose incident is open and has no confirmed cause; incident: the one it now belongs to."""
@@ -374,17 +392,19 @@ class Actions:
         """0 in time, 1 late: the supervisors are told, 2 late by the same time again: the duty managers are told."""
         if order["state"] != "open" or now <= order["due"]:
             return 0
-        return 1 if now <= 2 * order["due"] - order["created"] else 2
+        since = next(item["at"] for item in order["changes"] if item["reason"] == order["reason"])
+        return 1 if now <= 2 * order["due"] - since else 2
 
     def _tell_of_orders(self, run, now):
-        """The engineers hear of a new work order, and those after them when it is late. Each person gets each message once."""
-        for order in self.store.work_orders(run=run):
+        """The engineers hear of a new or changed work order, and those after them when it is late. Each person gets each message once."""
+        for order in map(self._with_check, self.store.work_orders(run=run)):
             number, late = order["number"], self._late(order, now)
             if order["state"] != "open" or self.told.get(number, -1) >= late:
                 continue
-            self.told[number] = late
+            self.told[number], change = late, len(order["changes"]) - 1
             for step, (key, role) in enumerate(ORDERS[:late + 1]):
-                self.people.send(self.people.holding(role), run, f"order:{number}:{step}", now, (
+                key = "order_changed" if change and not step else key
+                self.people.send(self.people.holding(role), run, f"order:{number}:{f'{change}:' if change else ''}{step}", now, (
                     f"message.{key}", {"number": str(number), "resource": self.signals.resources[order["resource"]]["name"]}), order["incident"] or None)
             if late > 1 and order["incident"]:
                 self.incidents.escalate(order["incident"], number, now)
@@ -775,24 +795,55 @@ class Actions:
 
     def order(self, proposal, reason, now, steps=False, resource=None, check=None, values=None, urgent=False,
                quiet=None, within=None):
-        """One work order for each reason and incident. steps: True for those of the proposal, or others; without any,
-        the next check."""
-        if any(item["reason"][0] == reason and (not urgent or item["reason"][1] == (values or {}))
-               for item in self.store.work_orders(incident=proposal["incident"])):
-            return
+        """One open work order for each incident and resource: what is new changes it. Each reason counts once for an incident.
+        steps: True for those of the proposal, or others; without any, the next check."""
+        why, orders = [reason, values or {}], self.store.work_orders(incident=proposal["incident"])
         content = proposal.get("content")
-        if content:
+        if content:  # for another resource, which became the cause, the same reason counts again
             resource = content["cause"] if content.get("line") else content["targets"][0]
             check = {"check": "inspect", "resource": content["cause"]}
             quiet = None if reason == "work_order.repair" else content.get("quiet_time")  # then it stands still already
+        if any(one["reason"][0] == reason and (not urgent or one["reason"] == why) and (not content or item["resource"] == resource)
+               for item in orders for one in item["changes"]):
+            return
         check = None if steps else check or {"check": "inspect", "resource": resource}
         owner = self.signals.resources[resource]
         due = round(self.settings["due_hours.P0" if urgent else f"due_hours.{owner['criticality']}"] * 3600)
-        self.store.add("work_order", run=proposal["run"], incident=proposal["incident"], action=proposal["number"],
-                       reason=dump([reason, values or {}]), steps=dump(content["steps"] if steps is True else steps or []),
-                       next_check=dump(check), resource=resource, team=dump(owner["team"] or "–"), created=now,
-                       due=now + min(due, within or due),
-                       quiet=dump(self._quiet(proposal["run"], now, resource, quiet)) if quiet else None)
+        new = {"action": proposal["number"], "reason": why, "steps": content["steps"] if steps is True else steps or [],
+               "next_check": check, "resource": resource, "team": owner["team"] or "–", "due": now + min(due, within or due),
+               "quiet": self._quiet(proposal["run"], now, resource, quiet) if quiet else None, "urgent": int(urgent)}
+        old = self._order_to_change(orders, resource, urgent)
+        if old:
+            new = self._changed(old, new, now)
+            names = ", ".join(f"{name} = ?" for name in new)
+            self.store.db.execute(f"UPDATE actions_work_order SET {names} WHERE number = ?", (*self._row(new), old["number"]))
+            self.told.pop(old["number"], None)  # people hear of the change
+        else:
+            self.store.add("work_order", run=proposal["run"], incident=proposal["incident"], created=now, **dict(zip(new, self._row(new))))
+
+    @staticmethod
+    def _row(values):
+        return [value if name in ("action", "resource", "due", "urgent") else dump(value) for name, value in values.items()]
+
+    def _order_to_change(self, orders, resource, urgent):
+        """The open work order for the resource, or one that only asks for the cause, which is now known. Not an urgent one for
+        something else that is urgent."""
+        found = [item for item in orders if item["state"] == "open" and not (urgent and item["urgent"])]
+        return next((item for item in found if item["resource"] == resource), None) \
+            or next((item for item in found if not urgent and item["reason"][0] in INSPECT), None)
+
+    @staticmethod
+    def _changed(old, new, now):
+        """What is urgent stays on top with its due time, and the steps known so far stay below it."""
+        changes = [*old["changes"], {"at": now, "reason": new["reason"]}]
+        if new["urgent"]:
+            due = old["due"] if now < old["due"] < new["due"] else new["due"]
+            new = {**new, "action": new["action"] or old["action"], "steps": new["steps"] or old["steps"], "due": due}
+        elif old["urgent"]:
+            new = {**new, "steps": new["steps"] or old["steps"], **{name: old[name] for name in ("reason", "due", "urgent", "quiet")}}
+        if new["steps"]:
+            new["next_check"] = None
+        return {**new, "changes": changes}
 
     # --- decisions of people
 
@@ -964,27 +1015,38 @@ class Actions:
         self.store.add("block", resource=resource, action=blocked[resource], state="cleared",
                        recorded=self._recorded(), person=person, note=note)
 
-    def finish_order(self, number, note, person, replaced=None, found=None, cause=None):
+    def finish_order(self, number, note, person, replaced=None, found=None, cause=None, keep_open=False):
         """replaced: the worn part that was replaced, if there was one. found: the failure that was found on site.
-        cause: the result of a check of the cause: right, unknown, or the resource that is the cause instead."""
+        cause: the result of a check of the cause: right, unknown, or the resource that is the cause instead.
+        keep_open: the check is done, other work of the order is not. Without the cause its other work is void, unless it is
+        urgent. Returns the state of the order."""
         order = self.work_order(number)
         person = self.people.need(person, "site", "finish", number, escalated=order["escalated"])
         if order["state"] == "closed":
             raise Refused(problem("refused.work_order_closed", number=str(number)))
         note = self._needed(note, "refused.no_note")
         replaced = None if replaced is None else self._needed(replaced, "refused.no_part")
-        check = next(iter(self.store.checks(order=number)), None)
+        check, raw = next((item for item in self.store.checks(order=number) if item["result"] is None), None), self.store.work_orders(number=number)[0]
         result, cause = self._check_result(order, check, cause)
+        left = check is not None and order["check"]["more"] and (result == "right" or bool(raw["urgent"]))
+        if keep_open and not left:
+            raise Refused(problem("refused.no_work_left", number=str(number)))
+        stays = left and (keep_open or result != "right")
         self._check_finding(order, found, needed=check is None)
-        self.store.db.execute("UPDATE actions_work_order SET state = 'closed', note = ?, closed_by = ?, closed_at = ?,"
-                              " replaced = ?, failure = ? WHERE number = ?",
-                              (note, person, self._now(order["run"]), replaced, dump(order["failure"]), number))
+        if stays:
+            self._note_change(raw, problem("work_order.check_done", person=person, note=note), self._now(order["run"]))
+            self.store.db.execute("UPDATE actions_work_order SET replaced = COALESCE(?, replaced) WHERE number = ?", (replaced, number))
+        else:
+            self.store.db.execute("UPDATE actions_work_order SET state = 'closed', note = ?, closed_by = ?, closed_at = ?,"
+                                  " replaced = COALESCE(?, replaced), failure = ? WHERE number = ?",
+                                  (note, person, self._now(order["run"]), replaced, dump(order["failure"]), number))
         if found:
             self.incidents.found(order["incident"], order["resource"], found, number, note, person)
         if replaced:
             self.incidents.replaced(order["run"], order["resource"], replaced, number, person)
         if check:
             self._checked(check, result, cause, person)
+        return "open" if stays else "closed"
 
     def _check_finding(self, order, found, needed=True):
         """Whoever closes a work order that names a failure says what was really wrong."""
@@ -1039,12 +1101,14 @@ class Actions:
         return found["left"], found["advice"]
 
     def _order_shown(self, order):
+        more = order["reason"][0] != "work_order.check_cause"  # it asks for other work than a check, too
+        order = self._with_check(order)
         overdue = order["state"] == "open" and order["due"] < self._now(order["run"])
         if order["state"] == "open" and order["incident"]:  # a closed one keeps what it showed
             order = {**order, "failure": self.incidents.suggested(order["incident"], order["resource"])}
         finding = order["incident"] and self.incidents.finding(order["incident"])
         order["finding"] = finding if finding and finding["work_order"] == order["number"] else None
-        order["check"] = next(({"resource": item["resource"], "due": times.text(item["due"]), "result": item["result"], "cause": item["cause"],
+        order["check"] = next(({"resource": item["resource"], "due": times.text(item["due"]), "result": item["result"], "cause": item["cause"], "more": more,
                                 "waits": bool(item["told"]) and item["result"] is None}
                                for item in self.store.checks(order=order["number"])), None)
         order["left"], order["advice"] = self._worn(order)
@@ -1052,5 +1116,6 @@ class Actions:
         if order["quiet"] and order["advice"] and order["advice"]["reason"] == "quiet":  # it names the better time
             order["quiet"] = {name: order["advice"][name] for name in ("at", "until")}
         order["escalated"] = self._late(order, self._now(order["run"])) > 1 or self.incidents.escalated(order["incident"])
-        return {**order, "overdue": overdue, **{name: times.text(order[name])
+        return {**order, "overdue": overdue, "urgent": bool(order["urgent"]),
+                "changes": [{**item, "at": times.text(item["at"])} for item in order["changes"]], **{name: times.text(order[name])
                                                 for name in ("created", "due", "closed_at")}}

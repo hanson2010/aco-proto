@@ -131,7 +131,7 @@ class Readme(Case):
     """Every command in the README and the documents runs as written, in their order. The tests share the commands, so that they can run at
     the same time. Each begins with the first commands of the documents."""
     WEEK = ("action 3", "confirm-cause 3 mec:conveyor:cv-t3-003", "approve 3", "condition mec:conveyor:cv-t3-003",
-            'finish 4 --note "Bearing replaced" --found drive-bearing-worn --replaced bearing')
+            'finish 3 --note "Bearing replaced" --found drive-bearing-worn --replaced bearing')
     WEAR, SAFETY, REST = "run conveyor-wear", "run voltage-dip", "run cooling-day"  # where the parts begin
     NUMBERS = {WEAR: (2, 2), SAFETY: (3, 3), REST: (7, 5)}  # last incident and action before: later commands name the next ones
     TABLES = ("incidents_incident", "actions_proposal")

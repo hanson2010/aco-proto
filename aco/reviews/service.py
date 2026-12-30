@@ -1,4 +1,5 @@
 """What the command line may use of the reviews."""
+import contextlib
 import datetime
 import json
 import statistics
@@ -11,6 +12,12 @@ from .store import Store
 
 FIGURES = figures.FIGURES
 STEP = 300  # seconds between two values of a course
+
+
+def keep_twin(database, run, recorded, found):
+    """Stores what the same run without an action showed, or None when it could not be calculated."""
+    with contextlib.closing(Store(database)) as store:
+        store.keep_twin(run, recorded, found)
 
 
 class Reviews:
@@ -42,7 +49,7 @@ class Reviews:
 
     @staticmethod
     def _sure(incident):
-        return incident["confirmed"] is not None or incident["result"] == "likely"
+        return incident["confirmed"] is not None or incident["result"] == "likely" or incident["cause_kind"] == "alarm"  # an alarm reports itself
 
     def _propose(self, incident):
         number = incident["number"]
@@ -74,20 +81,22 @@ class Reviews:
     # --- reading
 
     def list(self):
+        """The closed incidents, each with its review, the first closed first."""
         found = []
         for row in self.store.reviewed():
             incident = self.incidents.show(row["incident"])
+            if incident["state"] != "closed":
+                continue
             resource, kind = self._cause(incident)
-            found.append({"incident": row["incident"], "run": row["run"], "state": self._state(row["incident"]) if incident["state"] == "closed" else "open",
+            found.append({"incident": row["incident"], "run": row["run"], "priority": incident["priority"],
                           "cause": resource, "kind": kind, "closed_at": incident["closed_at"]})
         return found
 
-    def _state(self, incident):
-        """incomplete while a record waits for a decision or follow-up work has no owner."""
-        open_records = any(item["state"] == "proposed" for item in self.store.records(incident))
-        no_owner = any(item["owner"] is None for item in self.store.follow_ups(incident)
-                       if item["record_state"] != "declined")
-        return "incomplete" if open_records or no_owner else "complete"
+    def waits(self, incident):
+        """How much of what came from a review waits for people: reference cases and proposed work to decide, and follow-up work without an owner."""
+        lessons = [item["kind"] == "failure_mode" for item in self.records(incident) if item["state"] == "proposed" or item["came_back"]]
+        return {"lessons": sum(lessons), "work": len(lessons) - sum(lessons),
+                "no_owner": sum(item["owner"] is None and item["record_state"] != "declined" for item in self.store.follow_ups(incident))}
 
     def show(self, number):
         if not self.store.reviewed(number) or self.incidents.show(number)["state"] != "closed":
@@ -101,7 +110,7 @@ class Reviews:
         started = self.simulation.fault_start(incident["run"], building.seconds(incident["first"]), involved)
         types = self.graph.types.resources
         return {
-            "incident": number, "run": incident["run"], "state": self._state(number),
+            "incident": number, "run": incident["run"],
             "cause": {"resource": resource, "kind": kind, "score": incident["confidence"],
                       "confirmed_by": incident["confirmed"] and incident["confirmed"]["by"],
                       "sure": self._sure(incident)},
@@ -216,37 +225,94 @@ class Reviews:
         run = runs[fact["run"]]
         same = self._runs_without(run, runs)
         if not same:
-            return None
+            twin = self._twin(run)
+            return next((item for item in twin["facts"] if item["cause"] == fact["cause"]), None) if twin else None
         if same[-1] not in facts:
             facts[same[-1]] = self._facts(same[-1])[0]
         return next((item for item in facts[same[-1]] if item["cause"] == fact["cause"]), None)
 
+    def measured(self, run):
+        """What a comparison needs from a run without an action, to be stored for its counterpart."""
+        item = self.simulation.facts()[run]
+        return {"facts": self._facts(run)[0], "orders": len(self.actions.work_orders(run=run)), "course": [[at, *values] for at, values in self._course(item).items()]}
+
+    def twins(self):
+        return self.store.twins()
+
+    def _twin(self, item):
+        """What the same run without an action showed, which ACO calculated itself. None: not calculated, or not possible."""
+        return self.store.twins().get((item["run"], item["recorded"]))
+
     def summary(self):
-        """What the finished runs show about ACO, apart for those in which it acted and those in which it only advised.
+        """What all finished runs show about ACO, apart for those in which it acted and those in which it only advised.
 
         saved: the times of the same faults with and without a carried out action. again: the scenarios to run in the
         other mode, so that there is something to compare."""
         runs, facts = self.simulation.facts(), {}
+        counted = self._modes(runs)
+        sides = {mode: self._side(chosen, facts) for mode, chosen in counted.items()}
+        found = self._brought(runs, counted["act"], facts)
+        known = self.store.twins()
+        return {"sides": sides, **found, "failed": sum((item["run"], runs[item["run"]]["recorded"]) in known for item in found["again"]), "warned": self._warned(sorted(counted["act"] + counted["advice"]))}
+
+    def brought(self, run):
+        """The same for one run, or None while it goes on. with_run: the run of the same scenario and seed in the other mode
+        that it is compared with, or None. other: its figures; calculated: whether ACO calculated it itself. again: whether there is nothing to
+        compare with; failed: and ACO could not calculate it."""
+        runs, facts = self.simulation.facts(), {}
+        item = runs.get(run)
+        if item is None or item["state"] != "finished":
+            return None
+        mode = "act" if self._carried(run) or item["settings"] and item["settings"]["mode"] == "act" else "advice"
+        if mode == "act":
+            acted, others = [run], self._runs_without(item, runs)
+        else:  # it can be what a run with an action is compared with
+            others = [other for other in self._modes(runs)["act"] if self._idle(item) and self._carried(other)
+                      and all(runs[other][name] == item[name] for name in ("scenario", "seed", "content"))]
+            acted = others[-1:]
+        found = self._brought(runs, acted, facts, None if mode == "act" else run)
+        compared = found["saved"]["from"] or found["energy"]["from"]
+        other = None
+        if compared:
+            twin = None if others else self._twin(item)
+            other = self._figures_of(twin["facts"], 1, twin["orders"]) if twin else self._side([others[-1]], facts)
+        return {"mode": mode, "side": self._side([run], facts), "other": other, "warned": self._warned([run]), "scenario": item["scenario"], "seed": item["seed"],
+                **found, "again": bool(found["again"]), "with_run": others[-1] if compared and others else None, "calculated": bool(compared and not others),
+                "failed": bool(found["again"]) and (run, item["recorded"]) in self.store.twins()}
+
+    def _modes(self, runs):
+        """The finished runs, apart from special ones, in which ACO acted and in which it only advised."""
         counted = {"act": [], "advice": []}
         for run, item in sorted(runs.items()):
             if item["state"] == "finished" and not item["special"] and item["settings"]:
-                mode = "act" if item["settings"]["mode"] == "act" or self._carried(run) else "advice"
-                counted[mode].append(run)
-                facts[run] = self._facts(run)[0]
-        sides = {}
-        for mode, chosen in counted.items():
-            mine = [fact for run in chosen for fact in facts[run]]
-            found = figures.calculate(mine, [], 0, self.settings)
-            sides[mode] = {"runs": len(chosen), "incidents": len(mine),
-                           "orders": sum(len(self.actions.work_orders(run=run)) for run in chosen),
-                           **{name: {key: found[name][key] for key in ("value", "from")} for name in ("detect", "cause", "recover", "actions")}}
-        goal = figures.goals(figures.calculate([], [], 0, self.settings), [fact for run in counted["act"] for fact in facts[run]],
+                counted["act" if item["settings"]["mode"] == "act" or self._carried(run) else "advice"].append(run)
+        return counted
+
+    def _side(self, chosen, facts):
+        """The figures of these runs. facts: those that are known already; it grows."""
+        for run in chosen:
+            facts.setdefault(run, None)
+            facts[run] = facts[run] or self._facts(run)[0]
+        return self._figures_of([fact for run in chosen for fact in facts[run]], len(chosen),
+                                sum(len(self.actions.work_orders(run=run)) for run in chosen))
+
+    def _figures_of(self, mine, runs, orders):
+        found = figures.calculate(mine, [], 0, self.settings)
+        return {"runs": runs, "incidents": len(mine), "orders": orders,
+                **{name: {key: found[name][key] for key in ("value", "from")} for name in ("detect", "cause", "recover", "actions")}}
+
+    def _brought(self, runs, acted, facts, idle=None):
+        """The time and energy saved in these runs against the same ones without an action. idle: only against this run."""
+        self._side(acted, facts)
+        if idle is not None:
+            runs = {run: runs[run] for run in (*acted, idle)}
+        goal = figures.goals(figures.calculate([], [], 0, self.settings), [fact for run in acted for fact in facts[run]],
                              lambda fact: self._same_without(fact, runs, facts), self.settings)["recover"]
         again = {(runs[run]["scenario"], runs[run]["seed"]): run for run in goal["missing"]}
-        energy, alone = self._energy(runs, counted["act"])
+        energy, alone = self._energy(runs, acted)
         again |= {(runs[run]["scenario"], runs[run]["seed"]): run for run in alone}
-        return {"sides": sides, "saved": {name: goal[name] for name in ("with_s", "without_s", "from")},
-                "energy": energy, "warned": self._warned([run for chosen in counted.values() for run in chosen]),
+        again = {key: run for key, run in again.items() if not self._twin(runs[run])}
+        return {"saved": {name: goal[name] for name in ("with_s", "without_s", "from")}, "energy": energy,
                 "again": [{"run": run, "scenario": scenario, "seed": seed} for (scenario, seed), run in again.items()][::-1]}
 
     def _energy(self, runs, acted):
@@ -255,14 +321,14 @@ class Reviews:
         pairs, alone = {}, []
         for run in acted:
             if any(item["to"] != item["from"] for item in self.actions.cooling.results(run)):
-                same = self._runs_without(runs[run], runs)
-                if same:
-                    pairs[runs[run]["scenario"], runs[run]["seed"]] = run, same[-1]  # a repeated run counts once
+                same, twin = self._runs_without(runs[run], runs), self._twin(runs[run])
+                if same or twin:
+                    other = self._course(runs[same[-1]]) if same else {at: values for at, *values in twin["course"]}
+                    pairs[runs[run]["scenario"], runs[run]["seed"]] = self._course(runs[run]), other  # a repeated run counts once
                 else:
                     alone.append(run)
         sums, count = [[0, 0, 0], [0, 0, 0]], 0
-        for pair in pairs.values():
-            courses = [self._course(runs[run]) for run in pair]
+        for courses in pairs.values():
             both = courses[0].keys() & courses[1].keys()
             count += bool(both)
             for found, course in zip(sums, courses):
@@ -336,7 +402,8 @@ class Reviews:
         return record
 
     def accept(self, number, person, owner=None, due=None):
-        """Puts a record into effect and returns the number of its follow-up work."""
+        """Puts a record into effect and returns the number of its follow-up work. A reference case has none, unless an owner
+        or a due date is named."""
         person, due = self.people.need(person, "decide", "accept", number), self._date(due)
         owner = None if owner is None else self._needed(owner, "refused.no_name")
         record = self._undecided(number)
@@ -352,8 +419,8 @@ class Reviews:
         now = times.stamp(times.utc_now())
         with self.store.change():
             self.store.update("record", number, state="accepted", person=person, decided=now)
-            follow_up = self.store.add("follow_up", record=number, incident=record["incidents"][0], owner=owner,
-                                       due=due, person=person, changed=now)
+            follow_up = None if record["kind"] == "failure_mode" and not (owner or due) else self.store.add(
+                "follow_up", record=number, incident=record["incidents"][0], owner=owner, due=due, person=person, changed=now)
         if record["kind"] == "failure_mode":
             self.incidents.learn(record["incidents"][0], record["text"])
         return follow_up

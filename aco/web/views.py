@@ -47,8 +47,8 @@ DECISIONS = (("take", "incident", "work"), ("confirm-cause", "incident", "work")
              ("request", "incident", "work"), ("approve", "action", "decide"), ("reject", "action", "decide"),
              ("clear", "resource", "decide"), ("finish", "work_order", "site"), ("report", "service", "site"),
              ("inspected", "resource", "site"), ("maintenance", "resource", "work"), ("alarm-over", "alarm", "decide"),
-             ("accept", "preventive_record", "decide"), ("decline", "preventive_record", "decide"),
-             ("follow-up", "preventive_record", "site"), ("mode", "mode", "manage"), ("judge", "answer", "work"),
+             ("accept", "follow_up", "decide"), ("decline", "follow_up", "decide"),
+             ("follow-up", "follow_up", "site"), ("mode", "mode", "manage"), ("judge", "answer", "work"),
              ("accept-draft", "draft", "decide"), ("decline-draft", "draft", "decide"), ("run", "run", "run"),
              ("person", "person", "manage"))
 OBJECTS = {"alarm": "web.chart_key_alarm", "person": "web.person"}  # otherwise the name of the term in the glossary
@@ -74,8 +74,8 @@ class Areas:
 
 
 class Views:
-    def __init__(self, database, catalogue, runs):
-        self.place, self.runs, self.lock = (database, catalogue), runs, threading.Lock()
+    def __init__(self, database, catalogue, runs, twins):
+        self.place, self.runs, self.twins, self.lock = (database, catalogue), runs, twins, threading.Lock()
         # One connection stays open: it sees every change that others make.
         self.conditions = None, []  # what it was found for, and the result: after some days of readings it takes seconds
         self.wall_conditions = None, 0, []  # for the wall: its run, when, and the result; found again after WALL_CONDITION_S
@@ -459,7 +459,7 @@ class Views:
     # --- incidents and work
 
     def _supervisor(self, areas, values, person):
-        """What the supervisor of a shift decides and plans: causes, actions, fire alarm stops, maintenance and proposed work,
+        """What the supervisor of a shift decides and plans: causes, actions, proposals, fire alarm stops and maintenance,
         with the incidents of the run and the open work of the staff."""
         run = self._run(areas, values)
         if run is None:
@@ -467,36 +467,48 @@ class Views:
         incidents = self._short(areas, areas.incidents.list(run["number"]))
         orders = self._orders(areas, areas.actions.work_orders(run["number"]))
         actions = self._actions(areas, areas.actions.list(run["number"]), person)
+        found = self._open(areas, run["number"])
+        shown = [item for item in found if areas.incidents.needs_person(item)]
+        unsure = {item["number"] for item in shown}
         for item in incidents:  # what waits inside an open incident, so that its line says why to open it
             if item["state"] == "open":
                 waiting = sum(bool(one["waits"]) and one["incident"] == item["number"] for one in actions)
                 open_orders = sum(one["state"] == "open" and one["incident"] == item["number"] for one in orders)
-                item["next"] = {"actions": waiting, "orders": open_orders, "confirm": not item["confirmed"],
+                item["next"] = {"actions": waiting, "orders": open_orders, "confirm": item["number"] in unsure,
                                 "close": not waiting and not open_orders and not areas.incidents.why_not_close(item["number"])}
-        found = self._open(areas, run["number"])
-        shown = [item for item in found if areas.incidents.needs_person(item)]
         causes = [{**line, "suggestion": self._suggestion(areas, line["number"]), "llm": self._llm(areas, line["number"])["explain"]} for line in self._short(areas, shown)]
         return {"run": run, "incidents": incidents, "orders": orders, "actions": actions, "causes": causes,
                 "alarms": self._alarms(areas, run["number"], found), "maintenance": areas.incidents.maintenance()[::-1],
-                "proposed": self._work(areas)[0], "drafts": self._runbook_drafts(areas)}
+                "proposals": self._proposals(areas)}
 
-    def _runbook_drafts(self, areas):
-        """The runbooks that the LLM drafted and nobody has decided about, with the incident each was drafted for."""
-        waiting = [item for item in areas.assistant.drafts() if item["kind"] == "runbook" and item["state"] == "proposed"]
-        shown = self._runbooks(areas, [areas.actions.shown_runbook(item["content"]["name"], item["content"]["runbook"], areas.t) for item in waiting])
-        return [{"number": item["number"], "incident": item["content"]["incident"], "runbook": runbook} for item, runbook in zip(waiting, shown)]
+    def _proposals(self, areas):
+        """Follow-up work that waits for a supervisor, from the LLM (draft: its number there, or None) and from reviews."""
+        t = areas.t
+        return [{"draft": number, "incidents": content["incidents"], "kind": t(f"prevention.{content['kind']}"), "came_back": [],
+                 "text": t.content(content["text"])} for number, content in self._drafts(areas, "lesson")] + \
+            [{**item, "draft": None} for item in self._records(areas) if item["type"] != "failure_mode" and (item["state"] == "proposed" or item["came_back"])]
+
+    @staticmethod
+    def _drafts(areas, kind):
+        """The undecided drafts of the LLM of one kind, the latest first, each as its number and its content."""
+        return [(item["number"], item["content"]) for item in areas.assistant.drafts()[::-1] if item["kind"] == kind and item["state"] == "proposed"]
+
+    @staticmethod
+    def _to_check(item):
+        """Whether a work order still waits for the result of a check."""
+        return item["state"] == "open" and bool(item["check"]) and item["check"]["result"] is None
 
     @staticmethod
     def _check(areas, item):
         """A check of a cause as its work order shows it. others: what else staff may name as the cause."""
-        if not item["check"] or item["state"] != "open":
+        if not Views._to_check(item):
             return None
         shown = areas.incidents.show(areas.incidents.current(item["incident"]))
         found = {one["resource"] for one in shown.get("candidates", ())} | {one["resource"] for one in shown.get("affected", ())}
         for resource in tuple(found):
             found |= set(areas.signals.paths.causes(resource))
         name = areas.words.name
-        return {"waits": item["check"]["waits"], "others": sorted(found - {item["check"]["resource"]}, key=lambda one: (name(one), one))}
+        return {"waits": item["check"]["waits"], "more": item["check"]["more"], "others": sorted(found - {item["check"]["resource"]}, key=lambda one: (name(one), one))}
 
     @staticmethod
     def _orders(areas, found):
@@ -506,13 +518,18 @@ class Views:
         def finding(item):
             return t.content(item["name"]) if item["name"] else t(f"finding.{item['found']}")
 
+        def because(reason):
+            key, values = reason
+            return t(key, **{**values, "id": areas.words.name(values["id"])} if "id" in values else values)
+
         return [{**{name: item[name] for name in ("number", "incident", "resource", "state", "overdue", "due", "note", "closed_by", "closed_at", "escalated")},
                  "check": Views._check(areas, item),
-                 "must_find": bool(item["failure"]) and not item["check"] and not areas.incidents.finding(item["incident"]),
-                 "reason": t(item["reason"][0], **item["reason"][1]), "team": t.content(item["team"]),
+                 "must_find": bool(item["failure"]) and not Views._to_check(item) and not areas.incidents.finding(item["incident"]),
+                 "reason": because(item["reason"]), "team": t.content(item["team"]),
+                 "changes": [{"at": one["at"], "text": because(one["reason"])} for one in item["changes"]],
                  "steps": [t.content(step) for step in item["steps"] or ()],
                  "failures": [[name, failures.get(name) or t(f"finding.{name}")] for name in areas.incidents.findings(item["resource"])]
-                 if item["state"] == "open" and item["incident"] and not item["check"] else [],
+                 if item["state"] == "open" and item["incident"] and not Views._to_check(item) else [],
                  "finding": finding(item["finding"]) if item["finding"] else None} for item in found]
 
     @staticmethod
@@ -548,7 +565,7 @@ class Views:
             return {"run": run, "merged_into": found["merged_into"], "number": number}
         actions, orders = areas.actions.list(incident=number), areas.actions.work_orders(incident=number)
         records = areas.reviews.records(number)
-        review = next((item["state"] for item in areas.reviews.list() if item["incident"] == number), None)
+        review = any(item["incident"] == number for item in areas.reviews.list())
         cause = (found["confirmed"] or found)["cause"]
         if found["state"] != "open":  # a service that failed during the incident works again
             found["services"] = [{**item, "state": "failing" if item["minutes"] else "at_risk"} for item in found["services"]]
@@ -564,11 +581,15 @@ class Views:
             # why an action would be refused now, shown before anyone tries it: {action: {texts, resources}}
             "blocked": self._blocked({"close": areas.incidents.why_not_close(int(number)) if found["state"] == "open" else []}, t),
             "change": change and {"resource": change["resource"], "at": change["at"], "text": t.content(change["text"])},
-            "steps": steps(areas.words, found, actions, orders, review, records),
-            "diagram": diagram(areas.signals.paths, {name: item["type"] for name, item in areas.signals.resources.items()}, ends, cause, states),
+            "steps": steps(areas.words, found, actions, orders, review, records, areas.reviews.waits(number),
+                           [item for item in areas.reviews.follow_ups(number) if item["record_state"] != "declined" and item["kind"] != "failure_mode"],
+                           found["state"] != "open" or not areas.incidents.why_not_close(number)),
+            "diagram": diagram(areas.signals.paths, {name: item["type"] for name, item in areas.signals.resources.items()}, ends, cause, states,
+                               {item["service"] for item in found["services"] if item["minutes"] or item["state"] == "failing"}),  # each with its downtime
             "others": {item["resource"]: other["number"] for other in self._open(areas, run["number"]) if other["number"] != number
                        for item in other["affected"] if item["state"] == "abnormal"},
             "states": {name: areas.incidents.state(run["number"], name) for name in areas.signals.known},
+            "alarm": found["cause_kind"] == "alarm",  # has no cause to confirm
             "candidates": [{"resource": item["resource"], "kind": t(f"cause.{item['kind']}"), "score": item["score"],
                             "explained": len(item["explained"]), "against": item.get("against")}
                            for item in found["candidates"]],
@@ -584,7 +605,8 @@ class Views:
             "flights": {"state": flights["state"], "affected": len(affected), "passengers": sum(item["passengers"] for item in affected),
                         "at_risk": len(flights["flights"]) - len(affected)},
             "runbooks": [{"name": name, "title": t.content(item["name"])} for name, item in areas.actions.runbooks.found.items()],
-            "similar": [{name: item[name] for name in ("number", "run", "share", "origin")} for item in found["similar"]],
+            "similar": [{**{name: item[name] for name in ("number", "run", "share", "origin")},
+                         "reference": item["number"] in {case["incident"] for case in found["failure_modes"]}} for item in found["similar"]],
             "review": review, "assistant": areas.assistant.state() == "on",
             "llm": self._llm(areas, number)}
 
@@ -611,7 +633,7 @@ class Views:
                                 "first": result["first"], "supports": says("supports"), "against": says("against"),
                                 "missing": [plain(text) for text in result["missing"]], "check": plain(result["separating_check"])}
             elif found[task]["answered"]:
-                found[task] |= {"runbook": result["name"] and t.content(result["name"]), "draft": result["draft"], "reasons": says("reasons"),
+                found[task] |= {"runbook": result["name"] and t.content(result["name"]), "draft": result["draft"], "exists": result.get("exists", False), "reasons": says("reasons"),
                                 "refused": result["refused"] and t(result["refused"][0], **result["refused"][1])}
         return found
 
@@ -771,48 +793,48 @@ class Views:
         return {"run": run, "orders": self._orders(areas, areas.actions.work_orders(number)),
                 "condition": sorted(condition, key=lambda item: 2 if item["value"] is None else item["value"]),
                 "inspections": [{**item, "name": t.content(item["name"])} for item in areas.actions.inspections(number)],
-                "follow_ups": self._work(areas)[1]}
+                "follow_ups": self._follow_ups(areas.t, [item for item in areas.reviews.follow_ups() if item["kind"] != "failure_mode"])}
 
     # --- learning from incidents
 
     @staticmethod
     def _records(areas):
-        """What the reviews proposed, newest first: failure modes, which teach ACO, and work for people (type: the kind)."""
+        """What the reviews proposed, newest first: reference cases, and work for people (type: the kind)."""
         t, records = areas.t, {}
         for review in areas.reviews.list():
             for item in areas.reviews.records(review["incident"]):
                 records[item["number"]] = {
                     **{name: item[name] for name in ("number", "state", "incidents", "reason", "came_back")}, "kind": t(f"prevention.{item['kind']}"),
-                    "type": item["kind"], "text": t.content(item["text"]), "state_name": t(f"review.record_state_{item['state']}"),
+                    "type": item["kind"], "text": t.content(item["text"]), "state_name": t(f"web.case_state_{item['state']}" if item["kind"] == "failure_mode" else f"review.record_state_{item['state']}"),
                     "ready": item["kind"] != "failure_mode" or bool(item["confirmed"])}
         return [records[number] for number in sorted(records, reverse=True)]
 
     @staticmethod
-    def _work(areas):
-        """Work that reviews proposed and that waits for a decision, and the follow-up work made of it."""
-        t = areas.t
-        proposed = [item for item in Views._records(areas)
-                    if item["type"] != "failure_mode" and (item["state"] == "proposed" or item["came_back"])]
-        follow_ups = [{**{name: item[name] for name in ("number", "record", "owner", "due", "state", "overdue", "record_state")},
-                       "text": t.content(item["text"])} for item in areas.reviews.follow_ups() if item["kind"] != "failure_mode"]
-        return proposed, follow_ups[::-1]
+    def _follow_ups(t, items):
+        return [{**{name: item[name] for name in ("number", "record", "owner", "due", "state", "overdue", "record_state")},
+                 "text": t.content(item["text"])} for item in items[::-1]]
 
     def _reviews(self, areas, values, person):
         t = areas.t
-        waits = lambda incident: sum(item["kind"] == "failure_mode" and (item["state"] == "proposed" or bool(item["came_back"]))
-                                     for item in areas.reviews.records(incident))
-        reviews = [{**item, "kind": t(f"cause.{item['kind']}"), "state_name": t(f"review.state_{item['state']}"), "lessons": waits(item["incident"])}
+        reviews = [{**item, "kind": t(f"cause.{item['kind']}"), "to_decide": areas.reviews.waits(item["incident"])["lessons"],
+                    "reference": any(one["kind"] == "failure_mode" and one["state"] == "accepted" for one in areas.reviews.records(item["incident"]))}
                    for item in areas.reviews.list()]
-        areas.reviews.courses = self.courses
-        summary, titles = areas.reviews.summary(), areas.simulation.scenarios()
-        return {"reviews": reviews[::-1],
-                "assistant": areas.assistant.state() == "on",
-                "drafts": [{"number": item["number"], "kind": t(f"assistant.draft_{item['kind']}"), "lesson": item["kind"] == "lesson",
-                            "report": item["kind"] == "report", "state": item["state"], "state_name": t(f"review.record_state_{item['state']}")}
-                           for item in areas.assistant.drafts()[::-1]],
+        areas.reviews.courses, run = self.courses, self._run(areas, values)
+        summary, brought = areas.reviews.summary(), run and areas.reviews.brought(run["number"])
+        # what is missing for a comparison is calculated one after the other, first for the run shown
+        facts, known = areas.simulation.facts(), areas.reviews.twins()
+        missing = ([run["number"]] if brought and brought["again"] else []) + [item["run"] for item in summary["again"]]
+        first = next((number for number in missing if (number, facts[number]["recorded"]) not in known), None)
+        if first is not None:
+            self.twins.want(facts[first])
+        drafts = self._drafts(areas, "runbook")
+        drafted = self._runbooks(areas, [areas.actions.shown_runbook(content["name"], content["runbook"], t) for _, content in drafts])
+        return {"run": run, "reviews": reviews[::-1],
+                "brought": brought,
                 "figures": [[name, t(f"figures.name_{name}")] for name in FIGURES],
                 "runbooks": self._runbooks(areas),
-                "summary": {**summary, "again": [{**item, "title": t.content(titles.get(item["scenario"], item["scenario"]))} for item in summary["again"]]}}
+                "drafted": [{"draft": number, "incident": content["incident"], "runbook": shown} for (number, content), shown in zip(drafts, drafted)],
+                "summary": {**summary, "again": len(summary["again"])}}
 
     @staticmethod
     def _runbooks(areas, found=None):
@@ -832,7 +854,7 @@ class Views:
                 "before": duration(settings["incident.look_back_s"]), **areas.incidents.EARLIER}
 
     def _review(self, areas, values, person):
-        """One review: what the document says comes as a reading; here its facts, its lessons and how much work it proposes."""
+        """One review: what the document says comes as a reading; here its facts, its reference case, its follow-up work and what it waits for."""
         number = str(values.get("number"))
         if not number.isdecimal():
             raise Refused(problem("refused.unknown_incident", number=number))
@@ -840,10 +862,13 @@ class Views:
         found = areas.reviews.show(number)  # refused while the incident is not closed
         own = {item["number"]: item for item in areas.reviews.records(number)}
         lessons = [item for item in self._records(areas) if item["number"] in own and item["type"] == "failure_mode"]
-        work = [item for item in own.values() if item["kind"] != "failure_mode" and (item["state"] == "proposed" or item["came_back"])]
         return {"number": number, "cause": found["cause"]["resource"], "kind": t(f"cause.{found['cause']['kind']}"),
-                "state_name": t(f"review.state_{found['state']}"), "closed_at": areas.incidents.show(number)["closed_at"],
-                "records": lessons, "work": len(work), "assistant": areas.assistant.state() == "on"}
+                "closed_at": areas.incidents.show(number)["closed_at"],
+                "records": lessons,
+                "reports": [{"draft": item["number"], "view": item["content"]["view"]} for item in areas.assistant.drafts()[::-1]
+                            if item["kind"] == "report" and item["state"] != "declined" and item["content"]["incident"] == number],
+                "follow_ups": self._follow_ups(t, [item for item in areas.reviews.follow_ups(number) if item["record_state"] != "declined"]),
+                "assistant": areas.assistant.state() == "on"}
 
     def _help(self, areas, values, person):
         """The model of the airport, for its help topics; the help texts came with the page texts. The clock gets its run."""
@@ -887,23 +912,19 @@ class Views:
              t("scenario.line", title=t.content(item["title"]), time=simulated_time(t, item["minutes"]))]
             for item in group["scenarios"]]] for group in areas.simulation.scenario_groups()]
         shown = self._run(areas, values)  # for the clock, as on the other pages
-        stories = areas.simulation.stories()
-        runs = [{**item, "story": self._story(t, stories.get(item["scenario"]), item)} for item in runs]
-        return {"run": shown, "scenarios": groups, "runs": runs[::-1], "about": {name: t.content(item["about"]) for name, item in stories.items()},
+        ended = {item["scenario"] for item in runs if item["state"] in ("finished", "stopped")}
+        stories = {name: {**self._story(t, story), "title": t.content(titles[name]), "ended": name in ended}
+                   for name, story in areas.simulation.stories().items()}
+        return {"run": shown, "scenarios": groups, "runs": runs[::-1], "stories": stories,
                 "mode": areas.actions.mode()["mode"], "waiting": self._waiting(areas, shown["number"]) if shown else []}
 
     @staticmethod
-    def _story(t, story, run):
-        """The explanation of a scenario for one run. What happened and what ACO should find only once it has ended: before,
-        this would give the cause away."""
-        if story is None:
-            return None
-        if run["state"] not in ("finished", "stopped"):
-            return {"about": t.content(story["about"]), "events": [], "answer": None}
-        start = times.parse(run["started"])
-        events = [(times.stamp(start + timedelta(minutes=item["at_minute"])), t.content(item["text"])) for item in story["events"]]
-        return {"about": t.content(story["about"]), "answer": t.content(story["answer"]),
-                "events": [{"at": at, "text": text} for at, text in events if times.parse(at) <= times.parse(run["now"])]}
+    def _story(t, story):
+        """The explanation of a scenario in the language of the reader, with the simulated times of what happens."""
+        start = times.parse(story["start"])
+        return {"about": t.content(story["about"]), "answer": t.content(story["answer"]), "start": times.stamp(start),
+                "events": [{"at": times.stamp(start + timedelta(minutes=item["at_minute"])), "text": t.content(item["text"])}
+                           for item in story["events"]]}
 
     def _settings(self, areas, values, person):
         t, messages = areas.t, []

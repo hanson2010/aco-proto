@@ -3,6 +3,25 @@
     "en": "A flight peak overloads the flight information services",
     "zh-CN": "航班高峰导致航班信息服务过载"
   },
+  "story": {
+    "about": {
+      "en": "The flight information services become slow, as after a wrong database setting. This time nothing was changed. Watch whether ACO sees the difference.",
+      "zh-CN": "航班信息服务变慢，表现与数据库配置错误时相似，但此次没有任何变更。请观察 ACO 能否看出区别。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "For ten minutes, the flight information core gets 2.5 times as many requests as usual. Its processors are fully used, and it answers slowly",
+          "zh-CN": "航班信息核心服务在十分钟内收到平时 2.5 倍的请求，处理器满载，响应变慢"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident: the flight information core is overloaded, not faulty. Requests and processor use rise together with the response time, the database behind it is normal, and no change was recorded. So there is nothing to undo, and ACO advises to add capacity or move load.",
+      "zh-CN": "一个事件：航班信息核心服务过载，而非故障。请求量和处理器使用率与响应时间同步上升，其后方的数据库正常，也没有变更记录。因此没有可撤销的内容，ACO 建议增加容量或转移负载。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "flights": [{"from_minute": 0, "load": "peak"}],

@@ -3,6 +3,32 @@
     "en": "A wrong lighting schedule darkens the terminal in the evening",
     "zh-CN": "照明时间表错误导致傍晚航站楼变暗"
   },
+  "story": {
+    "about": {
+      "en": "In the evening, the whole terminal becomes dark, not only one hall. Watch whether ACO finds what all the areas have in common.",
+      "zh-CN": "傍晚，整个航站楼变暗，而不只是一个大厅。请观察 ACO 能否找出各区域的共同点。"
+    },
+    "events": [
+      {
+        "at_minute": 8,
+        "text": {
+          "en": "The lighting schedule of the building control system is changed from winter to summer",
+          "zh-CN": "楼宇控制系统的照明时间表由冬季改为夏季"
+        }
+      },
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The schedule has no period for this time, and half a minute later all areas are dimmed to 40 lx",
+          "zh-CN": "该时间表没有对应当前时间的时段，半分钟后所有区域的照度降至 40 lx"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident for all areas: the building control system is the cause, and the change its trigger. No lamp is broken. ACO proposes to undo the change, and once a supervisor approves, the lights are back.",
+      "zh-CN": "所有区域合并为一个事件：原因是楼宇控制系统，触发因素是该变更，没有灯具损坏。ACO 建议撤销变更，主管批准后照明恢复。"
+    }
+  },
   "start": "2026-12-12T18:00:00+08:00",
   "minutes": 40,
   "step_s": 15,

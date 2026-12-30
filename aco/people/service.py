@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import shlex
 import time
@@ -92,7 +93,10 @@ class People:
     # --- people
 
     def list(self):
-        return [self._shown(item) for item in self.store.people()]
+        """Everyone with a role by name, as people sort: Engineer 2 before Engineer 10, large and small letters alike."""
+        def order(item):
+            return [(not part.isdecimal(), int(part) if part.isdecimal() else part.casefold()) for part in re.split(r"(\d+)", item["name"]) if part]
+        return [self._shown(item) for item in sorted(self.store.people(), key=order)]
 
     def person(self, name):
         """Role, language, view and choice of a person with a role, or None."""

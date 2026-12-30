@@ -61,7 +61,7 @@ def reviews(area, options, screen):
     words = Words(area.signals, screen)
     for item in found:
         screen.text("review.line", incident=item["incident"], run=item["run"],
-                    state=screen.t(f"review.state_{item['state']}"), cause=words.resource(item["cause"]),
+                    priority=item["priority"], cause=words.resource(item["cause"]),
                     kind=screen.t(f"cause.{item['kind']}"))
     if not found:
         screen.text("review.none")
@@ -112,10 +112,10 @@ def lines(area, screen, found):
     t, words = screen.t, Words(area.signals, screen)
     words.day = screen.time(found["response"]["start"]).date()
     cause, trigger, response = found["cause"], found["trigger"], found["response"]
-    yield 0, t("review.title", incident=found["incident"], run=found["run"], state=t(f"review.state_{found['state']}"))
+    yield 0, t("review.title", incident=found["incident"], run=found["run"])
 
     yield 1, t("review.summary")
-    key = "review.cause_confirmed" if cause["confirmed_by"] else \
+    key = "review.cause_confirmed" if cause["confirmed_by"] else "review.cause_alarm" if cause["kind"] == "alarm" else \
         "review.cause_likely" if cause["sure"] else "review.cause_unconfirmed"
     yield 2, t(key, resource=words.resource(cause["resource"]), kind=t(f"cause.{cause['kind']}"),
                score=cause["score"], person=cause["confirmed_by"])
@@ -152,9 +152,10 @@ def lines(area, screen, found):
         yield 2, t("review.service", service=t.content(item["name"]), duration=words.duration(item["seconds"]),
                    behind=", ".join(few([words.resource(resource) for resource in item["behind"]])))
 
-    # lessons teach ACO; the rest is work for people, decided on the supervisor page
+    # a reference case to keep; the rest is follow-up work: what is proposed or declined, then what was created of it here
+    created = {item["record"] for item in found["follow_ups"]}
     for heading, records in (("review.records", [item for item in found["records"] if item["kind"] == "failure_mode"]),
-                             ("review.work", [item for item in found["records"] if item["kind"] != "failure_mode"])):
+                             ("review.work", [item for item in found["records"] if item["kind"] != "failure_mode" and item["number"] not in created])):
         yield 1, t(heading)
         for item in records:
             yield 2, _record(t, item)
@@ -176,7 +177,7 @@ def _entry(t, words, item):
         values["metric"] = words.metric(item["resource"], item["metric"]) if item["metric"] else t("review.no_metric")
     elif item["kind"] in ("cause", "cause_confirmed"):
         values |= {"kind": t(f"cause.{item['cause']}"), "score": item.get("score"), "person": item.get("person")}
-    elif item["kind"] == "work_order":
+    elif item["kind"] in ("work_order", "work_order_changed"):
         values["reason"] = t(item["reason"][0], **item["reason"][1])
     elif item["kind"] == "action":
         text = t(f"action.did_{item['did']}")
@@ -209,7 +210,7 @@ def _record(t, item):
 
 
 def _came_back(t, text, item, record):
-    """Marks a preventive record that did not prevent the fault."""
+    """Marks work that did not prevent the fault."""
     return t("review.came_back", text=text, incidents=", ".join(map(str, item["came_back"])), number=record) if item["came_back"] else text
 
 
@@ -368,7 +369,7 @@ def accept(area, options, screen):
     if screen.as_json:
         screen.data({"record": options.number, "state": "accepted", "follow_up": number})
     else:
-        screen.text("review.accept_saved", number=options.number, person=options.by, follow_up=number)
+        screen.text("review.accept_saved" if number else "review.case_saved", number=options.number, person=options.by, follow_up=number)
 
 
 def decline(area, options, screen):

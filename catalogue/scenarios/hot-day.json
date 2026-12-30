@@ -3,6 +3,25 @@
     "en": "Healthy chillers during a week that ends with a hot and busy day",
     "zh-CN": "冷水机组正常的一周，最后一天炎热繁忙"
   },
+  "story": {
+    "about": {
+      "en": "The same week as in the scenario of the chiller that needs more and more energy, but all chillers are healthy. Watch whether the hot last day fools ACO.",
+      "zh-CN": "与冷水机组耗电不断增加的场景为同一周，但所有机组均正常。请观察炎热的最后一天是否会误导 ACO。"
+    },
+    "events": [
+      {
+        "at_minute": 8640,
+        "text": {
+          "en": "The last day is 5 °C warmer than the first, and the chillers need more energy",
+          "zh-CN": "最后一天比第一天高 5 °C，冷水机组耗电上升"
+        }
+      }
+    ],
+    "answer": {
+      "en": "No incident: load and weather explain the higher energy use. When ACO may act, it also proposes warmer chilled water when little cooling is needed, and colder water before it is needed again. A supervisor decides on each.",
+      "zh-CN": "没有事件：较高的耗电可由负荷和天气解释。在 ACO 可执行时，它还会在制冷需求较低时建议提高冷冻水温度，并在需求回升前建议调低。每项建议均由主管决定。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

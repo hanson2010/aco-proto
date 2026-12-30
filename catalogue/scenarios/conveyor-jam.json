@@ -3,6 +3,25 @@
     "en": "An object jams a conveyor",
     "zh-CN": "异物卡住输送机"
   },
+  "story": {
+    "about": {
+      "en": "A conveyor suddenly runs badly in the middle of the day. Watch whether ACO can tell a sudden problem from wear.",
+      "zh-CN": "白天，一条输送机突然运行异常。请观察 ACO 能否区分突发问题与磨损。"
+    },
+    "events": [
+      {
+        "at_minute": 600,
+        "text": {
+          "en": "An object blocks the belt of conveyor CV-T3-003: the motor draws half as much current again, the belt slows down and shakes, and bags wait",
+          "zh-CN": "异物卡住 CV-T3-003 输送机的皮带：电机电流增加一半，皮带变慢并振动，行李滞留"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident. The conveyor is the only candidate, but nothing proves the cause, so ACO calls it unknown and creates a work order for a check on site. Under what may be wrong, it names a jammed object, because the signs came suddenly and together. Worn parts would show slowly.",
+      "zh-CN": "一个事件。该输送机是唯一的候选，但没有证据证实原因，因此 ACO 将原因标为未知，并创建工单要求现场检查。在可能的故障中，ACO 指出异物卡阻，因为各项迹象突然且同时出现，而部件磨损会缓慢显现。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 720,
   "step_s": 60,

@@ -1,6 +1,6 @@
 // The agent of ACO, in the side panel of every page: people ask, and an LLM answers from records and documents. And what the LLM says about an incident.
 import {S, t, T, esc, ic, nm, may, moment, comma, colon} from './core.js'
-import {doing, judging, fold, cardOf, hint} from './parts.js'
+import {doing, judging, fold, cardOf, hint, form, field, pick} from './parts.js'
 
 /** The mark beside everything that comes from the LLM. */
 export const mark = () => `<span class="ai">${ic('sparkles')}${T('llm')}</span>`
@@ -13,7 +13,7 @@ export function context() {
 
 /** A button that asks the LLM and shows its answer in the panel. args: the command, or null for a question. */
 export const asking = (args, label, icon = 'sparkles', lite) =>
-  `<button class="btn ${lite ? 'lite' : ''}" data-agent="${esc(JSON.stringify({args, label}))}">${ic(icon)}${esc(label)}</button>`
+  `<button class="btn agent ${lite ? 'lite' : ''}" data-agent="${esc(JSON.stringify({args, label}))}">${ic(icon)}${esc(label)}</button>`
 
 /** Tasks and questions that fit what is shown. */
 function offers(on) {
@@ -22,18 +22,23 @@ function offers(on) {
   if (incident) {
     const open = S.data?.state == 'open'
     if (on && may('work', S.data)) found.push([['explain', `${incident}`], t('llm_explain')],
-      open ? [['suggest', `${incident}`], t('llm_suggest')] : [['draft-report', `${incident}`, '--view', S.view == 'technical' ? 'technical' : 'business'], t('llm_report')])
+      [['suggest', `${incident}`], t(open ? 'llm_suggest' : 'llm_runbook')])
+    if (on && may('work', S.data) && !open) found.push([['draft-report', `${incident}`, '--view', S.view == 'technical' ? 'technical' : 'business'], t('llm_report')])
     question('agent_prevent')
   }
   if (!resource && !incident) question('agent_now'), question('agent_did')
   return found
 }
 
+/** Tasks on the page of the reviews: a runbook from one closed incident, and work from all since a date. */
+const tasks = () => (S.data?.reviews?.length ? fold('agent suggest', t('llm_runbook'), form(['suggest', '@incident'], [pick('incident', t('incident'), S.data.reviews.map(item => [item.incident, `${item.incident}${item.cause ? `${colon()}${nm(item.cause)}` : ''}`]))], t('llm_runbook'), {icon: 'sparkles', talk: true})) : '')
+  + fold('agent lessons', t('llm_lessons'), form(['lessons', '--since=@since'], [field('since', t('closed_since'), {kind: 'date', required: true})], t('llm_lessons'), {icon: 'sparkles', talk: true}))
+
 /** One question with its answer. The lines are those of the command: statements, and under each the sources. */
 function exchange(item, uses) {
   const use = item.number && uses.find(one => one.number == item.number)
   const said = (item.lines || []).filter(([, text]) => !/aco judge \d+ --right/.test(text)).map(([level, text]) =>
-    level ? `<p class="small sub" style="margin-left:${level * 14}px">${esc(text)}</p>` : /[:：]$/.test(text) ? `<h3>${esc(text)}</h3>` : `<p>${esc(text.replace(/^- /, ''))}</p>`).join('')
+    /aco accept-draft \d+/.test(text) ? `<p class="note">${T('llm_draft_waits')} <a href="#/reviews">${T('reviews')}</a></p>` : level ? `<p class="small sub" style="margin-left:${level * 14}px">${esc(text)}</p>` : /[:：]$/.test(text) ? `<h3>${esc(text)}</h3>` : `<p>${esc(text.replace(/^- /, ''))}</p>`).join('')
   const right = use?.judged ? `<p class="small sub">${esc(use.state)}</p>` : item.number && may('work') ? judging(item.number) : ''
   return `<div class="asked">${esc(item.question)}</div><div class="answer">${item.waits ? `<p class="busy"><span class="pulse"></span>${T('agent_waits')}</p>`
     : item.refused ? item.refused.map(text => `<p class="note">${esc(text)}</p>`).join('') : said + right}</div>`
@@ -49,7 +54,7 @@ export function agent(found) {
       <span class="sub small">${moment(item.at)}${comma()}${esc(item.own ? t('llm_own') : item.person)}${comma()}${esc(item.state)}</span></div>`).join('')) : ''}
     <div class="talk">${S.talk.map(item => exchange(item, found.uses)).join('')}</div>
     ${about.length ? `<p class="small sub">${T('agent_context')}${colon()}${esc(about.join(comma()))}</p>` : ''}
-    ${waits ? '' : `<div class="offers">${offers(on).map(([args, label]) => asking(args, label, 'sparkles', true)).join('')}</div>`}
+    ${waits ? '' : `<div class="offers">${offers(on).map(([args, label]) => asking(args, label, 'sparkles', true)).join('')}</div>${on && S.route?.page == 'reviews' && may('work') ? tasks() : ''}`}
     <form class="form" data-key="agent" data-talk><label><span>${T('llm_question')}</span><textarea name="question" required placeholder="${T('agent_hint')}"></textarea></label>
     <div class="row"><button class="btn main" ${waits ? 'disabled' : ''}>${ic('message-circle')}${T('llm_ask')}</button>${S.talk.length && !waits ? `<button type="button" class="btn" data-anew>${ic('refresh')}${T('agent_anew')}</button>` : ''}</div></form>`
 }
@@ -78,7 +83,7 @@ function advised(use) {
   if (!use.answered) return `<p class="note">${T('llm_no_answer')}${colon()}${esc(use.state)}</p>`
   const what = use.runbook ? use.runbook : use.draft ? t('llm_drafted', {number: use.draft}) : t('llm_no_action')
   return `<h2 class="name">${esc(what)}</h2><ul class="small">${statements(use.reasons)}</ul>${use.refused ? `<p class="note">${T('llm_not_used')}${colon()}${esc(use.refused)}</p>`
-    : use.draft ? `<p class="note">${T('llm_draft_waits')} <a href="#/reviews">${T('reviews')}</a></p>` : use.runbook ? `<p class="note">${T('llm_requested')}</p>` : ''}${foot(use)}`
+    : use.draft ? `<p class="note">${T('llm_draft_waits')} <a href="#/reviews">${T('reviews')}</a></p>` : use.runbook ? `<p class="note">${T(use.exists ? 'llm_exists' : 'llm_requested')}</p>` : ''}${foot(use)}`
 }
 
 /** The card on the page of an incident. */

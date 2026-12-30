@@ -3,6 +3,25 @@
     "en": "The belt of a conveyor loosens within a week",
     "zh-CN": "输送带在一周内松弛"
   },
+  "story": {
+    "about": {
+      "en": "Something on a conveyor slowly gets worse during a week. Watch whether ACO finds it in time, and whether it names the right part.",
+      "zh-CN": "一周内，一条输送机的状况逐渐变差。请观察 ACO 能否及时发现，并指出正确的部件。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "The belt of conveyor CV-T3-003 begins to loosen: its tension falls day by day, and its vibration rises",
+          "zh-CN": "CV-T3-003 输送机的皮带开始松弛：张力逐日下降，振动逐渐上升"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident on the second day, long before a limit is reached. Rising vibration alone would also fit a worn bearing, but the falling tension points to a loose belt and rules the bearing out. At a quiet hour, ACO proposes to change to the standby line. After a person confirms the cause and a supervisor approves, the baggage moves over, and a work order for the repair stays open.",
+      "zh-CN": "第二天产生一个事件，远早于达到限值。仅看振动上升也可能是轴承磨损，但张力下降指向皮带松弛并排除轴承。ACO 在低负荷时段建议切换至备用线。人员确认原因且主管批准后，行李改由备用线输送，维修工单保持开放。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

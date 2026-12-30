@@ -35,7 +35,8 @@ def timeline(incident, actions, work_orders):
                 add(step["at"], "action", "step", step["number"], action=action["number"], name=action["name"],
                     did=step["kind"], person=step["person"], reason=step["reason"])
     for order in work_orders:
-        add(order["created"], "work_order", "work_order", order["number"], reason=order["reason"])
+        for place, change in enumerate(order["changes"]):
+            add(change["at"], "work_order_changed" if place else "work_order", "work_order", order["number"], reason=change["reason"])
     closings = [item for item in incident["events"] if item["kind"] == "closed"]
     for item in incident["events"]:
         if item["kind"] in SHOWN_EVENTS or item in closings[:-1]:
@@ -43,7 +44,7 @@ def timeline(incident, actions, work_orders):
                 **{name: item[name] for name in ("service", "text", "minutes") if name in item})
     add(incident["closed_at"], "closed", "incident", incident["number"], person=incident["closed_by"])
     order = ("change", "first_alert", "cause", "cause_confirmed", "again", "reported", "action", "taken", "escalated",
-             "work_order", "closed")
+             "work_order", "work_order_changed", "closed")
     return sorted(found, key=lambda item: (item["at"], order.index(item["kind"]), item["number"]))
 
 

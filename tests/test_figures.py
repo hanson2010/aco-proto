@@ -3,6 +3,8 @@ import json
 
 from aco.pkg import times
 from aco.reviews import figures
+from aco.web.runs import Runs as Background
+from aco.web.twins import Twins
 
 from .support import Case, slow
 from .test_actions import DATABASE, GATEWAY
@@ -124,6 +126,18 @@ class Runs(Closed):
         found = self.reviews.summary()
         self.assertEqual((found["saved"]["from"], found["again"]), (0, [{"run": 1, "scenario": "configuration-fault", "seed": 1}]))
         self.assertEqual((found["sides"]["act"]["runs"], found["sides"]["advice"]["runs"]), (1, 0))
+        one = self.reviews.brought(1)
+        self.assertEqual((one["with_run"], one["again"], self.reviews.brought(9)), (None, True, None))
+        # ACO calculates the same run without actions itself: it says what a real one says, and adds no run
+        twins = Twins((self.database, self.catalogue), Background(self.database, self.catalogue))
+        twins.want(self.simulation.facts()[1])
+        twins.thread.join(60)
+        one = self.reviews.brought(1)
+        self.assertEqual((one["saved"], one["calculated"], one["again"], one["failed"]), ({"with_s": 375, "without_s": 645, "from": 1}, True, False, False))
+        self.assertEqual((one["side"]["recover"]["value"], one["other"]["recover"]["value"]), (375, 645))
+        self.assertEqual((self.reviews.summary()["again"], len(self.simulation.runs())), ([], 1))
+        self.reviews.store.keep_twin(1, self.simulation.facts()[1]["recorded"], None)
+        self.assertTrue(self.reviews.brought(1)["failed"])
         self.actions.set_mode("advice", "Li")
         self.assertEqual(self.simulation.run("configuration-fault")["state"], "finished")
         self.simulation.run("configuration-fault", limits="fixed")  # not for the summary
@@ -132,6 +146,11 @@ class Runs(Closed):
         self.assertEqual({mode: (side["runs"], side["recover"]["value"], side["actions"]["value"]) for mode, side in found["sides"].items()},
                          {"act": (1, 375, 1), "advice": (1, 645, None)})
         self.assertGreater(found["sides"]["advice"]["orders"], 0)
+        # Each of the two runs is compared with the other one, but not with the special run.
+        for run, other, mode, recover in ((1, 2, "act", 375), (2, 1, "advice", 645)):
+            one = self.reviews.brought(run)
+            self.assertEqual((one["saved"], one["with_run"], one["mode"], one["again"], one["side"]["recover"]["value"]),
+                             ({"with_s": 375, "without_s": 645, "from": 1}, other, mode, False, recover))
         self.assertEqual(self.reviews.figures()["goals"]["recover"]["state"], "met")
 
     @slow
@@ -146,6 +165,7 @@ class Runs(Closed):
         self.assertGreater(ahead, 3600)
         self.assertEqual(found["warned"], {"ahead_s": ahead, "before": 1, "from": 1})
         self.assertEqual((found["saved"]["from"], found["energy"]["from"]), (0, 0))
+        self.assertEqual(self.reviews.brought(1)["warned"], found["warned"])
 
     @slow
     def test_energy_of_the_same_day(self):
@@ -163,6 +183,7 @@ class Runs(Closed):
         self.simulation.run(day)
         found = self.reviews.summary()
         self.assertEqual((found["energy"]["from"], found["again"], found["saved"]["from"]), (1, [], 0))
+        self.assertEqual([(self.reviews.brought(run)["energy"], self.reviews.brought(run)["with_run"]) for run in (1, 2)], [(found["energy"], 2), (found["energy"], 1)])
         self.assertLess(found["energy"]["with_kwh"], found["energy"]["without_kwh"])
         # the same as the readings at each moment
         cooling, since = self.signals.cooling, self.signals.run(2)["started"]
@@ -220,7 +241,7 @@ class Repeats(Closed):
         self.assertEqual(self.reviews.figures("1-3")["figures"]["repeats"]["value"], 0)
         for command in (("review", "1"), ("follow-ups",)):
             self.assertIn("the fault came back in incident 4", self.run_aco(*command)[1])
-        self.assertIn("although these preventive records were in effect", self.run_aco("figures", "--show", "repeats")[1])
+        self.assertIn("although this follow-up work was in effect", self.run_aco("figures", "--show", "repeats")[1])
 
         self.assertEqual(self.refused(self.reviews.accept, rule, "Qian"), "refused.role")
         self.assertEqual(self.reviews.accept(rule, "Zhao"), follow_up)  # it stays in effect
@@ -228,7 +249,7 @@ class Repeats(Closed):
         self.confirmed()
         self.assertEqual(self.reviews.follow_ups()[0]["came_back"], [5])
         self.reviews.decline(rule, "It did not help", "Zhao")
-        self.assertIn("record withdrawn", self.run_aco("follow-ups")[1])
+        self.assertIn("withdrawn", self.run_aco("follow-ups")[1])
         self.assertEqual(self.reviews.follow_ups()[0]["came_back"], [])
 
     def test_a_rule_that_came_later(self):

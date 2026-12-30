@@ -37,6 +37,7 @@ CONCEPTS = ("types", "resources", "fields", "relations", "rules", "actions")
 RULES = {"checked": ("type", "needed", "fields", "range", "critical", "place", "ends"), "concluded": ("spread", "location", "service", "certain"),
          "acting": ("advice", "approval", "cause", "alarm")}
 FAMILIES = {  # texts whose names are put together from a value
+    "case_state": ("proposed", "accepted", "declined"), "level_tip": ("P0", "P1", "P2", "P3"), "tier_tip": ("T1", "T2", "T3"),
     "help": ("start", "model", "incidents", "airport", "working", "reference"), "chart_key": ("incident", "alarm", "maintenance"),
     "paused": ("cause", "check", "action", "hand"), "spreads": ("source", "target", "none"),
     "kind": ("text", "number", "boolean", "choice"), "arrow": ("reads", "fails"), "rules": tuple(RULES), "score": ("explains", "abnormal", "first", "logs", "traces", "unknown", "confirm", "likely"), "score_short": ("explains", "abnormal", "first", "logs", "traces"), "rule": tuple(rule for group in RULES.values() for rule in group),
@@ -510,17 +511,17 @@ class Work(Client, WithModel):
         self.assertNotIn("refused", found)
         self.wait()
 
-    def test_story_gives_nothing_away_before_the_end(self):
-        self.assertIn("flight-peak", self.get("simulation")["about"])
+    def test_every_scenario_is_explained(self):
+        """Its page knows when a run of the scenario has ended: before, the cause stays closed."""
+        found = self.get("simulation")
+        self.assertEqual(set(found["stories"]), {name for _, items in found["scenarios"] for name, _ in items})
         self.begin("apoc-old-data")
-        story = self.get("simulation")["runs"][0]["story"]
-        self.assertTrue(story["about"])
-        self.assertEqual((story["events"], story["answer"]), ([], None))
+        self.assertFalse(self.get("simulation")["stories"]["apoc-old-data"]["ended"])
         self.post("run", do="continue", run=1, speed=0)
         self.wait()
-        item = self.get("simulation")["runs"][0]
-        self.assertEqual((item["state"], [event["at"] for event in item["story"]["events"]]), ("finished", ["2026-12-12T00:10:00Z"]))
-        self.assertTrue(item["story"]["answer"])
+        story = self.get("simulation")["stories"]["apoc-old-data"]
+        self.assertEqual((story["ended"], [event["at"] for event in story["events"]]), (True, ["2026-12-12T00:10:00Z"]))
+        self.assertTrue(story["about"] and story["answer"])
 
     def test_from_start_to_lesson(self):
         self.assertIsNone(self.get("overview")["run"])
@@ -574,12 +575,31 @@ class Work(Client, WithModel):
         self.assertEqual(self.get("reviews")["reviews"][0]["incident"], 1)
         review = self.get("review", number=1)
         self.assertTrue(review["records"] and all(item["type"] == "failure_mode" for item in review["records"]))
-        proposed = self.get("supervisor")["proposed"]
+        self.assertEqual(self.get("reviews")["reviews"][0]["to_decide"], 1)
+        self.assertIn("reference case to decide", incident["steps"][6]["text"])  # each under its own step
+        self.assertIn("to approve", incident["steps"][7]["text"])
+        self.assertNotIn("refused", self.do("accept", str(review["records"][0]["number"]), person="Zhao"))
+        self.assertEqual((self.get("review", number=1)["follow_ups"], self.get("reviews")["reviews"][0]["reference"]), ([], True))
+        proposed = self.get("supervisor")["proposals"]
         self.assertTrue(proposed and all(item["type"] != "failure_mode" for item in proposed))
         self.assertNotIn("refused", self.do("accept", str(proposed[0]["number"]), "--owner=Zhao", person="Zhao"))
         self.assertEqual(self.get("engineer")["follow_ups"][0]["owner"], "Zhao")
+        # Work of the LLM waits in the same list; its report stands with the review of its incident at once.
+        with contextlib.closing(sqlite3.connect(self.database)) as connection, connection:
+            for kind, content in (("lesson", {"kind": "drill", "incidents": [1], "text": {"en": "Practise it", "zh-CN": "演练"}, "reasons": []}),
+                                  ("report", {"view": "business", "incident": 1, "since": None, "parts": {}, "figures": {}})):
+                connection.execute("INSERT INTO assistant_draft (use, kind, content) VALUES (1, ?, ?)", (kind, json.dumps(content)))
+        found = self.get("supervisor")["proposals"]
+        work, others, report = found[0], found[1:], self.get("review", number=1)["reports"][0]
+        self.assertEqual((work["text"], report["view"]), ("Practise it", "business"))
+        self.assertNotIn("refused", self.do("accept-draft", str(work["draft"]), "--owner=Chen", person="Zhao"))
+        self.assertIn("refused", self.do("accept-draft", str(report["draft"]), person="Zhao"))
+        self.assertEqual((self.get("supervisor")["proposals"], len(self.get("review", number=1)["reports"])), (others, 1))
+        self.assertEqual(self.get("engineer")["follow_ups"][0]["owner"], "Chen")
         self.assertNotIn("follow_ups", self.get("reviews"))
-        self.assertEqual(self.get("incident", number=1)["steps"][-1]["state"], "done")
+        steps = self.get("incident", number=1)["steps"]
+        self.assertEqual((steps[6]["state"], steps[6]["text"], steps[7]["state"]), ("done", "Kept as reference case", "now"))
+        self.assertIn("2 open", steps[7]["text"])
 
         # What the commands say and what the pages show is the same.
         services = json.loads(self.run_aco("services", "--json", "--by", "Li")[1])
@@ -603,6 +623,9 @@ class Work(Client, WithModel):
         order = ["admin", "duty-manager", "supervisor", "engineer", "viewer"]
         self.assertEqual([role for role, _ in found["roles"]], order)
         self.assertEqual([item["name"] for item in found["people"]], ["Li", "Wang", "Chen", "Sun", "Zhao", "Qian"])
+        for name in ("Tech 10", "tech 2", "Tech 1"):
+            self.run_aco("person", name, "--role", "engineer", "--by", "Li")
+        self.assertEqual([item["name"] for item in self.get("settings", person="Li")["people"]][-4:], ["Qian", "Tech 1", "tech 2", "Tech 10"])
 
     def test_unread_messages(self):
         """The state tells each person how many messages wait; reading them with the command clears the count."""
@@ -793,19 +816,19 @@ class Work(Client, WithModel):
         self.assertEqual(self.get("supervisor")["causes"][0]["llm"]["number"], said["number"])
         self.assertEqual([item["own"] for item in self.get("agent", person="Chen")["uses"]], [True])
 
-    def test_drafted_runbook_waits_for_the_supervisor(self):
+    def test_proposals_of_the_llm(self):
         self.begin()
         draft = json.loads((self.catalogue / "runbooks/undo-configuration.json").read_text(encoding="utf-8")) | {"tier": "T2"}
         for name in ("own-undo", "other-undo"):
             self.answers(lambda records, name=name: {"runbook": "", "targets": [], "reasons": [said("Connections were refused.", of(records, "log"))],
                                                      "draft_name": name, "draft": json.dumps(draft), "need": []})
             self.assertNotIn("refused", self.do("suggest", "1", person="Zhao"))
-        first, second = self.get("supervisor")["drafts"]
+        second, first = self.get("reviews")["drafted"]
         self.assertEqual((first["incident"], first["runbook"]["id"], first["runbook"]["steps"]), (1, "own-undo", ["Set [setting] back to [value before]"]))
-        self.assertIn("refused", self.do("accept-draft", str(first["number"]), person="Qian"))
-        self.assertNotIn("refused", self.do("accept-draft", str(first["number"]), person="Zhao"))
-        self.assertNotIn("refused", self.do("decline-draft", str(second["number"]), "--reason=The same again", person="Zhao"))
-        self.assertEqual(self.get("supervisor")["drafts"], [])
+        self.assertIn("refused", self.do("accept-draft", str(first["draft"]), person="Qian"))
+        self.assertNotIn("refused", self.do("accept-draft", str(first["draft"]), person="Zhao"))
+        self.assertNotIn("refused", self.do("decline-draft", str(second["draft"]), "--reason=The same again", person="Zhao"))
+        self.assertEqual(self.get("reviews")["drafted"], [])
         self.assertIn("own-undo", [item["id"] for item in self.get("reviews")["runbooks"]])
 
     def test_agent(self):
@@ -1027,6 +1050,8 @@ class FailurePath(Client, WithModel):
         Client.open(self)
         incident = self.get("incident", number=1)
         boxes, edges = incident["diagram"]["boxes"], incident["diagram"]["edges"]
+        drawn = {name for box in boxes for name in box["resources"]}
+        self.assertLessEqual({item["service"] for item in incident["services"]}, drawn | set(incident["diagram"]["apart"]))
         place = {name: number for number, box in enumerate(boxes) for name in box["resources"]}
         self.assertEqual(boxes[0]["resources"], ["mec:power-supply:supply-1"])
         after = {}

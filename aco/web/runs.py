@@ -64,7 +64,7 @@ class Runs:
 
         def go():
             try:
-                self._with_simulation(work)
+                self.work(work)
             except Stopped:
                 pass
             except Refused as refusal:
@@ -81,7 +81,8 @@ class Runs:
         if refused:
             raise Refused(*refused)
 
-    def _with_simulation(self, work):
+    def work(self, work):
+        """Opens the areas and does this work with the simulation, at the speed that is chosen."""
         place = self.place
         with (Graph(*place) as graph, Signals(*place, graph) as signals, Incidents(*place, graph, signals) as incidents,
               Actions(*place, graph, signals, incidents) as actions, Collection(*place, graph, signals) as collection,

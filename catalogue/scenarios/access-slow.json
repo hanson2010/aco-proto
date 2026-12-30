@@ -3,6 +3,32 @@
     "en": "A wrong setting of the access control system makes all staff doors slow",
     "zh-CN": "门禁系统配置错误导致所有员工通道门响应缓慢"
   },
+  "story": {
+    "about": {
+      "en": "Staff wait seconds at every staff door in the terminal. Watch whether ACO looks for the reason at the doors, or behind them.",
+      "zh-CN": "航站楼内每扇员工通道门都要等待数秒。请观察 ACO 会在门上寻找原因，还是在门的背后寻找。"
+    },
+    "events": [
+      {
+        "at_minute": 8,
+        "text": {
+          "en": "A setting of the access control system is changed: door controllers must ask a central card list instead of their own copy",
+          "zh-CN": "门禁系统的一项设置被更改：门控制器须查询中央卡片名单，而不再使用本地副本"
+        }
+      },
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "Checking a card takes almost 4 seconds instead of less than half a second, at all three door controllers",
+          "zh-CN": "三台门控制器的刷卡验证均由不到半秒变为近 4 秒"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident for all doors: the access control system is the cause and the change its trigger, because all three door controllers depend on it. ACO proposes to undo the change. Once a supervisor approves, the doors are fast again. ACO operates no door.",
+      "zh-CN": "所有门合并为一个事件：原因是门禁系统，触发因素是该变更，因为三台门控制器都依赖它。ACO 建议撤销变更，主管批准后各门恢复正常速度。ACO 不操作任何门。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 30,
   "step_s": 15,

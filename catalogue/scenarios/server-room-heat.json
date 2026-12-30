@@ -3,6 +3,39 @@
     "en": "The cooling of server room A fails and the room heats up",
     "zh-CN": "A 机房制冷失效，室温持续上升"
   },
+  "story": {
+    "about": {
+      "en": "Servers run well for a while in a room that becomes too hot. Watch how much time ACO gives people before it is dangerous.",
+      "zh-CN": "机房过热时，服务器仍可正常运行一段时间。请观察 ACO 在出现危险之前能为人员争取多少时间。"
+    },
+    "events": [
+      {
+        "at_minute": 20,
+        "text": {
+          "en": "The cooling of server room A fails, and the room becomes about 7 °C warmer every hour",
+          "zh-CN": "A 机房制冷失效，室温每小时上升约 7 °C"
+        }
+      },
+      {
+        "at_minute": 61,
+        "text": {
+          "en": "The room passes 27 °C",
+          "zh-CN": "室温超过 27 °C"
+        }
+      },
+      {
+        "at_minute": 129,
+        "text": {
+          "en": "The room passes its safety limit of 35 °C",
+          "zh-CN": "室温超过 35 °C 的安全限值"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident at 27 °C, more than an hour before the safety limit, with advice to check the cooling of the room. At 35 °C the priority rises to P0, and the work order becomes urgent and asks people to decide now: restore the cooling, or shut down servers in order.",
+      "zh-CN": "室温达 27 °C 时产生一个事件，比安全限值早一个多小时，并建议检查机房制冷。达到 35 °C 时优先级升至 P0，工单变为紧急，要求人员立即决定：恢复制冷，或按顺序关闭服务器。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 180,
   "step_s": 15,

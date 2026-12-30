@@ -3,6 +3,32 @@
     "en": "Counters begin again at 0, answers are cut off or missing for a moment",
     "zh-CN": "计数器归零，应答短时截断或缺失"
   },
+  "story": {
+    "about": {
+      "en": "Real devices do not always answer properly. Here several of them restart or give a broken answer, although nothing at the airport is wrong. Watch whether ACO keeps calm.",
+      "zh-CN": "真实设备并不总能正常应答。此处多台设备重启或给出残缺应答，但机场并无异常。请观察 ACO 是否保持冷静。"
+    },
+    "events": [
+      {
+        "at_minute": 6,
+        "text": {
+          "en": "Within three minutes, a switch, a gateway and a database begin to count from 0 again",
+          "zh-CN": "三分钟内，一台交换机、一个网关和一个数据库的计数器先后归零"
+        }
+      },
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "From here to 08:19, nine data sources, one after another, give cut-off answers, no answer or refuse the login, each for half a minute",
+          "zh-CN": "自此至 08:19，九个数据来源先后出现应答截断、无应答或拒绝登录，每次持续半分钟"
+        }
+      }
+    ],
+    "answer": {
+      "en": "No incident. A counter that begins again at 0 is a restart, not a sudden drop, and one short gap does not yet mean that a source is silent.",
+      "zh-CN": "没有事件。计数器归零表示重启，而非数值骤降；一次短暂缺口也不代表数据来源已失联。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "through_points": true,

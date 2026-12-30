@@ -3,6 +3,25 @@
     "en": "A staff door to the airside stays open",
     "zh-CN": "通往空侧的员工通道门持续开启"
   },
+  "story": {
+    "about": {
+      "en": "A door between the terminal and the airside must not stay open. Watch how ACO treats something that is not a broken device.",
+      "zh-CN": "航站楼与空侧之间的门不得持续开启。请观察 ACO 如何处理并非设备损坏的情况。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "Staff door 2 in the east pier is opened and not closed again",
+          "zh-CN": "东指廊 2 号员工通道门被打开后未关闭"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident after the door has been open for more than 60 seconds. ACO reports what the door says, not a failed door, and raises the priority because the door is safety-critical. It advises security to close and check the door, and does not operate it.",
+      "zh-CN": "门开启超过 60 秒后产生一个事件。ACO 将其记为门报告的情况，而非门发生故障，并因该门属于安全关键设备而提高优先级。ACO 建议安保人员关闭并检查该门，自身不操作门。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 30,
   "step_s": 15,

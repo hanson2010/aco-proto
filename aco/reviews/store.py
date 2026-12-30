@@ -42,11 +42,20 @@ CREATE TABLE reviews_follow_up (
 
 KEPT = "ALTER TABLE reviews_record ADD COLUMN kept INTEGER;"  # the newest repeat after which an admin kept the record
 
+# What the same run without actions by ACO showed. content: null when it could not be calculated; recorded: that of the run
+TWIN = """
+CREATE TABLE reviews_twin (
+    run INTEGER PRIMARY KEY,
+    recorded TEXT NOT NULL,
+    content TEXT NOT NULL CHECK (json_valid(content))
+) STRICT;
+"""
+
 
 class Store(Database):
     def __init__(self, path, create=False, wait=5.0):
-        super().__init__(path, area="reviews", version=2, schema=SCHEMA + KEPT, create=create, wait=wait,
-                         upgrades={2: KEPT})
+        super().__init__(path, area="reviews", version=3, schema=SCHEMA + KEPT + TWIN, create=create, wait=wait,
+                         upgrades={2: KEPT, 3: TWIN})
 
     def add(self, table, **values):
         names, marks = ", ".join(values), ", ".join("?" * len(values))
@@ -56,6 +65,14 @@ class Store(Database):
     def update(self, table, number, **values):
         names = ", ".join(f"{name} = ?" for name in values)
         self.db.execute(f"UPDATE reviews_{table} SET {names} WHERE number = ?", (*values.values(), number))
+
+    def keep_twin(self, run, recorded, content):
+        with self.change():
+            self.db.execute("INSERT OR REPLACE INTO reviews_twin VALUES (?, ?, ?)", (run, recorded, json.dumps(content)))
+
+    def twins(self):
+        """(run, when it was recorded) -> what its counterpart without actions showed, or None."""
+        return {(row["run"], row["recorded"]): json.loads(row["content"]) for row in self.rows("SELECT * FROM reviews_twin")}
 
     def reviewed(self, incident=None):
         return [dict(row) for row in self.rows(

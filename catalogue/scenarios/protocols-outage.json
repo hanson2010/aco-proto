@@ -3,6 +3,32 @@
     "en": "ACO loses the connection to its data sources for 8 minutes",
     "zh-CN": "ACO 与数据来源的连接中断 8 分钟"
   },
+  "story": {
+    "about": {
+      "en": "For eight minutes, ACO gets no answer from any data source, although the airport works. Watch whether it reports a disaster.",
+      "zh-CN": "八分钟内，ACO 收不到任何数据来源的应答，但机场运行正常。请观察 ACO 是否会报告重大事故。"
+    },
+    "events": [
+      {
+        "at_minute": 8,
+        "text": {
+          "en": "The connection of ACO to all its data sources is lost",
+          "zh-CN": "ACO 与所有数据来源的连接中断"
+        }
+      },
+      {
+        "at_minute": 16,
+        "text": {
+          "en": "The connection is back",
+          "zh-CN": "连接恢复"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with one alert, not one for each device. Everything silent is shown as unknown. ACO names core switch B, whose failure would explain most of the silence, but a person has to confirm it, because missing data proves little. The alert ends when the data returns.",
+      "zh-CN": "一个事件、一条告警，而非每台设备各一条。所有失联设备均显示为未知。ACO 指出 B 核心交换机，因为它的故障最能解释大部分失联，但须由人员确认，因为数据缺失不足以证明原因。数据恢复后告警结束。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "through_points": true,

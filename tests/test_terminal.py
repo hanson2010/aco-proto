@@ -19,7 +19,7 @@ class Terminal(Recovery):
         return [self.incidents.show(item["number"]) for item in self.incidents.list(self.result["run"])]
 
     def reasons(self):
-        return [item["reason"][0] for item in self.actions.work_orders(run=self.result["run"])]
+        return [one["reason"][0] for item in self.actions.work_orders(run=self.result["run"]) for one in item["changes"]]
 
     def recover(self, name, do, target):
         """ACO waits for an approval, then undoes the cause."""

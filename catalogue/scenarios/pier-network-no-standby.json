@@ -3,6 +3,32 @@
     "en": "A network switch in the east pier fails, and so does the standby link",
     "zh-CN": "东指廊网络交换机故障，备用链路也不可用"
   },
+  "story": {
+    "about": {
+      "en": "A network switch in the east pier fails, and the standby link does not work either, which nobody knows. Watch when ACO finds out.",
+      "zh-CN": "东指廊一台网络交换机发生故障，备用链路同样不可用，且无人知晓。请观察 ACO 何时发现。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "The standby link of the east pier is broken from the start, without an alert",
+          "zh-CN": "东指廊备用链路从一开始就已中断，且没有告警"
+        }
+      },
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The distribution switch of the east pier fails. The access switches, displays and Wi-Fi access points behind it send no data any more",
+          "zh-CN": "东指廊汇聚交换机发生故障，其后方的接入交换机、显示屏和无线接入点均不再发送数据"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with the distribution switch as its cause. ACO tries every action in a rehearsal first. The change to the standby link does not restore the service there, so it is not carried out, and a work order hands the problem to IT operations.",
+      "zh-CN": "一个事件，原因是汇聚交换机。ACO 会先预演每项处置。切换至备用链路在预演中未能恢复服务，因此不予执行，并以工单将问题交给 IT 运维。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "flights": [

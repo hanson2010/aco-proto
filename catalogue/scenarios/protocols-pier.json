@@ -3,6 +3,25 @@
     "en": "A switch fails: SNMP gets no answer and the displays send no messages",
     "zh-CN": "交换机故障：SNMP 无应答，显示屏停止发送消息"
   },
+  "story": {
+    "about": {
+      "en": "The same fault as the failed switch in the east pier, but read over the protocols. SNMP devices no longer answer, and displays no longer send. Watch whether ACO joins the two.",
+      "zh-CN": "与东指廊交换机故障场景相同，但通过协议读取。SNMP 设备不再应答，显示屏不再发送。请观察 ACO 能否将两者关联。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The distribution switch of the east pier fails. The access switches, displays and Wi-Fi access points behind it send no data any more",
+          "zh-CN": "东指廊汇聚交换机发生故障，其后方的接入交换机、显示屏和无线接入点均不再发送数据"
+        }
+      }
+    ],
+    "answer": {
+      "en": "The same as without protocols: one incident for the distribution switch, and the devices behind it are unknown. After a person confirms the cause and a supervisor approves, the standby link restores the connection, and a work order for the repair stays open.",
+      "zh-CN": "与不经协议时相同：针对汇聚交换机产生一个事件，其后方的设备显示为未知。人员确认原因且主管批准后，备用链路恢复连接，维修工单保持开放。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "through_points": true,

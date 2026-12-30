@@ -3,6 +3,25 @@
     "en": "The conveyors carry more baggage every day for a week",
     "zh-CN": "一周内输送机负载逐日增加"
   },
+  "story": {
+    "about": {
+      "en": "For a week, the conveyors carry more baggage every day, so their motors work harder and they vibrate more. Watch whether ACO takes this for wear.",
+      "zh-CN": "一周内，输送机每天输送的行李越来越多，电机负担加重，振动增大。请观察 ACO 是否会将其当作磨损。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "The load of eight conveyors begins to rise a little every day",
+          "zh-CN": "八条输送机的负载开始逐日略增"
+        }
+      }
+    ],
+    "answer": {
+      "en": "No incident. ACO compares each reading with what is normal for the load at that moment, not with a fixed number. More work explains the higher readings, so nothing is wrong.",
+      "zh-CN": "没有事件。ACO 将每项读数与当时负载下的正常值比较，而非与固定数值比较。较高的读数可由工作量增加解释，因此没有异常。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

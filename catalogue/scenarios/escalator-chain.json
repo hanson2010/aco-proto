@@ -3,6 +3,25 @@
     "en": "The drive chain of an escalator wears out within a week",
     "zh-CN": "扶梯驱动链在一周内磨损"
   },
+  "story": {
+    "about": {
+      "en": "The method that finds worn conveyors is used on a different machine. Watch whether it also works for an escalator, which carries people.",
+      "zh-CN": "将用于发现输送机磨损的方法用于另一种设备。请观察它对载人的自动扶梯是否同样有效。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "The drive chain of escalator 1 begins to wear out: it vibrates more, and the handrail slowly falls behind the steps",
+          "zh-CN": "1 号自动扶梯的驱动链开始磨损：振动增大，扶手带逐渐落后于梯级"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident on the first evening, long before any limit is reached. Vibration and handrail together point to a worn drive chain. An escalator is safety-critical, so ACO does not stop it itself: it advises to close it at a quiet hour and to replace the chain, with a work order.",
+      "zh-CN": "第一天晚上产生一个事件，远早于达到任何限值。振动与扶手带的变化共同指向驱动链磨损。自动扶梯属于安全关键设备，因此 ACO 不会自行停梯，而是建议在低负荷时段关闭扶梯并更换驱动链，并创建工单。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

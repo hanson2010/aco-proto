@@ -3,6 +3,25 @@
     "en": "A fence controller fails, so three fence sections are not watched",
     "zh-CN": "围界控制器故障，三个围界区段无人监测"
   },
+  "story": {
+    "about": {
+      "en": "Three sections of the fence send nothing any more. No alarm does not mean that all is well. Watch how ACO shows them.",
+      "zh-CN": "三个围界区段不再发送任何数据。没有报警并不代表一切正常。请观察 ACO 如何显示这些区段。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The controller of the north fence fails. Its three sections are not watched any more",
+          "zh-CN": "北侧围界控制器发生故障，其三个区段不再受到监测"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with the controller as its cause, because its failure explains the silence of all three sections. They are shown as unknown, neither normal nor failed. As the evidence is only missing data, a person has to confirm the cause. ACO advises to guard the fence and repair the controller.",
+      "zh-CN": "一个事件，原因是该控制器，因为它的故障能够解释三个区段全部失联。这些区段显示为未知，既非正常也非故障。由于依据仅为数据缺失，原因须由人员确认。ACO 建议派人看守围界并修复控制器。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 30,
   "step_s": 15,

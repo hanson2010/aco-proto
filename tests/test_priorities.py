@@ -560,10 +560,10 @@ class Again(Recovery):
     def test_review_of_a_reopened_incident(self):
         self.approved()
         self.reviews.update()
-        self.assertNotEqual(self.reviews.list()[0]["state"], "open")
+        self.assertEqual(len(self.reviews.list()), 1)
         with self.incidents.store.change():
             self.incidents._open_again(1, self.signals.run(1)["now"])
-        self.assertEqual(self.reviews.list()[0]["state"], "open")
+        self.assertEqual(self.reviews.list(), [])  # listed only while it is closed
         self.incidents.close(1, "Zhao")
         kinds = [item["kind"] for item in self.reviews.show(1)["timeline"]]
         self.assertEqual((kinds.count("closed"), kinds.count("again")), (2, 1))

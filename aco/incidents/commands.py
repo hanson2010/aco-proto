@@ -129,7 +129,7 @@ def cause_text(words, item):
     if item["confirmed"]:
         return t("incident.cause_confirmed", cause=words.resource(item["confirmed"]["cause"]),
                  kind=t(f"cause.{item['confirmed']['kind']}"))
-    return t(f"incident.cause_{item['result']}", cause=words.resource(item["cause"]),
+    return t(f"incident.cause_{'alarm' if item['cause_kind'] == 'alarm' else item['result']}", cause=words.resource(item["cause"]),
              kind=t(f"cause.{item['cause_kind']}"), score=item["confidence"])
 
 

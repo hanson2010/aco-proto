@@ -3,6 +3,25 @@
     "en": "A network switch in the east pier fails",
     "zh-CN": "东指廊网络交换机故障"
   },
+  "story": {
+    "about": {
+      "en": "Two dozen devices in the east pier send nothing any more, all at the same moment. Watch how many problems ACO sees.",
+      "zh-CN": "东指廊二十多台设备同时停止发送数据。请观察 ACO 认为存在几个问题。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The distribution switch of the east pier fails. The access switches, displays and Wi-Fi access points behind it send no data any more",
+          "zh-CN": "东指廊汇聚交换机发生故障，其后方的接入交换机、显示屏和无线接入点均不再发送数据"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with one alert, for the distribution switch: everything silent is connected through it. The devices behind it are unknown, not failed. After a person confirms the cause and a supervisor approves, ACO changes to the standby link and the devices are back. A work order for the repair of the switch stays open.",
+      "zh-CN": "一个事件、一条告警，针对汇聚交换机：所有失联设备都经由它连接。其后方的设备显示为未知，而非故障。人员确认原因且主管批准后，ACO 切换至备用链路，设备恢复。交换机的维修工单保持开放。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "flights": [

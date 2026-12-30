@@ -40,11 +40,11 @@ in simulated time.
 
 ### Requirement: Preventive proposals
 The system SHALL propose preventive records that fit the cause of the incident: inspection items,
-change rules, failure modes, drill scenarios or capacity measures.
+change rules, reference cases, drill scenarios or capacity measures.
 
 #### Scenario: Configuration fault
 - **WHEN** the review of the configuration fault is created
-- **THEN** an inspection item, a change rule and a failure mode are proposed, each referring to the incident and the affected resource type
+- **THEN** an inspection item, a change rule and a reference case are proposed, each referring to the incident and the affected resource type
 
 #### Scenario: No trigger
 - **WHEN** the load-peak incident is reviewed
@@ -53,9 +53,9 @@ change rules, failure modes, drill scenarios or capacity measures.
 ### Requirement: Human decision on preventive records
 The system SHALL put a preventive proposal into effect only after a person with the right to accept it does so.
 
-#### Scenario: Accepted failure mode
-- **WHEN** a person accepts the failure mode and the same fault is replayed
-- **THEN** the new incident refers to that failure mode and the earlier incident
+#### Scenario: Accepted reference case
+- **WHEN** a person keeps the reference case and the same fault is replayed
+- **THEN** the new incident refers to that reference case
 
 #### Scenario: Rejected proposal
 - **WHEN** a person rejects a proposal
@@ -79,14 +79,17 @@ and that no person has confirmed.
 
 #### Scenario: Uncertain cause
 - **WHEN** an incident closes with a cause below the limit that nobody confirmed
-- **THEN** the review marks the cause as unconfirmed, and no failure mode can be accepted from it
+- **THEN** the review marks the cause as unconfirmed, and it cannot be kept as a reference case
 
 ### Requirement: Improvement list
-The system SHALL list the follow-up work of each review with an owner, a due date and a state.
+The system SHALL list the follow-up work of each review with an owner, a due date and a state. The page of a review SHALL
+show its follow-up work, where the owner can be changed. A review SHALL have no state: every closed incident can be reviewed at any time.
+In the steps of the incident, the reference case SHALL count under the review only, and follow-up work under the follow-up only,
+with what waits for approval or has no owner.
 
 #### Scenario: Follow-up without an owner
-- **WHEN** a review has follow-up work that nobody owns
-- **THEN** the review is shown as incomplete
+- **WHEN** an incident has follow-up work that nobody owns
+- **THEN** the last step of the incident gives the number of follow-ups without an owner
 
 ### Requirement: Readable export
 The system SHALL export a review as a readable document in the chosen language.
@@ -100,31 +103,33 @@ The system SHALL export a review as a readable document in the chosen language.
 - **THEN** the export is refused and the file stays unchanged
 
 ### Requirement: Each review on its own page
-The reviews page SHALL list the reviews, each with the number of its lessons that wait, and open each on its own page
-like an incident: the review document with its export, and the lessons that it proposes. The reviews page SHALL show no
+The reviews page SHALL list the reviews, each with what it waits for, and open each on its own page
+like an incident: the review document with its export, and what people decide about it. The reviews page SHALL show no
 review document beside the list.
 
 #### Scenario: Open a review
 - **WHEN** a person clicks a review in the list
 - **THEN** the page of that review opens, with a way back to the reviews
 
-### Requirement: Lessons explained on the page of a review
-The page of a review SHALL show only its failure-mode records, as lessons for ACO. A lesson that waits for a decision SHALL say that
-accepting adds the failure to the known failures, that ACO then watches whether the fault comes back, and that declining
-changes nothing and keeps the reason.
+### Requirement: Reference case on the page of a review
+The page of a review SHALL ask whether the incident is kept as a reference case, and say that later incidents with the same
+cause and similar alerts then point to it and that it changes no scores and no runbooks. A reference case SHALL have no
+follow-up work unless an owner or a due date is named. The list of reviews and the similar incidents of a later incident SHALL
+mark reference cases.
 
-#### Scenario: Failure mode waits
-- **WHEN** a failure mode waits for a decision
-- **THEN** the page of its review shows it with Accept and Decline and says what each does
+#### Scenario: Kept
+- **WHEN** a supervisor keeps an incident as a reference case and the same fault is replayed
+- **THEN** the new incident marks it among its similar incidents, with unchanged scores
+- **AND** the review waits for no owner because of it
 
 #### Scenario: Other kinds
 - **WHEN** a review proposes an inspection, rule change, drill or capacity item
-- **THEN** the page of the review does not show it and says how many proposed work items wait on the supervisor page
+- **THEN** the page of the review does not show it and says how much follow-up work waits on the supervisor page
 
-### Requirement: Review document separates lessons and work
-The review document SHALL list failure modes under lessons for ACO and the other records under proposed work decided on
+### Requirement: Review document separates the reference case and work
+The review document SHALL list the reference case apart from the other records, which stand under follow-up work decided on
 the supervisor page.
 
 #### Scenario: Export
-- **WHEN** a review with a failure mode and an inspection item is exported
-- **THEN** the failure mode is under the lessons and the inspection under the proposed work
+- **WHEN** a review with a reference case and an inspection item is exported
+- **THEN** the inspection is under the follow-up work and the reference case under its own heading

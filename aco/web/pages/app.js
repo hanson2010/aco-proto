@@ -511,6 +511,7 @@ const ACTIONS = {
   filter: value => { S.filter = S.filter == value ? null : value; draw() },
   view: value => { S.view = value; draw() },
   plan: value => { S.plan = value; draw() },
+  explain: value => { S.explain = value; draw(); $('.story')?.scrollIntoView({block: 'nearest'}) },
   lang: async value => {
     if (value == S.lang) return
     keep('lang', value)
@@ -542,6 +543,11 @@ document.addEventListener('submit', async event => {
   event.preventDefault()
   const form = event.target, values = new FormData(form)
   if ('signin' in form.dataset || 'password' in form.dataset) return entered(form, values)
+  if (form.dataset.talk) {  // a task with a field, such as a date
+    if (S.talk.some(item => item.waits)) return
+    delete S.typed[form.dataset.key]
+    return talk({args: filled(form), label: [form.dataset.talk, ...values.values()].join(' ')})
+  }
   if ('talk' in form.dataset) {
     const question = values.get('question').trim()
     if (!question || S.talk.some(item => item.waits)) return
@@ -557,6 +563,7 @@ document.addEventListener('submit', async event => {
   for (const fold of [...S.opened]) if (form.closest(`[data-fold="${CSS.escape(fold)}"]`)) S.opened.delete(fold)
   form.reset()
   if ('run' in form.dataset) {
+    S.explain = null
     showRun(null)
     location.hash = '#/overview'
   } else draw()
@@ -571,7 +578,7 @@ document.addEventListener('input', event => {
 document.addEventListener('change', async event => {
   const {dataset, value} = event.target
   if (event.target.tagName == 'SELECT') event.target.blur() // otherwise the page waits with drawing until the field is left
-  if (event.target.name == 'scenario') draw()  // with the explanation of this one
+  if (event.target.name == 'scenario') { S.explain = null; draw() }  // with the explanation of this one
   if ('person' in dataset) await become(value)
   if ('speed' in dataset) await background({do: 'speed', speed: Number(value)})
   if ('role' in dataset) await command(['person', `--role=${value}`, '--', dataset.role])

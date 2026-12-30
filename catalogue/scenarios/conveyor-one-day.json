@@ -3,6 +3,32 @@
     "en": "The vibration of a conveyor rises for one day",
     "zh-CN": "输送机振动上升一天"
   },
+  "story": {
+    "about": {
+      "en": "The vibration of a conveyor rises for a day and is then normal again. Watch how far ACO goes with its conclusion.",
+      "zh-CN": "一条输送机的振动上升一天后恢复正常。请观察 ACO 会作出多大程度的判断。"
+    },
+    "events": [
+      {
+        "at_minute": 1440,
+        "text": {
+          "en": "The vibration of conveyor CV-T3-003 begins to rise quickly",
+          "zh-CN": "CV-T3-003 输送机的振动开始快速上升"
+        }
+      },
+      {
+        "at_minute": 2880,
+        "text": {
+          "en": "It is back to normal",
+          "zh-CN": "振动恢复正常"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with an unknown cause, and a work order for a check. The vibration was unusual, but no known failure fits, and a decline that goes away by itself is not wear. ACO says that it does not know, rather than guess.",
+      "zh-CN": "一个原因未知的事件，以及一张检查工单。振动确实异常，但与任何已知故障都不符，而会自行消失的劣化不是磨损。ACO 表明原因未知，而不作猜测。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 7200,
   "step_s": 60,

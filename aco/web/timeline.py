@@ -3,10 +3,12 @@
 DONE, NOW, NONE, FAILED = "done", "now", "none", "failed"
 
 
-def steps(words, found, actions, orders, review, records):
-    """State, text and time of detection, cause, proposal, approval, action, check, review and lesson.
+def steps(words, found, actions, orders, review, records, waits, follow_ups, closable):
+    """State, text and time of detection, cause, proposal, approval, action, check, review and follow-up.
 
-    A step without a record stays in the list and is stated as missing."""
+    A step without a record stays in the list and is stated as missing. waits: how much the review still waits for (see
+    the reviews); follow_ups: the work created from it, without what was withdrawn;
+    closable: whether the incident can be closed now, or is."""
     t, action = words.t, actions[-1] if actions else None
     did = {record["kind"]: record for record in action["records"]} if action else {}
     none = NONE, t("web.step_none"), None
@@ -21,14 +23,20 @@ def steps(words, found, actions, orders, review, records):
 
     if found["confirmed"]:
         cause = DONE, t("web.cause_confirmed", person=found["confirmed"]["by"]), found["confirmed"]["at"]
+    elif found["cause_kind"] == "alarm":
+        cause = DONE, t("web.cause_alarm"), None
     else:
         cause = DONE if found["result"] == "likely" else NONE if found["state"] == "closed" else NOW, t(f"web.cause_{found['result']}"), None
+
+    # only people do it: ACO gave advice, or there is only a work order for a known cause
+    people = "advised" in did or not action and bool(orders) and cause[0] == DONE
+    waiting = next((item for item in orders if item["state"] == "open"), None) if found["state"] == "open" and people else None
 
     proposal = (DONE, t.content(action["name"]), action["at"]) if action else \
         (DONE, t("web.step_order", number=orders[-1]["number"]), orders[-1]["created"]) if orders else none
 
-    if action and "advised" in did:
-        approval = NONE, t("web.step_advice"), None
+    if people:
+        approval = DONE, t("web.step_advice" if action else "web.step_no_approval"), None
     elif action and action["state"] in ("rehearsed", "approved_once", "risk_risen") and action["approvals_needed"]:
         approval = NOW, t("web.step_waiting", count=action["approvals_needed"] - len(action["approvals"])), None
     else:
@@ -36,16 +44,30 @@ def steps(words, found, actions, orders, review, records):
             ((NONE, t("web.step_no_approval"), None) if "started" in did else none)
 
     carried = record(FAILED, "not_completed", "interrupted") or record(DONE, "carried_out", "started") or \
-        ((DONE, t("web.step_people", person=closed["closed_by"]), closed["closed_at"]) if closed else none)
+        ((NOW, t("web.step_order_open", number=waiting["number"]), None) if waiting else
+         (DONE, t("web.step_people", person=closed["closed_by"]), closed["closed_at"]) if closed else none)
     if action and action["state"] == "carried_out":
         check = NOW, t("web.step_checking"), None
+    elif people and closed and not waiting:  # people did it: the alerts say whether the readings are normal again
+        abnormal = any(item["ended"] is None or item["ended"] == found["closed_at"] for item in found["alerts"])  # or ended only by closing
+        check = (DONE, t("web.step_normal"), None) if not abnormal else (NOW, t("web.step_not_normal"), None) if not closable else \
+            (NONE, t("web.step_never_normal"), None)
     else:
         check = record(FAILED, "undone", "undo_failed", "check_failed", "not_recovered") or record(DONE, "verified") or none
 
-    reviewed = (DONE if review == "complete" else NOW, t(f"review.state_{review}"), None) if review and found["state"] == "closed" else none
-    accepted, open_ones = (sum(item["state"] == state for item in records) for state in ("accepted", "proposed"))
-    lesson = (DONE, t("web.step_lessons", count=accepted), None) if accepted else \
-        (NOW, t("web.step_undecided", count=open_ones), None) if open_ones else none
+    if review and found["state"] == "closed":  # the review with its reference case; its work belongs to the next step
+        kept = any(item["kind"] == "failure_mode" and item["state"] == "accepted" for item in records)
+        reviewed = (NOW, t("web.waits_lessons", count=waits["lessons"]), None) if waits["lessons"] else \
+            (DONE, t("web.step_case_kept" if kept else "web.step_reviewed"), None)
+        owned = [item for item in follow_ups if item["owner"]]
+        going = sum(item["state"] == "open" for item in owned)
+        left = [text for count, text in ((waits["work"], t("web.waits_work", count=waits["work"])), (waits["no_owner"], t("web.waits_owner", count=waits["no_owner"])),
+                                         (going, t("web.step_follow_open", count=going))) if count]
+        lesson = (NOW, " · ".join(left), None) if left else \
+            (DONE, t("web.step_follow_done", count=len(owned)) if owned else t("web.step_no_follow"), None)
+    else:
+        reviewed = (NOW, t("web.step_close_first"), None) if found["state"] == "open" and people and closed and not waiting and closable else none
+        lesson = none
     return [{"state": state, "text": text, "at": at} for state, text, at in
             ((DONE, "", found["opened"]), cause, proposal, approval, carried, check, reviewed, lesson)]
 
@@ -88,11 +110,13 @@ def timeline(words, found, actions, orders, records, review):
                 text = t("action.because", text=text, reason=t(record["reason"][0], **record["reason"][1]))
             add(record["at"], "action", _pair(t, t.content(action['name']), text))
     for order in orders:
-        add(order["created"], "order", t("web.did_order", number=order["number"], reason=t(order["reason"][0], **order["reason"][1])))
+        for place, change in enumerate(order["changes"]):
+            add(change["at"], "order", t("web.did_order_changed" if place else "web.did_order", number=order["number"],
+                                         reason=t(change["reason"][0], **change["reason"][1])))
         if order["closed_at"]:
             add(order["closed_at"], "order", t("web.did_finish", number=order["number"], person=order["closed_by"]), original=order["note"])
     if review and found["closed_at"]:
-        add(found["closed_at"], "review", t("web.did_review", state=t(f"review.state_{review}"), count=len(records)))
+        add(found["closed_at"], "review", t("web.did_review", count=len(records)))
     return sorted(entries, key=lambda item: item["at"])
 
 

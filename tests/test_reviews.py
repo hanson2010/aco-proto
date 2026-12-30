@@ -135,18 +135,26 @@ class Prevention(Closed):
 class FollowUps(Closed):
     def test_owner_due_date_and_end(self):
         self.closed()
-        self.assertEqual(self.reviews.list()[0]["state"], "incomplete")  # nobody has decided yet
+        self.assertEqual([item["incident"] for item in self.reviews.list()], [1])
         self.reviews.accept(1, "Zhao")
         self.reviews.accept(2, "Zhao", owner="Sun", due="2020-01-31")
         self.reviews.decline(3, "x", "Zhao")
-        self.assertEqual(self.reviews.list()[0]["state"], "incomplete")  # the first one has no owner
         self.reviews.change_follow_up(1, "Qian", owner="Zhao")
-        self.assertEqual(self.reviews.list()[0]["state"], "complete")
         self.assertEqual([(item["owner"], item["due"], item["overdue"]) for item in self.reviews.follow_ups()],
                          [("Zhao", None, False), ("Sun", "2020-01-31", True)])
         self.reviews.change_follow_up(2, "Sun", done=True)
         self.assertEqual([(item["state"], item["overdue"]) for item in self.reviews.follow_ups()],
                          [("open", False), ("done", False)])
+
+    def test_what_waits_for_people(self):
+        self.closed()
+        self.assertEqual(self.reviews.waits(1), {"lessons": 1, "work": 2, "no_owner": 0})
+        self.assertIsNone(self.reviews.accept(3, "Zhao"))  # a reference case is no work
+        self.reviews.accept(1, "Zhao")
+        self.reviews.decline(2, "x", "Zhao")
+        self.assertEqual(self.reviews.waits(1), {"lessons": 0, "work": 0, "no_owner": 1})
+        self.reviews.change_follow_up(1, "Zhao", owner="Qian")
+        self.assertEqual(self.reviews.waits(1)["no_owner"], 0)
 
     def test_refusals(self):
         self.closed()
@@ -168,7 +176,7 @@ class Export(Closed):
         self.assertEqual(self.run_aco("review", "1", "--export", str(file), "--lang", "zh-CN")[0], 0)
         text = file.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# 第 1 次运行事件 1 的复盘"))
-        for part in ("## 时间线", "## 影响", "## 给 ACO 的经验", "## 建议的工作（在“主管”页决定）", "- 08:16:35"):
+        for part in ("## 时间线", "## 影响", "## 典型案例", "## 提议的后续工作（在“主管”页决定）", "- 08:16:35"):
             self.assertIn(part, text)
         file.write_text("mine", encoding="utf-8")
         code, _, error = self.run_aco("review", "1", "--export", str(file))

@@ -64,9 +64,9 @@
       {"kind": "failure_mode", "text": {
         "en": "Type {type}: the same signs as {target}",
         "zh-CN": "{type}出现与{target}相同的迹象"}},
-      {"kind": "failure_mode", "found": "other", "text": {
-        "en": "Type {type}: write a description of the failure that was found on {target}",
-        "zh-CN": "{type}：为在{target}上发现的故障编写描述"}}
+      {"kind": "failure_change", "found": "other", "text": {
+        "en": "Type {type}: write the failure signs of the failure that was found on {target}",
+        "zh-CN": "{type}：为在{target}上发现的故障编写故障特征"}}
     ]
   }
 ]

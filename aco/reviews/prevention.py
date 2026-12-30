@@ -5,7 +5,7 @@ from ..pkg.conditions import fill, fits, wrong
 from ..pkg.errors import Refused, problem
 from ..pkg.files import is_text, read_json
 
-KINDS = ("inspection", "change_rule", "failure_mode", "drill", "capacity")
+KINDS = ("inspection", "change_rule", "failure_mode", "failure_change", "drill", "capacity")  # failure_mode: a reference case
 
 
 def read_rules(folder, types):

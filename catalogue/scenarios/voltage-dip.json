@@ -3,6 +3,25 @@
     "en": "A voltage dip stops baggage handling and cooling, and a server room runs on its UPS",
     "zh-CN": "电压暂降导致行李与制冷停机，机房转由不间断电源供电"
   },
+  "story": {
+    "about": {
+      "en": "Baggage handling, cooling and a server room have a problem in the same second. Watch whether ACO sees three problems or one.",
+      "zh-CN": "行李处理、制冷和一个机房在同一秒出现问题。请观察 ACO 认为是三个问题还是一个。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "A short voltage dip on incoming supply 1. Conveyors and two chillers stop, and the UPS of server room A runs on its battery",
+          "zh-CN": "一路市电进线发生短时电压暂降。输送机和两台冷水机组停机，A 机房不间断电源转由电池供电"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident for IT and MEC together, with incoming supply 1 as its cause: everything that stopped gets its power from there. ACO only advises how to check and restart, because people have to look first whether it is safe. When little battery time is left, the priority rises to P0, and a second work order asks for a decision on the server room.",
+      "zh-CN": "IT 与机电合并为一个事件，原因是一路市电进线：所有停机设备均由其供电。ACO 仅建议如何检查和重启，因为须先由人员确认是否安全。电池剩余时间不足时，优先级升至 P0，另一张工单要求就机房作出决定。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 35,
   "step_s": 15,

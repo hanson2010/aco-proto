@@ -22,7 +22,7 @@ class Scenarios(Airport):
         self.collection.load("Li")
 
     def orders(self):
-        return {item["reason"][0]: item for item in self.actions.work_orders()}
+        return {one["reason"][0]: item for item in self.actions.work_orders() for one in item["changes"]}
 
     def told(self, name):
         return {item["reason"].split(":")[0] for item in self.graph_area.people.sent(run=1) if item["person"] == name}
@@ -100,6 +100,38 @@ class Scenarios(Airport):
                          {("it:camera:fence-north", "offline"), ("it:camera:fence-north", "frame_rate")})
         self.assertIn("neighboring camera or a patrol", self.orders()["work_order.advice"]["steps"][0]["en"])
 
+    def camera(self):
+        """The advice for a camera, whose work order then also asks for the check of the cause."""
+        self.simulation.run("camera-offline", person="Zhao", ask=True)
+        before, = self.actions.work_orders(incident=1)
+        self.assertEqual(self.actions.check_cause(1, "Zhao"), before["number"])
+        order, = self.actions.work_orders(incident=1)
+        self.assertEqual((order["reason"][0], order["steps"]), ("work_order.check_cause", before["steps"]))
+        self.assertLess(order["due"], before["due"])
+        self.simulation.go_on()
+        return before
+
+    def test_check_in_the_open_order(self):
+        before = self.camera()
+        self.assertEqual(self.actions.finish_order(1, "no power", "Zhao", cause="right", keep_open=True), "open")
+        order, = self.actions.work_orders(incident=1)
+        self.assertEqual((order["state"], order["reason"], order["due"], order["check"]["result"]), ("open", before["reason"], before["due"], "right"))
+        self.assertEqual([item["reason"][0] for item in order["changes"]], ["work_order.advice", "work_order.check_cause", "work_order.check_done"])
+        self.assertTrue(self.incidents.show(1)["confirmed"])
+        self.simulation.go_on()
+        self.assertEqual(len(self.actions.work_orders(incident=1)), 1)
+        self.assertEqual(self.actions.finish_order(1, "repaired", "Zhao"), "closed")
+
+    def test_check_and_work_done_at_once(self):
+        self.camera()
+        self.assertEqual(self.actions.finish_order(1, "replaced", "Zhao", cause="right"), "closed")
+        self.assertEqual([item["state"] for item in self.actions.work_orders(incident=1)], ["closed"])
+
+    def test_check_rules_the_cause_out(self):
+        self.camera()
+        self.assertEqual(self.problems(self.actions.finish_order, 1, "it works", "Zhao", cause="unknown", keep_open=True)[0][0], "refused.no_work_left")
+        self.assertEqual(self.actions.finish_order(1, "it works", "Zhao", cause="unknown"), "closed")
+
     def test_hot_battery_and_fire_alarm(self):
         self.run_scenario("ups-battery-hot")
         self.assertTrue(self.result["score"]["right"], self.result)
@@ -109,32 +141,35 @@ class Scenarios(Airport):
         self.assertEqual((fire["cause"], fire["cause_kind"], fire["priority"]), (PANEL_A, "alarm", "P0"))
         self.assertEqual([(item["resource"], item["metric"], item["incident"]) for item in fire["nearby"]],
                          [(UPS, "battery_temperature", 1)])
-        self.assertIn("not proven", self.run_aco("incident", "2")[1])
-        reasons = [item["reason"][0] for item in self.actions.work_orders()]
-        self.assertEqual(reasons, ["work_order.unknown_cause", "work_order.unsafe_advice", "work_order.alarm"])
-        self.assertIn("Follow the fire plan", self.run_aco("work-order", "3")[1])
+        shown = self.run_aco("incident", "2")[1]
+        self.assertIn("not proven", shown)
+        self.assertIn("Alarm reported by: Fire alarm panel", shown)  # it reports itself: nobody is asked for a cause
+        self.assertNotIn("has to confirm", shown)
+        heat, alarm = self.actions.work_orders()  # one for the battery, which became urgent, and one for the fire alarm
+        self.assertEqual([item["reason"][0] for item in heat["changes"]], ["work_order.unknown_cause", "work_order.unsafe_advice"])
+        self.assertEqual((heat["reason"][0], heat["urgent"], alarm["reason"][0]), ("work_order.unsafe_advice", True, "work_order.alarm"))
+        self.assertIn("Follow the fire plan", self.run_aco("work-order", "2")[1])
         self.assertEqual([item["area"] for item in self.actions.alarms(1) if item["blocked"]], [ROOM_A])
 
     @slow
     def test_lighting(self):
         shown = self.run_scenario("lighting-insulation")
         self.assertTrue(self.result["score"]["right"], self.result)
-        orders = self.orders()
-        advice, unsafe = orders["work_order.advice"], orders["work_order.unsafe_advice"]
-        self.assertEqual((advice["resource"], unsafe["resource"], unsafe["quiet"]), (CIRCUIT, CIRCUIT, None))
-        since, until = (int(times.parse(advice["quiet"][name]).timestamp()) for name in ("at", "until"))
+        unsafe, = self.actions.work_orders()  # one for the circuit, which became urgent and then needs no quiet time
+        self.assertEqual((unsafe["reason"][0], unsafe["resource"], unsafe["quiet"], bool(unsafe["steps"])), ("work_order.unsafe_advice", CIRCUIT, None, True))
+        self.assertEqual(shown["priority"], "P0")
+        # While the insulation falls, the work order shows the time that is left and one without flights.
+        self.run_scenario(self.scenario("lighting-insulation", minutes=4 * 1440))
+        order, = self.actions.work_orders(run=2)
+        self.assertEqual(order["reason"][0], "work_order.advice")
+        since, until = (int(times.parse(order["quiet"][name]).timestamp()) for name in ("at", "until"))
         self.assertGreaterEqual(until - since, 20 * 60)
         hits = {CIRCUIT, "apt:service:runway-operation"}
         # free as far as the flights were known when the advice was given; a delay announced later can move one in
-        created = int(times.parse(advice["created"]).timestamp())
+        given = int(times.parse(order["changes"][-1]["at"]).timestamp())
         moved = {row["number"] for row in self.signals.store.rows(
-            "SELECT number FROM signals_flight_change WHERE run = 1 AND field = 'expected' AND at > ?", created)}
-        self.assertEqual([item for item in self.signals.flights.used(1, hits, since + 900, until - 900) if item[2]["number"] not in moved], [])
-        self.assertLess(advice["created"], unsafe["created"])
-        self.assertEqual(shown["priority"], "P0")
-        # While the insulation falls, the work order shows the time that is left.
-        self.run_scenario(self.scenario("lighting-insulation", minutes=4 * 1440))
-        order = next(item for item in self.actions.work_orders(run=2) if item["reason"][0] == "work_order.advice")
+            "SELECT number FROM signals_flight_change WHERE run = 2 AND field = 'expected' AND at > ?", given)}
+        self.assertEqual([item for item in self.signals.flights.used(2, hits, since + 900, until - 900) if item[2]["number"] not in moved], [])
         self.assertEqual(order["left"]["metric"], "insulation")
         self.assertIn("is expected to reach its limit", self.run_aco("work-order", str(order["number"]))[1])
         # Nobody recorded an inspection: one message for each part of a day and kind.

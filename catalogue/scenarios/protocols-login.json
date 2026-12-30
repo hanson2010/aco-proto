@@ -3,6 +3,25 @@
     "en": "The message service refuses the login of ACO, but works",
     "zh-CN": "消息服务拒绝 ACO 登录，但服务本身正常"
   },
+  "story": {
+    "about": {
+      "en": "ACO is refused by a service that works well for everyone else. Watch what ACO claims about it.",
+      "zh-CN": "一项服务对其他所有使用者均正常，却拒绝 ACO。请观察 ACO 对它作何判断。"
+    },
+    "events": [
+      {
+        "at_minute": 8,
+        "text": {
+          "en": "The airport message service refuses the login of ACO. It goes on passing on messages",
+          "zh-CN": "机场消息服务拒绝 ACO 登录，但仍继续转发消息"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with an unknown cause. ACO gets no data from the message service, but everything that depends on it is normal, so ACO does not say that it has failed. A work order asks IT operations to look at it.",
+      "zh-CN": "一个原因未知的事件。ACO 收不到消息服务的数据，但依赖它的一切均正常，因此 ACO 不会断定其故障，而是以工单要求 IT 运维查看。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "through_points": true,

@@ -3,6 +3,25 @@
     "en": "Light circuits fail in the departures hall",
     "zh-CN": "出发大厅部分照明回路故障"
   },
+  "story": {
+    "about": {
+      "en": "Part of the departures hall becomes darker in the evening. Watch whether ACO looks for the reason in the hall or in the building control system.",
+      "zh-CN": "傍晚，出发大厅部分区域变暗。请观察 ACO 会在大厅内还是在楼宇控制系统中寻找原因。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "More than a third of the light circuits of the departures hall fail",
+          "zh-CN": "出发大厅超过三分之一的照明回路发生故障"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with the lighting controller of the halls as its cause: only this area is dark, its controller reports failed circuits, and the building control system is normal. ACO advises to light stairs and exits first and to repair the circuits, with a work order.",
+      "zh-CN": "一个事件，原因是大厅照明控制器：仅该区域变暗，其控制器报告回路故障，而楼宇控制系统正常。ACO 建议先保证楼梯和出口的照明，再修复回路，并创建工单。"
+    }
+  },
   "start": "2026-12-12T18:00:00+08:00",
   "minutes": 40,
   "step_s": 15,

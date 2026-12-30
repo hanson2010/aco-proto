@@ -665,7 +665,22 @@ class Records(Recovery):
         self.actions.order(proposal, "work_order.advice", 0, steps=True)
         self.assertEqual(len(self.actions.work_orders()), 1)
         self.actions.order(proposal, "work_order.rejected", 0, steps=True)
+        order, = self.actions.work_orders()  # the open one is changed
+        self.assertEqual([item["reason"][0] for item in order["changes"]], ["work_order.advice", "work_order.rejected"])
+        self.actions.finish_order(1, "已扩容", "Zhao")
+        self.actions.order(proposal, "work_order.again", 0, steps=True)
         self.assertEqual(len(self.actions.work_orders()), 2)
+
+    def test_what_is_urgent_stays_on_top(self):
+        self.start("load-peak")
+        proposal, now = self.actions.store.proposal(1), self.actions._now(1)
+        before = self.actions.work_order(1)
+        self.actions.order(proposal, "work_order.undo_failed", now, urgent=True)
+        self.actions.order(proposal, "work_order.rejected", now + 60, steps=True)
+        order, = self.actions.work_orders()
+        self.assertEqual((order["reason"][0], order["urgent"], order["steps"]), ("work_order.undo_failed", True, before["steps"]))
+        self.assertEqual(len(order["changes"]), 3)
+        self.assertLessEqual(times.parse(order["due"]).timestamp(), now + 3600)
 
 
 class WholeChain(Recovery):

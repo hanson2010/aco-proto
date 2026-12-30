@@ -12,7 +12,7 @@ export const S = {
   talk: [], asking: null, // questions to the agent with their answers, and what ACO now asks the LLM by itself: {task, incident}
   open: null, detail: null, sheet: null, // the side panel: a resource, or a title with lines or resources
   trail: [], at: -1, // what the panel showed since it was opened: {open or sheet, detail, top}, and which of them it shows now
-  filter: null, speakers: false, view: null, kind: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
+  filter: null, speakers: false, explain: null, view: null, kind: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
 }
 
 /** Show an older run, or with null the latest, in this page and the others of the browser (they hear of it as a change of storage). */
@@ -108,4 +108,7 @@ export const cell = (state, rest = '') => `<i class="cell ${state}" ${rest}></i>
 // Everything with a tip shows it alike: text that only explains itself has a dotted underline and the help cursor (tipped),
 // bars and drawings have the help cursor, what can be clicked has the hand, and what leads to the help page has the ⓘ mark (hint, toHelp).
 /** Text with a tip, marked as such. kind: more classes. */
+/** What P0 to P3 and T1 to T3 mean, as an attribute with the tip, and every one of them marked in a text of ACO. A name such as CV-T3-001 is none. */
+export const levelTip = name => `data-tip="${T(`${name[0] == 'P' ? 'level' : 'tier'}_tip_${name}`)}"`
+export const levels = text => esc(text).replace(/(?<![\w-])(P[0-3]|T[1-3])(?![\w-])/g, name => `<span class="tipped" ${levelTip(name)} tabindex="0">${name}</span>`)
 export const tipped = (text, tip, kind = '') => `<span class="tipped ${kind}" data-tip="${esc(tip)}" tabindex="0">${text}</span>`

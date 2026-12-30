@@ -4,8 +4,8 @@ ALIKE = 4  # so many resources of one type with the same connections become one 
 MOST = 24  # with more boxes, resources without a state are left out
 
 
-def diagram(paths, types, services, cause, states):
-    """types: resource -> type; services: types of airport services, which stand in the last column; states: resource -> state, of everything the incident is about.
+def diagram(paths, types, services, cause, states, alone=()):
+    """types: resource -> type; services: types of airport services, which stand in the last column; states: resource -> state, of everything the incident is about; alone: what always gets a box of its own.
 
     Returns boxes (resources, state, column, row) and edges between their numbers. `left_out` counts the resources on the way
     that are not shown, `apart` names what the cause cannot reach.
@@ -15,12 +15,12 @@ def diagram(paths, types, services, cause, states):
     edges = {(here, there) for here in shown for there in paths.direct(here) if there in shown}
     shown, edges = _with_alike(paths, types, shown, edges, reach, cause)
     edges = _shortened(_without_circles(cause, edges))
-    boxes, links = _boxes(types, shown, edges, states, cause)
+    boxes, links = _boxes(types, shown, edges, states, cause, alone)
     left_out = 0
     if len(boxes) > MOST:
         marked = {one for one in shown if one in states} | {cause}
         left_out, shown = len(shown - marked), marked
-        boxes, links = _boxes(types, shown, _direct(reach, marked, cause), states, cause)
+        boxes, links = _boxes(types, shown, _direct(reach, marked, cause), states, cause, alone)
     columns = _columns(len(boxes), links, {number for number, members in enumerate(boxes) if types[members[0]] in services})
     rows = _rows(columns, links)
     return {"boxes": [{"resources": members, "state": states.get(members[0]), "column": columns[number], "row": rows[number]}
@@ -92,12 +92,12 @@ def _direct(reach, marked, cause):
     return found
 
 
-def _boxes(types, shown, edges, states, cause):
+def _boxes(types, shown, edges, states, cause, alone):
     before, after = _sides(edges)
     groups = {}
     for one in sorted(shown):
         key = (types[one], states.get(one), frozenset(before.get(one, ())), frozenset(after.get(one, ())))
-        groups.setdefault(key if one != cause else cause, []).append(one)
+        groups.setdefault(one if one == cause or one in alone else key, []).append(one)
     boxes = [part for members in groups.values()
              for part in ([members] if len(members) >= ALIKE else [[one] for one in members])]
     boxes.sort(key=lambda members: (members[0] != cause, members[0]))

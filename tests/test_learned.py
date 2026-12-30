@@ -209,7 +209,7 @@ class Warnings(BeltReadings):
             self.actions.step(self.number, at, self.site)
 
     def orders(self):
-        return [item["reason"][0] for item in self.actions.work_orders()]
+        return [one["reason"][0] for item in self.actions.work_orders() for one in item["changes"]]
 
     @staticmethod
     def worse(at, rate=0.1):
@@ -229,7 +229,7 @@ class Warnings(BeltReadings):
         self.assertEqual(self.actions.list(), [])
         self.assertEqual(self.orders(), ["work_order.unknown_cause", "work_order.learned"])  # first only a high vibration
         row = self.actions.store.rows("SELECT * FROM actions_work_order")[-1]
-        self.assertTrue(0 < row["due"] - row["created"] <= DAY)
+        self.assertTrue(0 < row["due"] - json.loads(row["changes"])[-1]["at"] <= DAY)
         for language, texts in (("en", ("Learned from simulated equipment", "have to inspect it first")),
                                 ("zh-CN", ("仿真设备",))):
             out = self.run_aco("incident", "1", "--lang", language)[1]

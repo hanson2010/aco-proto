@@ -15,7 +15,7 @@ REMOVED = ("actions_alarm", "actions_ask", "actions_asked", "actions_check", "ac
            "incidents_evidence", "incidents_failure_mode", "incidents_finding", "incidents_fixed", "incidents_incident",
            "incidents_maintenance", "incidents_match", "incidents_normal", "incidents_replacement", "incidents_supply",
            "incidents_use", "incidents_watch", "people_message", "reviews_follow_up", "reviews_record", "reviews_reference",
-           "reviews_reviewed", "signals_event", "signals_flight", "signals_flight_change", "signals_flight_load",
+           "reviews_reviewed", "reviews_twin", "signals_event", "signals_flight", "signals_flight_change", "signals_flight_load",
            "signals_flight_plan", "signals_forecast", "signals_kept", "signals_outage", "signals_point",
            "signals_quarantine", "signals_reading", "signals_run", "signals_source", "simulation_operation",
            "simulation_run")

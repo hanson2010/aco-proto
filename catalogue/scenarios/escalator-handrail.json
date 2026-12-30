@@ -3,6 +3,25 @@
     "en": "The handrail of an escalator suddenly falls behind the steps",
     "zh-CN": "扶梯扶手带突然落后于梯级"
   },
+  "story": {
+    "about": {
+      "en": "On an escalator, the handrail must move as fast as the steps, or people fall. Watch how ACO reacts to a safety limit, compared with slow wear.",
+      "zh-CN": "自动扶梯的扶手带须与梯级同速，否则会使人跌倒。请观察 ACO 对安全限值的反应与对缓慢磨损的反应有何不同。"
+    },
+    "events": [
+      {
+        "at_minute": 600,
+        "text": {
+          "en": "The handrail of escalator 1 suddenly becomes 20% slower than the steps",
+          "zh-CN": "1 号自动扶梯的扶手带突然比梯级慢 20%"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with the highest priority, P0, at once: the handrail is beyond its safety limit. The cause is unknown, but safety does not wait for it. A work order says to close the escalator now, whatever the flight load, and also asks for the cause.",
+      "zh-CN": "立即产生一个最高优先级 P0 的事件：扶手带超出安全限值。原因未知，但安全处置不等待原因查明。工单要求无论航班负荷如何立即关闭扶梯，并查明原因。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 720,
   "step_s": 60,

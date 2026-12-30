@@ -3,6 +3,25 @@
     "en": "The flight data feed stalls while all servers look healthy",
     "zh-CN": "航班数据停止更新，而所有服务器看似正常"
   },
+  "story": {
+    "about": {
+      "en": "The flight displays show old data, but no server reports an error. Watch how ACO finds a fault that nobody announces.",
+      "zh-CN": "航班显示屏内容过时，但没有服务器报错。请观察 ACO 如何发现无人报告的故障。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The airport message service stops passing on flight updates. Updates pile up, and the data on all displays grows older",
+          "zh-CN": "机场消息服务停止转发航班更新。更新不断积压，所有显示屏上的数据逐渐过期"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident from about 40 alerts, most of them from displays. The message service is the cause: all displays get their data through it, updates wait in it, and the applications in between are normal. ACO proposes to restart it. As this can interrupt other services, two people have to approve.",
+      "zh-CN": "约 40 条告警合并为一个事件，其中多数来自显示屏。原因是消息服务：所有显示屏的数据都经由它，更新在其中积压，而中间的应用均正常。ACO 建议重启该服务。由于这可能中断其他服务，须由两人批准。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "flights": [

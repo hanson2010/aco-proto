@@ -3,6 +3,32 @@
     "en": "A wrong database setting, read over the protocols of IT",
     "zh-CN": "错误的数据库配置（通过 IT 协议读取）"
   },
+  "story": {
+    "about": {
+      "en": "The same fault as the wrong database setting, but here ACO reads every value from the devices over their protocols, as in a real airport. Watch whether it still comes to the same result.",
+      "zh-CN": "与数据库配置错误的场景故障相同，但此处 ACO 如同在真实机场中，通过各设备的协议读取每个数值。请观察结论是否仍然一致。"
+    },
+    "events": [
+      {
+        "at_minute": 8,
+        "text": {
+          "en": "The setting idle_timeout of the flight information database is changed from 60 s to 0: idle connections are never closed any more",
+          "zh-CN": "航班信息数据库的 idle_timeout 设置由 60 秒改为 0：空闲连接不再关闭"
+        }
+      },
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "All connections of the database are in use. It refuses new ones, and within a minute the applications and the gateway behind it become slow and report errors",
+          "zh-CN": "数据库连接全部被占用并拒绝新连接，一分钟内其上的应用和网关变慢并报错"
+        }
+      }
+    ],
+    "answer": {
+      "en": "The same as without protocols: one incident from 12 alerts, the database as the cause and the change as the trigger. Once a supervisor approves, undoing the change restores the services.",
+      "zh-CN": "与不经协议时相同：12 条告警合并为一个事件，原因是数据库，触发因素是该变更。主管批准后，撤销变更使服务恢复。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "through_points": true,

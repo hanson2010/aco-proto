@@ -8,7 +8,7 @@ technicians find, so that experience is not lost.
 ## Requirements
 
 ### Requirement: Failure mode description
-The system SHALL describe each failure mode by resource type, function, failure, symptoms,
+The system SHALL describe each failure mode, shown to people as failure signs, by resource type, function, failure, symptoms,
 mechanism, required evidence, differences from similar failures, recommended action and source.
 
 #### Scenario: Incomplete description

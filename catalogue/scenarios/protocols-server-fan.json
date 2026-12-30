@@ -3,6 +3,25 @@
     "en": "The fan of a server fails, seen over Redfish",
     "zh-CN": "服务器风扇故障（通过 Redfish 发现）"
   },
+  "story": {
+    "about": {
+      "en": "The hardware of a server reports on itself over Redfish, even when its programs notice nothing. Watch how ACO uses this.",
+      "zh-CN": "服务器硬件通过 Redfish 报告自身状态，即使其上的程序毫无察觉。请观察 ACO 如何利用这一点。"
+    },
+    "events": [
+      {
+        "at_minute": 8,
+        "text": {
+          "en": "The fan of the server host-a-03 stops, and its processor slowly becomes warmer",
+          "zh-CN": "服务器 host-a-03 的风扇停转，处理器温度缓慢上升"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with the server as its cause, from the fan first and the temperature a few minutes later. No runbook covers a broken fan, so ACO proposes no action and creates a work order for IT operations.",
+      "zh-CN": "一个事件，原因是该服务器：先由风扇触发，数分钟后由温度触发。没有适用于风扇故障的预案，因此 ACO 不提出处置，而是为 IT 运维创建工单。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 30,
   "through_points": true,

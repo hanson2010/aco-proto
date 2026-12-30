@@ -1,5 +1,5 @@
 // Parts that several pages share: buttons and forms that run a command, texts of commands, actions and work orders.
-import {S, t, T, esc, ic, nm, nf, cell, may, when, moment, comma, colon} from './core.js'
+import {levelTip, levels, S, t, T, esc, ic, nm, nf, cell, may, when, moment, comma, colon} from './core.js'
 
 const json = value => esc(JSON.stringify(value))
 
@@ -12,12 +12,13 @@ export const reading = (args, label, icon = 'file-text') => `<button class="btn 
 export const exporting = args => `<button class="btn" data-export="${json(args)}">${ic('download')}${T('export')}</button>`
 
 /** "@name" in args stands for a field; an argument whose field is empty is left out. */
+/** talk: it asks the LLM, in the panel. */
 /** blocked: {texts, resources} of what would refuse it now; the button is then disabled and the reasons stand beside it. */
-export function form(args, fields, label, {icon = 'check', main, sheet, run, go, blocked} = {}) {
+export function form(args, fields, label, {icon = 'check', main, sheet, run, go, talk, blocked} = {}) {
   const key = args.join(' ')
   const why = blocked ? `<div class="blocked small">${blocked.texts.map(text => `<p>${esc(text)}</p>`).join('')}${blocked.resources.length
     ? `<p>${blocked.resources.map(name => `<button type="button" class="plain link" data-r="${esc(name)}">${esc(nm(name))}</button>`).join(comma())}</p>` : ''}</div>` : ''
-  return `<form class="form" data-key="${esc(key)}" data-args="${json(args)}" ${run ? 'data-run' : ''} ${go ? 'data-go' : ''} ${sheet ? `data-answer="${esc(sheet)}"` : ''}>${fields.join('')}
+  return `<form class="form" data-key="${esc(key)}" data-args="${json(args)}" ${run ? 'data-run' : ''} ${talk ? `data-talk="${esc(label)}"` : ''} ${go ? 'data-go' : ''} ${sheet ? `data-answer="${esc(sheet)}"` : ''}>${fields.join('')}
     ${why}<div class="row"><button class="btn ${main ? 'main' : ''}" ${blocked ? 'disabled' : ''}>${ic(icon)}${esc(label)}</button></div></form>`
 }
 export const field = (name, label, {kind = 'text', required, value, hint, min, max, help} = {}) => `<label><span>${esc(label)}${help ? mark(help) : ''}</span><input name="${name}" type="${kind}" ${
@@ -35,7 +36,7 @@ export const passwordForm = (first = false) => `<form class="form" data-password
   <label><span>${T('password_again')}</span><input name="again" type="password" autocomplete="new-password" minlength="10" required></label>
   <div class="row"><button class="btn main">${ic('check')}${T('password_change')}</button></div></form>`
 
-export const tick = (name, label, value, checked, help) => `<label class="tick"><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}${help ? mark(help) : ''}</span></label>`
+export const tick = (name, label, value, checked, help, about = '') => `<label class="tick" ${about}><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}${help ? mark(help) : ''}</span></label>`
 // a mark inside a label: field() already has a parameter named hint, for the placeholder
 const mark = place => hint(place)
 
@@ -44,9 +45,8 @@ const mark = place => hint(place)
 /** mark: HTML after the label, such as what is wrong in what folds. */
 export const fold = (key, label, content, tip = '', mark = '') => `<details data-fold="${esc(key)}" ${S.opened.has(key) ? 'open' : ''}><summary>${tip ? `<span class="tipped" data-tip="${esc(tip)}">${esc(label)}</span>` : esc(label)}${mark}</summary>${content}</details>`
 
-/** under: for each row, what stands below it over the whole width, or nothing. */
-export const table = (heads, rows, under = []) => `<div class="scroll"><table><thead><tr>${heads.map(head => `<th>${esc(head)}</th>`).join('')}</tr></thead><tbody>${
-  rows.map((row, at) => `<tr>${row.map(part => `<td>${part}</td>`).join('')}</tr>${under[at] ? `<tr class="below"><td colspan="${heads.length}">${under[at]}</td></tr>` : ''}`).join('')}</tbody></table></div>`
+export const table = (heads, rows) => `<div class="scroll"><table><thead><tr>${heads.map(head => `<th>${esc(head)}</th>`).join('')}</tr></thead><tbody>${
+  rows.map(row => `<tr>${row.map(part => `<td>${part}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 
 /** help: the place, for an ⓘ mark with its explanation (see HELP). */
 export const card = (title, content, {aside = '', kind = '', help} = {}) =>
@@ -63,12 +63,12 @@ export const HELP_GROUPS = {
 }
 export const TOPICS = ['start', ...Object.values(HELP_GROUPS).flat()]
 export const HELP = {
-  open_incidents: 'incidents', acted: 'model_actions', earlier_incidents: 'incidents', all_resources: 'model_resources', plan: 'plans', plan_business: 'plans', gate_chart: 'flights', alarms: 'safety',
+  open_incidents: 'incidents', acted: 'model_actions', all_resources: 'model_resources', plan: 'plans', plan_business: 'plans', gate_chart: 'flights', alarms: 'safety',
   lane_services: 'model_resources', near_limits: 'flights', data_sources: 'data_sources', path: 'incidents', evidence: 'incidents', timeline: 'loop',
-  possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', llm_says: 'llm', drafts: 'llm', drafted_runbook: 'llm', agent: 'llm', orders: 'model_actions',
+  possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', llm_says: 'llm', agent: 'llm', orders: 'model_actions',
   maintenance_windows: 'maintenance', limits: 'flights', condition: 'maintenance', inspections: 'safety', cooling: 'flights',
-  reviews: 'reviews', review: 'reviews', records: 'reviews', follow_ups: 'reviews', proposed_work: 'reviews', figures: 'reviews', summary: 'reviews', runbooks: 'model_actions', run_new: 'simulation',
-  runs: 'simulation', mode: 'model_actions', own: 'views', choice: 'priority', messages: 'priority', people: 'model_decisions', steps: 'loop',
+  closed_incidents: 'reviews', review: 'reviews', records: 'reviews', reports: 'reviews', follow_ups: 'reviews', proposals: 'model_decisions', figures: 'reviews', summary: 'reviews', runbooks: 'model_actions', run_new: 'simulation',
+  runs: 'simulation', story: 'simulation', mode: 'model_actions', own: 'views', choice: 'priority', messages: 'priority', people: 'model_decisions', steps: 'loop',
   action: 'model_actions', order: 'model_actions', simulated: 'simulation', scenario: 'simulation', speed: 'simulation', seed: 'simulation',
   ask: 'simulation', suggested: 'incidents', decisions: 'model_decisions', staff_work: 'model_actions',
   // what of the model each page shows, beside its title, and the resource panel
@@ -106,19 +106,20 @@ export function lines(found, {title = true} = {}) {
     const judged = text.match(/aco judge (\d+) --right/)
     if (judged) return may('work') ? judging(judged[1]) : ''
     const next = found[number + 1], heading = !level && next && next[0] > 0
-    return heading ? `<h3>${esc(text.replace(/[:：]$/, ''))}</h3>` : `<p style="margin-left:${Math.max(0, level - 1) * 16}px">${esc(text)}</p>`
+    return heading ? `<h3>${levels(text.replace(/[:：]$/, ''))}</h3>` : `<p style="margin-left:${Math.max(0, level - 1) * 16}px">${levels(text)}</p>`
   }).join('')}</div>`
 }
 
 /** The text of a reading command as a part of the page. It is fetched after the page was drawn. */
-export function embed(args, options) {
+/** part: takes the lines to show from those of the command. */
+export function embed(args, {part = found => found, ...options} = {}) {
   const key = JSON.stringify(args), found = S.lines[key] ||= {args, stale: true}
   found.used = true
   if (found.refused) return found.refused.map(text => `<p class="note">${esc(text)}</p>`).join('')
-  return found.lines ? lines(found.lines, options) : `<p class="sub">${T('loading')}</p>`
+  return found.lines ? lines(part(found.lines), options) : `<p class="sub">${T('loading')}</p>`
 }
 
-export const priority = (name, big) => name ? `<span class="p ${esc(name)} ${big ? 'big' : ''}">${esc(name)}</span>` : ''
+export const priority = (name, big) => name ? `<span class="p ${esc(name)} ${big ? 'big' : ''}" ${levelTip(name)} ${big ? 'tabindex="0"' : ''}>${esc(name)}</span>` : ''
 
 /** What waits inside an open incident: the reason to open it. */
 const nextOf = item => {
@@ -171,11 +172,13 @@ export function order(item, withIncident) {
     ...item.check.others.map(id => [id, t('check_other', {name: nm(id)})])], '', {empty: t('check_choose')}))
   if (item.failures.length) fields.push(pick('found', t('order_found'), item.failures, '', {empty: item.must_find ? null : t('not_stated')}))
   fields.push(field('replaced', t('order_replaced')))
-  const finish = open && may('site', item) ? form(['finish', number, '--cause=@cause', '--note=@note', '--found=@found', '--replaced=@replaced'], fields, t('order_finish'), {go: !!item.check}) : ''
+  if (item.check?.more) fields.push(pick('rest', t('order_rest'), [['--keep-open', t('order_rest_open')]], '', {empty: t('order_rest_done')}))
+  const finish = open && may('site', item) ? form(['finish', number, '--cause=@cause', '--note=@note', '--found=@found', '--replaced=@replaced', '@rest'], fields, t(item.check?.more ? 'check_save' : 'order_finish'), {go: !!item.check}) : ''
   return card(`${t('order')} ${number}`, `<div class="sub small">${
     open ? T(item.overdue ? 'order_overdue' : 'order_due', {time: when(item.due)}) : T('order_closed', {person: item.closed_by, time: when(item.closed_at)})}</div>
     <h2 class="name">${esc(nm(item.resource))}</h2><p>${esc(item.reason)}</p>${item.team ? `<p class="sub small">${esc(item.team)}</p>` : ''}
     ${item.steps.length ? `<ol class="small">${item.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>` : ''}
+    ${item.changes.length > 1 ? fold(`changes ${number}`, t('order_changes', {count: item.changes.length - 1}), item.changes.map(one => `<div class="line small"><span class="num sub">${when(one.at)}</span><span class="grow">${esc(one.text)}</span></div>`).join('')) : ''}
     ${item.note ? `<p class="note original">${esc(item.note)}</p>` : ''}${item.finding ? `<p class="small">${T('order_found')}: ${esc(item.finding)}</p>` : ''}
     <div class="row more">${reading(['work-order', number], t('details'))}</div>
     ${finish && (item.check?.waits ? finish : fold(`finish ${number}`, t(item.check ? 'check_enter' : 'order_finish'), finish))}`, {kind: `order ${item.overdue ? 'late' : ''}`, help: 'order', aside: toIncident(item.incident, withIncident)})

@@ -68,12 +68,12 @@ class Files:
         return found
 
     def stories(self):
-        """Name -> the explanation for people, of every scenario that has one: about, events and answer."""
+        """Name -> the explanation for people, of every scenario that has one: about, events, answer and the start of the scenario."""
         found = {}
         for path in sorted((self.folder / "scenarios").glob("*.json")):
             content = read_json(path, [])
-            if isinstance(content, dict) and "story" in content and self._fits_story(content["story"]):
-                found[path.stem] = content["story"]
+            if isinstance(content, dict) and "story" in content and self._fits_story(content["story"]) and isinstance(content.get("start"), str):
+                found[path.stem] = {**content["story"], "start": content.get("start")}
         return found
 
     @staticmethod

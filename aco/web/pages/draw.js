@@ -1,5 +1,5 @@
 // Everything that is drawn: meters, flights, the failure path and charts. Plans are in plan.js.
-import {S, t, T, esc, nf, nm, type, resource, metric, unit, clock, moment, seconds, colon, tipped} from './core.js'
+import {S, t, T, esc, nf, nm, type, resource, metric, unit, clock, moment, seconds, comma, colon, tipped} from './core.js'
 
 /** value and high: shares of the limit. */
 /** The share of a limit from which a value, now or expected, is near the limit. */
@@ -148,9 +148,14 @@ export function flights(data) {
 }
 
 /** The label under the name of a box. */
+/** The state of an airport service in an incident, with the minutes that it did not work. */
+export const serviceState = ({state, minutes}, open) => t(open ? state : `was_${state}`) + (minutes ? `${comma()}${t('minutes', {count: nf(minutes)})}` : '')
+
 function about(box, number, data) {
   if (number == 0) return t('cause')
-  if (box.state) return t(data.state == 'open' ? box.state : {failing: 'was_failing', at_risk: 'was_at_risk'}[box.state] || box.state)
+  const service = data.services.find(item => item.service == box.resources[0])
+  if (service) return serviceState(service, data.state == 'open')
+  if (box.state) return t(box.state)
   const other = data.others[box.resources[0]]
   return other ? t('other_incident', {number: other}) : t(data.states[box.resources[0]] || 'unknown')
 }

@@ -79,13 +79,12 @@ class Assistant:
         yield from knowledge.of_runbooks(self.actions.runbooks.found)
         closed = []
         for item in self.reviews.list():
-            if item["state"] != "open":
-                shown = self.incidents.show(item["incident"])
-                change, finding = shown["trigger"]["change"], shown["finding"] or {"name": None, "note": None}
-                closed.append({**{name: item[name] for name in ("incident", "cause", "kind")},
-                               "change": change and change["text"], "found": finding["name"], "note": finding["note"],
-                               "lessons": [record["text"] for record in self.reviews.show(item["incident"])["records"]
-                                           if record["state"] == "accepted"]})
+            shown = self.incidents.show(item["incident"])
+            change, finding = shown["trigger"]["change"], shown["finding"] or {"name": None, "note": None}
+            closed.append({**{name: item[name] for name in ("incident", "cause", "kind")},
+                           "change": change and change["text"], "found": finding["name"], "note": finding["note"],
+                           "lessons": [record["text"] for record in self.reviews.show(item["incident"])["records"]
+                                       if record["state"] == "accepted"]})
         texts = [i18n.Translator(tag) for tag in i18n.offered()] if closed else []
         yield from knowledge.of_incidents(closed, self.signals.resources, lambda kind: {
             t.tag: t("assistant.incident" if kind == "incident" else f"cause.{kind}") for t in texts})
@@ -280,10 +279,13 @@ class Assistant:
         return {"explain": self.explain, "suggest": self.suggest}[task](incident, ACO, language)
 
     def suggest(self, incident, person, language):
-        """An existing runbook, which then goes the usual way to an admin, or the draft of a new one."""
+        """An existing runbook, or the draft of a new one. While the incident is open, an existing one goes the usual way to a supervisor."""
         person = self.people.need(person, "work", "suggest", incident, escalated=self.incidents.escalated(incident))
-        records = self._records(self._incident(incident, "open")["run"], person)
+        shown = self._incident(incident, "open", "closed")
+        records, closed = self._records(shown["run"], person), shown["state"] == "closed"
         records.incident(incident)
+        if closed:
+            self._closed(records, incident)
         records.query({"query": "runbooks", "resource": "", "since": "", "until": "", "words": ""})
         number, answer = self._use("suggest", str(incident), person, language, records)
         if answer is None:
@@ -291,17 +293,17 @@ class Assistant:
         reasons, name = self._judged(answer["reasons"], records), answer["runbook"]
         found = self.actions.runbooks.found.get(name)
         result = {"runbook": name or None, "targets": answer["targets"], "name": found and found["name"], "reasons": reasons,
-                  "refused": None, "draft": None}
+                  "refused": None, "draft": None, "exists": bool(closed and found)}
         if (name or answer["draft"]) and all(item["unsupported"] for item in reasons):
             result["refused"] = problem("refused.no_support")
         elif name and not found:
             result["refused"] = problem("refused.unknown_runbook", name=name)
-        elif name:
+        elif name and not closed:
             try:
                 self.actions.request(incident, name, person, suggested=answer["targets"])
             except Refused as refusal:
                 result["refused"] = refusal.problems[0]
-        elif answer["draft"]:
+        elif not name and answer["draft"]:
             wrong = self._wrong_draft(answer["draft_name"], answer["draft"])
             if wrong:
                 result["refused"] = problem("refused.bad_draft", items=", ".join(wrong))
@@ -368,7 +370,7 @@ class Assistant:
         if day is None or len(since) != 10:
             raise Refused(problem("refused.bad_date", value=since))
         since = times.stamp(day.replace(tzinfo=self.graph.zone))
-        return [item for item in self.reviews.list() if item["state"] != "open" and item["closed_at"] >= since]
+        return [item for item in self.reviews.list() if item["closed_at"] >= since]
 
     def _closed(self, records, number):
         """One record that sums up a closed incident."""
@@ -383,7 +385,7 @@ class Assistant:
                     records=[{name: item[name] for name in ("kind", "text", "state")} for item in review["records"]])
 
     def report(self, person, language, view, incident=None, since=None):
-        """The draft of a report. ACO takes the figures from its results, and refuses a draft with other ones."""
+        """A report, which needs no decision. ACO takes the figures from its results, and refuses a text with other ones."""
         person = self.people.need(person, "work", "draft-report", incident or since)
         numbers = [incident] if incident else [item["incident"] for item in self._closed_since(since)]
         if not numbers:
@@ -419,9 +421,9 @@ class Assistant:
         return self.store.drafts(number)[0]
 
     def accept_draft(self, number, person, owner=None, due=None):
-        """Puts a draft into effect. Returns the follow-up work of a lesson, the name of a runbook, or None."""
+        """Puts a draft into effect. Returns the follow-up work of a lesson, or the name of a runbook."""
         draft = self._undecided(number)
-        person = self.people.need(person, "work" if draft["kind"] == "report" else "decide", "accept-draft", number)
+        person = self.people.need(person, "decide", "accept-draft", number)
         content, result = draft["content"], None
         if draft["kind"] == "runbook":
             wrong, result = self._wrong_draft(content["name"], content["runbook"]), content["name"]
@@ -442,6 +444,8 @@ class Assistant:
 
     def _undecided(self, number):
         draft = self.draft(number)
+        if draft["kind"] == "report":
+            raise Refused(problem("refused.report_decided", number=str(number)))
         if draft["state"] != "proposed":
             raise Refused(problem(f"refused.draft_{draft['state']}", number=str(number)))
         return draft

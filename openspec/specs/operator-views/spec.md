@@ -29,7 +29,7 @@ approved it, its incident if it has one, and the energy saved if this can be cla
 
 ### Requirement: Incident from start to finish
 The system SHALL show for each incident the events, alerts, causes, decisions, actions, checks,
-review and lessons in time order.
+review and follow-up in time order.
 
 #### Scenario: Step without a record
 - **WHEN** a step of the loop has not taken place
@@ -37,7 +37,7 @@ review and lessons in time order.
 
 ### Requirement: Pages for the supervisor and the engineer
 The web interface SHALL have a page for the supervisor of a shift, with the causes to confirm or to have checked, the actions
-to approve, the runbooks that the LLM drafted, the work that reviews propose, the open work of the engineers, the incidents of the run, maintenance windows and
+to approve, the other proposals, the open work of the engineers, the open incidents, maintenance windows and
 fire alarm stops, and a page for the engineers on site, with the work orders, checks of a cause first, inspections,
 follow-up work and the condition of equipment. The technical view of the overview SHALL show the load against limits,
 cooling and the data sources. There SHALL be no separate pages for incidents and maintenance; their earlier addresses SHALL lead to the
@@ -46,7 +46,7 @@ SHALL begin with the engineer page, a supervisor with the supervisor page, and e
 
 #### Scenario: Runbook drafted by the LLM
 - **WHEN** the LLM has drafted a runbook and nobody has decided about it
-- **THEN** the supervisor page shows its steps and its incident, and a supervisor can accept or decline it there
+- **THEN** the reviews page shows its steps and its incident before the other runbooks, and a supervisor can accept or decline it there
 
 #### Scenario: Result entered while the run is paused
 - **WHEN** a run paused for the cause of an incident, and the result of the check is entered while nothing else waits
@@ -66,7 +66,10 @@ SHALL begin with the engineer page, a supervisor with the supervisor page, and e
 
 ### Requirement: Failure path diagram
 The system SHALL show the resources of an incident as a diagram with the suspected cause, the
-affected resources and the direction in which the failure spread.
+affected resources and the direction in which the failure spread. Every affected airport service SHALL be in the diagram
+or named below it. One that fails or did not work for a while SHALL have a box of its own with its downtime; several that are
+only at risk can share a box, which lists them on a click. The flights and passengers behind the services SHALL stand below the diagram. The incident page
+SHALL NOT list the services a second time.
 
 #### Scenario: Voltage dip
 - **WHEN** the incident of the voltage dip is opened
@@ -155,6 +158,8 @@ on every page but the help and the settings. The strip above the pages SHALL onl
 The web pages SHALL mark everything that explains itself in one way: text that only has a tip has a dotted underline and
 the help cursor and shows its tip with the keyboard focus too, bars and drawings with a tip have the help cursor, and what
 can be clicked has the hand. What leads to the help page SHALL carry the ⓘ mark, in one colour; no other link has it.
+Every level P0 to P3 and tier T1 to T3 in what ACO writes SHALL have a tip with its meaning; the coloured badge of a priority
+keeps its look.
 
 #### Scenario: Type of a resource
 - **WHEN** a person opens a resource in the side panel
@@ -283,17 +288,24 @@ not show its whole allowance as left.
 - **WHEN** incident 11, caused by the east pier distribution switch, puts the east pier flight displays at risk
 - **THEN** the incident says "Cause: Distribution switch east pier" and the service says "Incident 11"
 
-### Requirement: Proposed work on the supervisor page
-The supervisor page SHALL list the work that reviews propose (every record that is not a failure mode) while it waits
-for a decision, with "Create the work" taking an owner and due date and "Not needed" taking a reason. The
-engineer page SHALL list the follow-up work already created.
+### Requirement: Proposals on the supervisor page
+The supervisor page SHALL list in one card the follow-up work from any run that waits for approval, proposed by a review or by
+the LLM, with the number that wait and one line for each. Work of the LLM SHALL have its mark and the same decision:
+"Create the follow-up work" with an owner, chosen from the engineers (or, without any, from everybody who may do their work), and a due date, or "Not needed" with a
+reason. The card SHALL stand below the causes and actions. The engineer page SHALL list the follow-up work already created.
+The supervisor page SHALL show open incidents only. The reviews page SHALL list all closed incidents, the latest first, with those of the run shown marked, each leading to its review,
+and the drafted runbooks to accept or decline; a reference case SHALL be decided, and the reports of the LLM on an incident SHALL stand, on the page of its review.
+
+#### Scenario: Work proposed by the LLM
+- **WHEN** the LLM has proposed follow-up work from several closed incidents
+- **THEN** it stands beside the work that reviews propose, and creating it with an owner makes it follow-up work of the engineer page
 
 #### Scenario: Create the work
-- **WHEN** an operator creates proposed work with an owner
+- **WHEN** a supervisor creates proposed follow-up work with an owner
 - **THEN** it leaves the proposed list and appears in the follow-up work of the engineer page with that owner
 
 #### Scenario: Not needed
-- **WHEN** an operator marks proposed work as not needed with a reason
+- **WHEN** a supervisor marks proposed follow-up work as not needed with a reason
 - **THEN** it leaves the proposed list and the reason is kept
 
 ### Requirement: Fire alarm stops on the supervisor page
@@ -336,11 +348,19 @@ beginning of its title.
 - **THEN** each card has a title such as "Work order 4" and a link to its incident in the same line
 
 ### Requirement: Summary of what ACO brought
-The Reviews page SHALL always show at its top what the finished runs show about ACO: how long the same faults lasted when ACO
-acted and when no action was carried out, the measured energy of cooling and the comfort on the same day with and without a
-change by ACO, how long before a safety limit was exceeded ACO had warned, and beside each other the runs in which ACO acted
-and those in which it only advised. Without a fault or day that occurred both ways it SHALL say which scenario to run again, and in which mode. The pages SHALL
-NOT start comparison runs or compare two runs; the command line does.
+The Reviews page SHALL show, beside the reviews, what ACO brought in the run that the pages show, once it has finished: how long
+the same fault lasted when ACO acted and when no action was carried out, the measured energy of cooling and the comfort on the
+same day with and without a change by ACO, how long before a safety limit was exceeded ACO had warned, and the figures of this run. It SHALL
+name the run that it is compared with, of the same scenario and seed in the other mode. Without one, ACO SHALL calculate the same run without
+actions in the background, on a copy of the database and without adding a run, say so meanwhile, store the result, and
+show the figures of both side by side.
+The statistics over all runs SHALL stand below, with the goals at once and, when a person opens it, the same over all finished
+runs, with those in which ACO acted beside those in which it only advised. The pages SHALL
+NOT compare two chosen runs; the command line does.
+
+#### Scenario: Older run chosen
+- **WHEN** a person chooses an older run
+- **THEN** the first card is about this run, and the statistics over all runs stay the same
 
 #### Scenario: Same scenario in both modes
 - **WHEN** a scenario was run with an action carried out, and again with the same seed while ACO only advised
@@ -355,8 +375,8 @@ NOT start comparison runs or compare two runs; the command line does.
 - **THEN** the summary says how long before the limit ACO warned, and claims no shorter fault
 
 #### Scenario: Only one mode so far
-- **WHEN** no run in the other mode exists
-- **THEN** the summary names the scenario and seed to run again with "Only advise"
+- **WHEN** ACO acted in a run, no run in the other mode exists, and a person opens the Reviews page
+- **THEN** ACO calculates the same run without actions, and the summary then shows the comparison
 
 #### Scenario: Different scenarios
 - **WHEN** the runs of the two modes cover different scenarios
@@ -373,7 +393,7 @@ who accepted it if it came from a draft; only a supervisor can remove such a run
 ### Requirement: What the LLM contributes
 Everything that comes from the LLM SHALL have the same mark and stand where it is needed: its cause and suggestion near the top of
 the page of the incident, its cause beside the decision of the supervisor, what ACO asked by itself in what ACO did, and
-its drafts on the page of reviews. While ACO asks, every page SHALL say so.
+its follow-up work on the supervisor page, and its runbooks and reports on the reviews page. While ACO asks, every page SHALL say so.
 
 #### Scenario: Cause to confirm
 - **WHEN** the LLM named a cause for an incident whose cause waits for confirmation

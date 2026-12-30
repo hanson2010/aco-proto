@@ -3,6 +3,25 @@
     "en": "A conveyor wears out within a week",
     "zh-CN": "输送机在一周内磨损"
   },
+  "story": {
+    "about": {
+      "en": "A bearing does not fail from one minute to the next. Watch how early ACO notices the wear, and how it takes the conveyor out of use without stopping the baggage.",
+      "zh-CN": "轴承不会瞬间失效。请观察 ACO 能多早发现磨损，以及如何在不中断行李输送的情况下停用输送机。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "A drive bearing of conveyor CV-T3-003 begins to wear out: vibration and motor current rise a little every day",
+          "zh-CN": "CV-T3-003 输送机的一个驱动轴承开始磨损：振动和电机电流逐日略增"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident on the second day, when the vibration is still far below its limit. ACO names a worn drive bearing, and rules out a loose belt because the belt tension is normal. At a quiet hour, it proposes to change to the standby line. After a person confirms the cause and a supervisor approves, the standby line takes over, and a work order for the repair stays open.",
+      "zh-CN": "第二天产生一个事件，此时振动仍远低于限值。ACO 指出驱动轴承磨损，并因皮带张力正常而排除皮带松弛。ACO 在低负荷时段建议切换至备用线。人员确认原因且主管批准后，由备用线接替，维修工单保持开放。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

@@ -3,6 +3,25 @@
     "en": "A camera at the fence goes offline",
     "zh-CN": "围界一台摄像机离线"
   },
+  "story": {
+    "about": {
+      "en": "ACO reads the state of the cameras, never their pictures. Watch what it does when one of them is gone.",
+      "zh-CN": "ACO 只读取摄像机的状态，不读取画面。请观察其中一台失联时 ACO 如何处理。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The camera at the north fence goes offline and delivers no pictures",
+          "zh-CN": "北侧围界摄像机离线，不再提供画面"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with the camera as its cause, although two readings raise an alert: it is offline, and it sends no pictures. ACO advises people to check the camera and to watch its area until it works again.",
+      "zh-CN": "一个事件，原因是该摄像机，尽管有两项读数触发告警：设备离线和没有画面。ACO 建议人员检查摄像机，并在其恢复之前看守该区域。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 30,
   "step_s": 15,

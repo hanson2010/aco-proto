@@ -3,6 +3,17 @@
     "en": "A normal week of the baggage conveyors",
     "zh-CN": "行李输送机的正常一周"
   },
+  "story": {
+    "about": {
+      "en": "A week without any fault. Quiet nights and two peaks a day change the readings all the time. Watch whether ACO stays quiet.",
+      "zh-CN": "没有任何故障的一周。安静的夜间和每天两次高峰使读数不断变化。请观察 ACO 是否保持安静。"
+    },
+    "events": [],
+    "answer": {
+      "en": "No incident and no proposal. Readings that follow the load are normal. This run shows that ACO raises no false alarms, and it is the one to compare the wear scenarios with.",
+      "zh-CN": "没有事件，也没有建议。随负载变化的读数属于正常。本场景表明 ACO 不会误报，也可与各磨损场景对比。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

@@ -3,6 +3,32 @@
     "en": "ACO loses the connection to all controllers for 2 hours",
     "zh-CN": "ACO 与所有控制器的连接中断 2 小时"
   },
+  "story": {
+    "about": {
+      "en": "For two hours at night, ACO hears nothing from the baggage equipment, although it works. Watch what ACO says about equipment that it cannot see.",
+      "zh-CN": "夜间两小时内，ACO 收不到行李设备的任何数据，但设备运行正常。请观察 ACO 如何描述它看不到的设备。"
+    },
+    "events": [
+      {
+        "at_minute": 30,
+        "text": {
+          "en": "The connection of ACO to all controllers is lost. The conveyors go on running",
+          "zh-CN": "ACO 与所有控制器的连接中断，输送机继续运行"
+        }
+      },
+      {
+        "at_minute": 150,
+        "text": {
+          "en": "The connection is back",
+          "zh-CN": "连接恢复"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident instead of one for each device. ACO shows all of them as unknown, not as failed, and names core switch B, whose failure would explain most of the silence. That is a guess from missing data, so a person has to confirm it. The alert ends when the data returns, and the gap is not mistaken for wear.",
+      "zh-CN": "只产生一个事件，而非每台设备各一个。ACO 将这些设备显示为未知，而非故障，并指出 B 核心交换机，因为它的故障最能解释大部分失联。这只是根据缺失数据作出的推断，须由人员确认。数据恢复后告警结束，数据缺口也不会被误认为磨损。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 240,
   "step_s": 60,

@@ -3,6 +3,32 @@
     "en": "Temporary cooling units overload the power circuit of the east pier",
     "zh-CN": "临时空调设备导致东指廊供电回路过载"
   },
+  "story": {
+    "about": {
+      "en": "Portable cooling units are plugged in one after another in the east pier. Watch whether ACO takes the result for a fault.",
+      "zh-CN": "东指廊陆续接入移动空调设备。请观察 ACO 是否会把由此产生的结果当作故障。"
+    },
+    "events": [
+      {
+        "at_minute": 15,
+        "text": {
+          "en": "The load of the power circuit of the east pier begins to rise steadily, as more and more units are plugged in",
+          "zh-CN": "随着接入的设备越来越多，东指廊供电回路的负载开始持续上升"
+        }
+      },
+      {
+        "at_minute": 60,
+        "text": {
+          "en": "The load passes the limit of the circuit",
+          "zh-CN": "负载超过该回路的上限"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident: the circuit is overloaded, not broken, and no change is blamed for it. ACO advises people to reduce the load before the circuit breaker trips. It does not switch any power itself.",
+      "zh-CN": "一个事件：回路过载而非损坏，也不会归因于任何变更。ACO 建议人员在断路器跳闸前降低负载，自身不进行任何供电操作。"
+    }
+  },
   "start": "2026-12-12T12:00:00+08:00",
   "minutes": 90,
   "step_s": 15,

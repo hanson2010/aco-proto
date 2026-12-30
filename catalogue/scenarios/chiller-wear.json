@@ -3,6 +3,32 @@
     "en": "A chiller needs more and more energy, until a hot and busy day",
     "zh-CN": "冷水机组耗电不断增加，直至炎热繁忙的一天"
   },
+  "story": {
+    "about": {
+      "en": "A chiller that slowly clogs up needs more electricity for the same cooling. So does a healthy one on a hot and busy day. Watch whether ACO can tell the two apart within a week.",
+      "zh-CN": "逐渐结垢的冷水机组在制冷量相同时耗电更多，而正常的机组在炎热繁忙的日子也会如此。请观察 ACO 能否在一周内区分两者。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "Deposits begin to build up in chiller 1: it needs a little more energy for the same cooling every day",
+          "zh-CN": "1 号冷水机组开始结垢：制冷量相同，耗电逐日略增"
+        }
+      },
+      {
+        "at_minute": 8640,
+        "text": {
+          "en": "The last day is 5 °C warmer than the first, which raises the energy use of all chillers",
+          "zh-CN": "最后一天比第一天高 5 °C，所有冷水机组的耗电均上升"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident on the fifth day, before any limit is reached: chiller 1 is slowly getting worse. ACO corrects the energy use for load and weather, so what remains is wear, and deposits in the heat exchanger fit it. It creates a work order to inspect the chiller and plan its repair.",
+      "zh-CN": "第五天产生一个事件，此时尚未达到任何限值：1 号冷水机组状况逐渐变差。ACO 按负荷和天气修正耗电，剩余的增量即为劣化，并与换热器结垢相符。ACO 创建工单，要求检查机组并计划维修。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

@@ -41,6 +41,7 @@ DROP TABLE signals_flight_plan; DROP TABLE signals_flight; DROP TABLE signals_fl
 ALTER TABLE signals_run DROP COLUMN ended;
 UPDATE area_version SET version = 2 WHERE area = 'signals';
 DROP TABLE incidents_use; ALTER TABLE incidents_alert DROP COLUMN ended_by; ALTER TABLE actions_work_order DROP COLUMN quiet;
+ALTER TABLE actions_work_order DROP COLUMN urgent; ALTER TABLE actions_work_order DROP COLUMN changes;
 UPDATE area_version SET version = 5 WHERE area = 'incidents';
 UPDATE area_version SET version = 4 WHERE area = 'actions';
 """

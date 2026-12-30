@@ -53,6 +53,7 @@ def add_commands(commands, common, t):
     added.add_argument("--found", metavar="FAILURE", help=t("help.finish_found"))
     added.add_argument("--replaced", metavar="PART", help=t("help.finish_replaced"))
     added.add_argument("--cause", metavar="RESULT", help=t("help.finish_cause"))
+    added.add_argument("--keep-open", action="store_true", help=t("help.finish_keep_open"))
     command("check-cause", check_cause, "incident_number").add_argument("resource", metavar="RESOURCE", nargs="?",
                                                                         help=t("help.check_cause_resource"))
 
@@ -443,6 +444,10 @@ def work_order(area, options, screen):
     if item["incident"]:
         screen.text("work_order.incident", 1, incident=item["incident"])
     screen.text("work_order.reason", 1, reason=reason_text(t, item["reason"]))
+    if len(item["changes"]) > 1:
+        screen.text("work_order.changes", 1)
+        for one in item["changes"]:
+            screen.text("work_order.change", 2, time=screen.time(one["at"]), reason=reason_text(t, one["reason"]))
     screen.text("work_order.resource", 1, resource=words.resource(item["resource"]))
     screen.text("work_order.team", 1, team=t.content(item["team"]))
     screen.text("work_order.due", 1, time=screen.time(item["due"]))
@@ -498,6 +503,6 @@ def check_cause(area, options, screen):
 
 
 def finish(area, options, screen):
-    area.finish_order(options.number, options.note, options.by, options.replaced, options.found, options.cause)
-    _saved(screen, "work_order.finish_saved", {"work_order": options.number, "state": "closed"},
+    state = area.finish_order(options.number, options.note, options.by, options.replaced, options.found, options.cause, options.keep_open)
+    _saved(screen, "work_order.finish_saved" if state == "closed" else "work_order.finish_open", {"work_order": options.number, "state": state},
            number=options.number, person=options.by)

@@ -3,6 +3,32 @@
     "en": "A conveyor wears out and the standby line has a fault",
     "zh-CN": "输送机磨损且备用线故障"
   },
+  "story": {
+    "about": {
+      "en": "A conveyor wears out within a week, but this time the standby line has a problem of its own. Watch what ACO proposes when its usual answer is not possible.",
+      "zh-CN": "一条输送机在一周内逐渐磨损，但此次备用线自身也有问题。请观察常用方案不可行时 ACO 会提出什么建议。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "A drive bearing of conveyor CV-T3-003 begins to wear out",
+          "zh-CN": "CV-T3-003 输送机的一个驱动轴承开始磨损"
+        }
+      },
+      {
+        "at_minute": 60,
+        "text": {
+          "en": "The controller reports a fault code for conveyor CV-T3-006, which belongs to the standby line",
+          "zh-CN": "控制器报告 CV-T3-006 输送机的故障代码，该输送机属于备用线"
+        }
+      }
+    ],
+    "answer": {
+      "en": "Two separate incidents: the fault on the standby line, and the worn bearing. ACO checks the standby before it proposes a change to it, finds that it is not ready, and proposes no change. Instead, a work order says why and asks for a planned repair.",
+      "zh-CN": "两个独立事件：备用线故障和轴承磨损。ACO 在建议切换前检查备用线，发现其未就绪，因此不建议切换，而是创建工单说明原因并要求安排计划维修。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

@@ -53,7 +53,7 @@ orders, record inspections, finish follow-up work, report problems and let a wai
 
 ### Requirement: Rights of a supervisor
 The system SHALL let a supervisor do all that an engineer may and also run scenarios, take charge of incidents, confirm causes,
-send engineers, ask for actions, approve or reject actions, accept preventive records and runbooks, state that a fire alarm is
+send engineers, ask for actions, approve or reject actions, accept follow-up work and runbooks, state that a fire alarm is
 over, and announce maintenance.
 
 #### Scenario: Approval

@@ -1,4 +1,4 @@
-Review of incident 1 of run 1 (incomplete)
+Review of incident 1 of run 1
 Summary:
   Likely cause: Flight information database (it:database:fids-01), degraded, score 1.0
   Possible trigger: change on Flight information database (it:database:fids-01) at 08:08:00: idle_timeout changed from 60 s to 0 (never)
@@ -27,10 +27,10 @@ Impact:
   Flight displays, east pier: possibly affected for 2 min 30 s, behind Flight information gateway (it:gateway:flight-info)
   Flight displays, halls: possibly affected for 2 min 30 s, behind Flight information gateway (it:gateway:flight-info)
   Flight displays, west pier: possibly affected for 2 min 30 s, behind Flight information gateway (it:gateway:flight-info)
-Lessons for ACO:
-  3. Failure mode: Type Database: slowed down by a wrong value of idle_timeout (accepted)
-Proposed work (decided on the supervisor page):
+Reference case:
+  3. Reference case: Type Database: slowed down by a wrong value of idle_timeout (accepted)
+Follow-up work, proposed (decided on the supervisor page):
   1. Inspection item: Check the setting idle_timeout of all resources of the type Database for unusual values (waits for a decision)
   2. Change rule: Type Database: a change of idle_timeout needs a second person to check it and a tested way back (waits for a decision)
-Follow-up work:
+Follow-up work, created:
   1. Type Database: slowed down by a wrong value of idle_timeout. Owner: Wang, due: 2099-12-31, open

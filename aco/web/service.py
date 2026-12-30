@@ -10,6 +10,7 @@ from ..pkg.errors import Refused, problem
 from . import export
 from .helper import Helper
 from .runs import Runs
+from .twins import Twins
 from ..people.service import People
 from .server import Reply, Server
 from .views import Views
@@ -51,7 +52,7 @@ class Web:
         self.place, self.execute, self.person, self.t, self.public = (database, catalogue), execute, person, t, public
         self.key = secrets.token_urlsafe(24)  # only the pages of this start know it
         self.runs = Runs(*self.place)
-        self.views, self.helper = Views(*self.place, self.runs), Helper(self.place, self.runs)
+        self.views, self.helper = Views(*self.place, self.runs, Twins(self.place, self.runs)), Helper(self.place, self.runs)
         self.stopped = threading.Event()
         start = {"key": self.key, "person": None if public else person, "language": t.tag, "public": bool(public)}
         try:
@@ -70,6 +71,7 @@ class Web:
     def __exit__(self, *error):
         self.helper.stop()
         self.runs.stop()
+        self.views.twins.stop()
         self.server.close()
         self.views.close()
 

@@ -3,6 +3,25 @@
     "en": "A vibration sensor breaks, and its controller says so",
     "zh-CN": "振动传感器损坏，控制器报告数值无效"
   },
+  "story": {
+    "about": {
+      "en": "A sensor sends a number that would mean a badly damaged conveyor. Watch whether ACO believes it.",
+      "zh-CN": "一个传感器发送的数值若属实，则表示输送机严重损坏。请观察 ACO 是否相信它。"
+    },
+    "events": [
+      {
+        "at_minute": 12,
+        "text": {
+          "en": "The vibration sensor of conveyor CV-T3-010 breaks. It sends 40 mm/s, and its controller marks the value as bad",
+          "zh-CN": "CV-T3-010 输送机的振动传感器损坏，发送 40 mm/s，其控制器将该值标记为无效"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with an unknown cause: there is no usable data for the vibration. ACO does not use a value that the controller marks as bad, so the conveyor is not called damaged. A work order asks for a check.",
+      "zh-CN": "一个原因未知的事件：振动没有可用数据。ACO 不使用被控制器标记为无效的数值，因此不会判定输送机损坏，而是以工单要求检查。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 60,
   "step_s": 60,

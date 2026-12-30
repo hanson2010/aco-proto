@@ -3,6 +3,39 @@
     "en": "The insulation of the runway edge lights falls within a week",
     "zh-CN": "跑道边灯绝缘在一周内下降"
   },
+  "story": {
+    "about": {
+      "en": "The insulation of the runway edge lights cannot be seen from outside, but it decides whether the runway stays in use. Watch how ACO warns, long before and at the limit.",
+      "zh-CN": "跑道边灯的绝缘状况从外部无法看出，却决定跑道能否继续使用。请观察 ACO 在远早于限值时以及到达限值时如何预警。"
+    },
+    "events": [
+      {
+        "at_minute": 0,
+        "text": {
+          "en": "The insulation of the runway edge lights begins to fall day by day",
+          "zh-CN": "跑道边灯的绝缘开始逐日下降"
+        }
+      },
+      {
+        "at_minute": 4320,
+        "text": {
+          "en": "One lamp fails as well",
+          "zh-CN": "另有一盏灯失效"
+        }
+      },
+      {
+        "at_minute": 9235,
+        "text": {
+          "en": "The insulation falls below its safety limit of 1 MΩ",
+          "zh-CN": "绝缘降至 1 MΩ 安全限值以下"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident on the first day, about six days before the safety limit. Airfield lighting is safety-critical, so ACO only advises an inspection and never switches the lights. At the safety limit, the priority rises to P0, and a work order asks people to decide now whether the runway can stay in use. The single lamp opens no incident of its own.",
+      "zh-CN": "第一天即产生一个事件，比达到安全限值早约六天。助航灯光属于安全关键设备，因此 ACO 仅建议检查，从不操作灯光。达到安全限值时，优先级升至 P0，并以工单要求人员立即决定跑道能否继续使用。单盏灯失效不会单独产生事件。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 10080,
   "step_s": 60,

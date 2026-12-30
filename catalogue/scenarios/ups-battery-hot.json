@@ -3,6 +3,46 @@
     "en": "The battery of a UPS overheats, then a fire alarm follows in the same room",
     "zh-CN": "不间断电源电池过热，随后同一机房发生火灾报警"
   },
+  "story": {
+    "about": {
+      "en": "The battery of a UPS slowly overheats, and hours later there is a fire alarm in the same room. Watch whether ACO warned in time, and whether it sees the connection.",
+      "zh-CN": "一台不间断电源的电池缓慢过热，数小时后同一机房发生火灾报警。请观察 ACO 是否及时预警，以及能否看出两者的联系。"
+    },
+    "events": [
+      {
+        "at_minute": 30,
+        "text": {
+          "en": "The battery of the UPS in server room A begins to get warmer, by 9 °C an hour",
+          "zh-CN": "A 机房不间断电源的电池开始升温，每小时 9 °C"
+        }
+      },
+      {
+        "at_minute": 203,
+        "text": {
+          "en": "The battery passes its safety limit of 50 °C",
+          "zh-CN": "电池超过 50 °C 的安全限值"
+        }
+      },
+      {
+        "at_minute": 240,
+        "text": {
+          "en": "A fire alarm in server room A",
+          "zh-CN": "A 机房发生火灾报警"
+        }
+      },
+      {
+        "at_minute": 270,
+        "text": {
+          "en": "The fire alarm ends",
+          "zh-CN": "火灾报警解除"
+        }
+      }
+    ],
+    "answer": {
+      "en": "Two incidents. The hot battery is reported at 35 °C, more than two hours before the fire alarm, with a check of its cause. At 50 °C, the work order becomes urgent and asks people to decide now whether to take the battery out of service. The fire alarm is an incident of its own, which shows the hot battery in the same room. ACO operates nothing there, and people follow the fire plan.",
+      "zh-CN": "两个事件。电池达 35 °C 时即上报，比火灾报警早两个多小时，并要求检查原因。达到 50 °C 时，工单变为紧急，要求人员立即决定是否停用电池。火灾报警为独立事件，其中显示同一机房内的过热电池。ACO 不在该机房进行任何操作，由人员执行消防预案。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 300,
   "step_s": 15,

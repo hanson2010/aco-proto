@@ -3,6 +3,25 @@
     "en": "The safety interlock of a boarding bridge reports a fault",
     "zh-CN": "登机桥安全联锁报告故障"
   },
+  "story": {
+    "about": {
+      "en": "The safety interlock keeps a boarding bridge from moving while that is unsafe. Watch what ACO does with safety-critical equipment.",
+      "zh-CN": "安全联锁用于防止登机桥在不安全时移动。请观察 ACO 如何处理安全关键设备。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The safety interlock of boarding bridge E01 reports a fault",
+          "zh-CN": "E01 登机桥的安全联锁报告故障"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with boarding bridge E01 as its cause. ACO never operates safety-critical equipment: it only advises to secure and check the bridge, and creates a work order for it.",
+      "zh-CN": "一个事件，原因是 E01 登机桥。ACO 从不操作安全关键设备：仅建议对登机桥采取安全措施并进行检查，并为此创建工单。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 60,
   "step_s": 15,

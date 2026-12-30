@@ -3,6 +3,17 @@
     "en": "IT and MEC are read over eleven protocols, nothing happens",
     "zh-CN": "通过十一种协议读取 IT 与机电设备，一切正常"
   },
+  "story": {
+    "about": {
+      "en": "ACO reads IT components and MEC equipment over eleven protocols, and nothing goes wrong. Open the data sources on the Overview page to see the messages.",
+      "zh-CN": "ACO 通过十一种协议读取 IT 组件与机电设备，一切正常。可在“总览”页面打开数据来源查看报文。"
+    },
+    "events": [],
+    "answer": {
+      "en": "No incident. All values arrive and are normal. This run shows how the data gets to ACO, and it is the one to compare the other protocol scenarios with.",
+      "zh-CN": "没有事件。所有数值均已收到且正常。本场景展示数据如何到达 ACO，也可与其他协议场景对比。"
+    }
+  },
   "start": "2026-12-12T08:00:00+08:00",
   "minutes": 25,
   "through_points": true,

@@ -132,7 +132,7 @@ shows the calculated cause: the one that the ranking and similar earlier inciden
 `continue`, which also works without confirming. `conveyor-jam` is a scenario with an unknown cause.
 
 Instead of confirming, `check-cause N` sends an engineer to check the calculated cause on site, and `check-cause N RESOURCE` another
-one. This creates a work order. After `continue`, the run stops once when 15 simulated minutes have passed
+one. The open work order for that resource then asks for the check first; without one, a new work order is created. After `continue`, the run stops once when 15 simulated minutes have passed
 (`check_minutes` in `catalogue/actions.json`), also beyond the end of the scenario. You then play the engineer and state the
 result with `finish N --note TEXT --cause RESULT`:
 
@@ -144,7 +144,7 @@ result with `finish N --note TEXT --cause RESULT`:
 
 A fire alarm stops all this: ACO withdraws and starts no action in the area, see [Safety-critical equipment](#safety-critical-equipment).
 
-Read the review of a closed incident and decide about the preventive records it proposes:
+Read the review of a closed incident and decide about the follow-up work and the reference case it proposes:
 
 ```
 python -m aco review 2
@@ -247,12 +247,12 @@ which also show them for resources of the same model:
 ```
 python -m aco failures
 python -m aco failures drive-bearing-worn
-python -m aco finish 4 --note "Bearing replaced" --found drive-bearing-worn --replaced bearing
+python -m aco finish 3 --note "Bearing replaced" --found drive-bearing-worn --replaced bearing
 ```
 
 `--replaced` records a replaced part. The normal values are then learned again, which takes 3 days with readings.
 
-The failure descriptions of the sample are mostly assumptions; each one states its source.
+The failure signs of the sample are mostly assumptions; each one states its source.
 
 ## Fence, staff doors, terminal lighting and operations center
 
@@ -326,14 +326,14 @@ For equipment that only people may act on, as in `ups-battery-hot`, it shows how
 
 `figures 1-5 6-10` shows two ranges of runs side by side. `compare N N` compares two runs of the same scenario and
 seed with different settings, for example one with `run NAME --limits fixed`, which uses only fixed limits. Such
-comparison runs do not count in the statistics; only the command line starts them. The Reviews page always shows the time that
-ACO saved, from runs of the same scenario in both modes.
+comparison runs do not count in the statistics; only the command line starts them. The Reviews page shows the time that
+ACO saved in the run shown and over all runs, from runs of the same scenario in both modes.
 
 For each approval, and each cause confirmed after a run stopped for it, at least 3 minutes are counted, because a run
 stands still while it waits. How long a fault lasts without
 ACO is an assumption of the scenario. The statistics do not prove results at a real airport.
 
-A fault is repeated if an earlier incident had the same confirmed cause and the same failure. If a preventive record was
+A fault is repeated if an earlier incident had the same confirmed cause and the same failure. If follow-up work was
 accepted before, `review` and `follow-ups` ask for a check: a supervisor keeps it with `accept N` or withdraws it with `decline N`.
 
 ## Runs and data
@@ -353,8 +353,8 @@ python -m aco expire --by Li
 | Removed | Kept |
 |---|---|
 | Runs, readings and flights | People, roles and refused requests |
-| Incidents, actions, work orders, messages, announced maintenance | Airport, measuring points, failure knowledge |
-| Reviews and preventive records | Documents and the learned method |
+| Incidents, actions, work orders, messages, announced maintenance | Airport, measuring points, failure signs |
+| Reviews and follow-up work | Documents and the learned method |
 | Answers and drafts of the LLM | Whether the LLM is used |
 | The mode; ACO only advises again | |
 

@@ -53,7 +53,11 @@ the evidence for and against each, and never replace that ranking or its confide
 
 ### Requirement: Support for proposing actions
 The system SHALL let the LLM suggest an existing runbook with its targets, or draft a new runbook,
-and apply every check of `action-governance` and `action-risk` to the suggestion.
+and apply every check of `action-governance` and `action-risk` to the suggestion. For a closed incident it SHALL propose no action.
+
+#### Scenario: Closed incident
+- **WHEN** a supervisor asks for a runbook for a closed incident
+- **THEN** the LLM drafts one or names the existing one that fits, and no action is proposed
 
 #### Scenario: Existing runbook
 - **WHEN** the LLM suggests a runbook that would otherwise run without approval
@@ -72,7 +76,7 @@ and apply every check of `action-governance` and `action-risk` to the suggestion
 - **THEN** only advice and a work order result
 
 ### Requirement: Lessons from incidents
-The system SHALL let the LLM compare closed incidents and draft preventive records and changes to
+The system SHALL let the LLM compare closed incidents and draft follow-up work and changes to
 failure modes, which take effect only after a person accepts them.
 
 #### Scenario: Pattern over several incidents
@@ -84,8 +88,8 @@ failure modes, which take effect only after a person accepts them.
 - **THEN** it is kept with the reason and the same draft is not offered again without new incidents
 
 ### Requirement: Draft reports
-The system SHALL let the LLM draft incident reviews and periodic reports in the airport
-view or the technical view, with all figures taken from stored results and marked as a draft until a person accepts it.
+The system SHALL let the LLM write reports on one incident or on all since a date in the airport
+view or the technical view, with all figures taken from stored results and marked as written by the LLM. A report SHALL need no approval.
 
 #### Scenario: Both views
 - **WHEN** reports on the same incident are requested in both views

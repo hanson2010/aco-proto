@@ -422,10 +422,10 @@ class Incidents:
         self.knowledge.found(number, resource, found, work_order, note, person,
                              self.signals.run(self.store.incident(number)["run"])["now"])
 
-    # --- accepted failure modes
+    # --- reference cases
 
     def learn(self, number, text):
-        """Stores an accepted failure mode. It is recognised by the cause and the alerts of this incident."""
+        """Keeps an incident as a reference case. Later ones find it by its cause and its alerts; it changes no scores."""
         signature = self._signature(self.store.incident(number))
         with self.store.change():
             return self.store.add("failure_mode", incident=number, type=signature["cause"][0],

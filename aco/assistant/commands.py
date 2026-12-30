@@ -243,6 +243,8 @@ def _suggested(area, words, use, result):
         yield 0, t("assistant.not_used", reason=t(key, **values))
     elif result["draft"]:
         yield 0, t("assistant.drafted", number=result["draft"])
+    elif result.get("exists"):
+        yield 0, t("assistant.exists")
     elif result["runbook"]:
         yield 0, t("assistant.requested")
     else:
@@ -331,8 +333,8 @@ def judge(area, options, screen):
 def _draft(area, words, item):
     """(level, text) of every line of a draft."""
     t, content = words.t, item["content"]
-    yield 0, t("assistant.draft_line", number=item["number"], kind=t(f"assistant.draft_{item['kind']}"),
-               state=t(f"review.record_state_{item['state']}"))
+    yield 0, t("assistant.report_line", number=item["number"]) if item["kind"] == "report" else \
+        t("assistant.draft_line", number=item["number"], kind=t(f"assistant.draft_{item['kind']}"), state=t(f"review.record_state_{item['state']}"))
     if item["reason"]:
         yield 1, t("assistant.declined_because", reason=item["reason"])
     if item["kind"] == "runbook":

@@ -3,6 +3,25 @@
     "en": "The vibration of a conveyor jumps once and then stays level",
     "zh-CN": "输送机振动突升一次后保持平稳"
   },
+  "story": {
+    "about": {
+      "en": "The vibration of a conveyor changes once and never again. Watch whether ACO warns of wear.",
+      "zh-CN": "一条输送机的振动只变化一次，此后不再变化。请观察 ACO 是否会发出磨损预警。"
+    },
+    "events": [
+      {
+        "at_minute": 1500,
+        "text": {
+          "en": "The vibration of conveyor CV-T3-003 jumps up by 0.5 mm/s and stays at the new level",
+          "zh-CN": "CV-T3-003 输送机的振动突升 0.5 mm/s，并保持在新的水平"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with an unknown cause, and a work order for a check. ACO gives no wear warning: wear keeps growing, and this does not. Worn bearing and loose belt are ruled out, because their other signs are missing.",
+      "zh-CN": "一个原因未知的事件，以及一张检查工单。ACO 不发出磨损预警：磨损会持续加重，而此处没有。轴承磨损和皮带松弛均被排除，因为缺少其他迹象。"
+    }
+  },
   "start": "2026-12-12T00:00:00+08:00",
   "minutes": 5760,
   "step_s": 60,
