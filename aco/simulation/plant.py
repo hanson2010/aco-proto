@@ -79,7 +79,8 @@ class Plant:
         until = since + fault["minutes"] * 60 if fault["minutes"] else math.inf
         target, content = fault["target"], fault["effects"]
         ended_by = tuple(content.get("ended_by", ()))
-        yield Effect(target, since, until, fault["strength"], content["target"], 0, target, ended_by)
+        late = content["target"].get("delay_s", 0)  # when it shows itself, which can be after what it does to others
+        yield Effect(target, since + late, until + late, fault["strength"], content["target"], late, target, ended_by)
         if not fault["spread"]:
             return
         for part in content.get("spread", []):

@@ -78,6 +78,9 @@ class Terminal(Recovery):
     def test_lighting(self):
         shown = self.recover("terminal-lights-schedule", "restore_setting", BUILDING)
         self.assertEqual(sum(item["resource"].startswith("mec:lighting-controller:") for item in shown["affected"]), 3)
+        self.run_scenario("terminal-lights-schedule")  # when a person is asked, every dark area is known
+        self.assertEqual((self.result["state"], len(self.incidents.show(2)["alerts"])), ("waiting", 4))
+        self.simulation.go_on()
         self.run_scenario("terminal-lights-circuits")
         shown, = self.found()
         self.assertEqual((shown["cause"], shown["cause_kind"]), (HALLS, "failed"))

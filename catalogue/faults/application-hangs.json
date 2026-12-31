@@ -1,0 +1,57 @@
+{
+  "name": {
+    "en": "An application hangs",
+    "zh-CN": "应用停止响应"
+  },
+  "ended_by": [
+    "restart"
+  ],
+  "target": {
+    "metrics": {
+      "response_time": {
+        "add": 8000
+      },
+      "error_share": {
+        "add": 60
+      }
+    },
+    "own_ms": 8000,
+    "logs": [
+      {
+        "every_s": 30,
+        "level": "error",
+        "text": "no worker has answered for 30 s"
+      }
+    ]
+  },
+  "spread": [
+    {
+      "steps": 1,
+      "types": [
+        "gateway"
+      ],
+      "delay_s": 15,
+      "metrics": {
+        "response_time": {
+          "add": 8000
+        },
+        "error_share": {
+          "add": 55
+        },
+        "waiting_requests": {
+          "add": 150
+        },
+        "completed_requests": {
+          "factor": 0.4
+        }
+      },
+      "logs": [
+        {
+          "every_s": 30,
+          "level": "error",
+          "text": "the service behind it does not answer"
+        }
+      ]
+    }
+  ]
+}

@@ -122,6 +122,9 @@ python -m aco approve 2
 python -m aco continue
 ```
 
+`wifi-login-hangs` needs no decision: ACO restarts the login of the passenger Wi-Fi by itself, because the cause is likely
+and the risk is low. Only applications with criticality P2 or P3 are restarted this way.
+
 ACO tries each action on a copy of the simulation first, and checks the result afterwards. If the service
 recovers, the incident is closed. If not, the action is undone and a work order is created. If the action only
 changes to a standby, a work order for the repair stays open.

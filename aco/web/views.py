@@ -841,7 +841,8 @@ class Views:
         """What can be done about which cause: each runbook with its steps. found: only these, such as drafts."""
         t, types = areas.t, areas.graph.types.resources
         return [{**item, "wait": item["wait_s"] and areas.words.duration(item["wait_s"]), "check": item["check_s"] and areas.words.duration(item["check_s"]),
-                 "types": [t.content(types[kind]["name"]) for kind in item["when"].get("types", ()) if kind in types],
+                 "types": [t.content(types[kind]["name"]) + (f" ({', '.join(item['when']['criticality'])})" if "criticality" in item["when"] else "")
+                           for kind in item["when"].get("types", ()) if kind in types],
                  "kinds": [t(f"cause.{kind}") for kind in item["when"].get("kinds", ())]} for item in (areas.actions.shown_runbooks(t) if found is None else found)]
 
     @staticmethod

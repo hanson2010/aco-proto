@@ -84,6 +84,7 @@
       "zh-CN": "IT 服务与网络"
     },
     "scenarios": [
+      "wifi-login-hangs",
       "configuration-fault",
       "protocols-database",
       "load-peak",

@@ -9,6 +9,7 @@ security screening.
 | IT-2 | IT | A flight peak overloads the same services | No needless undo when nothing was changed | Advice | 1 |
 | IT-3 | IT | The flight data feed stalls while all servers look healthy | Old data is detected without any error | T2 | 2 |
 | IT-4 | IT | A network switch in one pier fails | Silent devices are unknown, not failed; one cause for many | T2 | 2 |
+| IT-5 | IT | The login of the passenger Wi-Fi hangs late in the evening | ACO recovers a less important service without anybody | T1 | Added later |
 | MEC-1 | MEC | A baggage conveyor bearing wears out over 7 days | A slow decline is found before the failure, and the standby line takes over before the worn one stops | T2 | 3 |
 | MEC-2 | MEC | An escalator drive chain wears and the handrail falls behind the steps | The failure-mode method also fits a second kind of equipment | T3 | 3 |
 | MEC-3 | MEC | Airfield lighting insulation slowly declines | Safety-critical: inspection time suggested between flights | T3 | 4 |
@@ -30,7 +31,7 @@ security screening.
 | OPS-1 | IT | The operations overview of the APOC no longer takes in data | Old data is detected while all servers look healthy | T2 | Added later |
 | OPS-2 | Both | Terminal lighting, a door and the runway edge lights have a problem within ten minutes | Unrelated problems stay separate incidents, ordered by priority | T3 | Added later |
 
-`catalogue/scenarios/` contains SEC-2 to SEC-4 as `fence-silent`, `door-open` and `access-slow`; SEC-1, the intrusion, has
+`catalogue/scenarios/` contains IT-5 as `wifi-login-hangs`, SEC-2 to SEC-4 as `fence-silent`, `door-open` and `access-slow`; SEC-1, the intrusion, has
 a scenario only in the tests. It also contains LGT-1
 and LGT-2 as `terminal-lights-circuits` and `terminal-lights-schedule`, and OPS-1 and OPS-2 as `apoc-old-data` and
 `apoc-three-problems`, PWR-1 as `circuit-overload`, SEC-5 as `camera-offline` and ROOM-1 as `server-room-heat`.

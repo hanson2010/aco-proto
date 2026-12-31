@@ -1,12 +1,13 @@
 {
   "name": {
-    "en": "The lighting schedule is not applied",
-    "zh-CN": "照明时间表未生效"
+    "en": "Night lighting is on while the areas are open",
+    "zh-CN": "开放时段误用夜间照明"
   },
   "ended_by": [
     "restore_setting"
   ],
   "target": {
+    "delay_s": 90,
     "metrics": {
       "error_share": {
         "add": 30
@@ -16,7 +17,7 @@
       {
         "every_s": 60,
         "level": "error",
-        "text": "lighting schedule could not be applied: no period for this time"
+        "text": "brightness is below the level for open areas"
       }
     ]
   },
@@ -26,7 +27,7 @@
       "types": [
         "lighting-controller"
       ],
-      "delay_s": 30,
+      "delay_s": 0,
       "metrics": {
         "brightness": {
           "to": 40

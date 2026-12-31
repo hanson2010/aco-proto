@@ -1,0 +1,60 @@
+{
+  "name": {
+    "en": "The login of the passenger Wi-Fi hangs late in the evening",
+    "zh-CN": "深夜旅客无线网络登录服务停止响应"
+  },
+  "story": {
+    "about": {
+      "en": "Late in the evening, passengers can no longer log in to the Wi-Fi. Watch how much ACO does without anybody.",
+      "zh-CN": "深夜，旅客无法登录无线网络。请观察 ACO 在无人参与的情况下能完成多少工作。"
+    },
+    "events": [
+      {
+        "at_minute": 10,
+        "text": {
+          "en": "The login service of the Wi-Fi hangs. A few seconds later, the Wi-Fi gateway, which waits for its answers, reports errors too",
+          "zh-CN": "无线网络登录服务停止响应。数秒后，等待其应答的无线网络网关也开始报错"
+        }
+      }
+    ],
+    "answer": {
+      "en": "One incident with the login service as its cause. Everything points to it, so nobody has to confirm the cause. A restart disturbs only the Wi-Fi, which is already failing, so its risk is low. In act mode, ACO rehearses the restart, carries it out without an approval, checks that logins work again and closes the incident. ACO restarts only applications of low importance (P2 and P3) in this way.",
+      "zh-CN": "一个事件，原因是登录服务。所有迹象都指向它，因此无需人员确认原因。重启只影响本已出现故障的无线网络，因此风险低。在执行模式下，ACO 预演重启，无需批准即执行，验证登录恢复正常，然后关闭事件。ACO 仅对重要性较低（P2 和 P3）的应用这样重启。"
+    }
+  },
+  "start": "2026-12-12T23:00:00+08:00",
+  "minutes": 30,
+  "flights": [
+    {
+      "from_minute": 0,
+      "load": "low"
+    }
+  ],
+  "senders": [
+    "it:application:wifi-login",
+    "it:gateway:wifi",
+    "it:switch:core-b",
+    "it:host:a-01",
+    "it:host:b-01"
+  ],
+  "traces": [
+    [
+      "it:gateway:wifi",
+      "it:application:wifi-login"
+    ]
+  ],
+  "faults": [
+    {
+      "fault": "application-hangs",
+      "target": "it:application:wifi-login",
+      "at_minute": 10,
+      "minutes": null
+    }
+  ],
+  "expected": {
+    "incidents": 1,
+    "cause": "it:application:wifi-login",
+    "kind": "degraded",
+    "trigger": null
+  }
+}

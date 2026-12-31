@@ -5,28 +5,35 @@
   },
   "story": {
     "about": {
-      "en": "In the evening, the whole terminal becomes dark, not only one hall. Watch whether ACO finds what all the areas have in common.",
-      "zh-CN": "傍晚，整个航站楼变暗，而不只是一个大厅。请观察 ACO 能否找出各区域的共同点。"
+      "en": "In the evening, all areas of the terminal become dark within a minute, while passengers are there. Watch whether ACO finds what the areas have in common.",
+      "zh-CN": "傍晚旅客仍在航站楼时，所有区域在一分钟内变暗。请观察 ACO 能否找出各区域的共同点。"
     },
     "events": [
       {
         "at_minute": 8,
         "text": {
-          "en": "The lighting schedule of the building control system is changed from winter to summer",
-          "zh-CN": "楼宇控制系统的照明时间表由冬季改为夏季"
+          "en": "In the building control system, the start of the night lighting is set to 18:00 instead of 23:00, by mistake",
+          "zh-CN": "楼宇控制系统的夜间照明开始时间被误设为 18:00，原为 23:00"
         }
       },
       {
         "at_minute": 10,
         "text": {
-          "en": "The schedule has no period for this time, and half a minute later all areas are dimmed to 40 lx",
-          "zh-CN": "该时间表没有对应当前时间的时段，半分钟后所有区域的照度降至 40 lx"
+          "en": "The new schedule takes effect: all areas are dimmed to 40 lx, the level for the closed terminal",
+          "zh-CN": "新时间表生效：所有区域的照度降至 40 lx，即航站楼关闭后的水平"
+        }
+      },
+      {
+        "at_minute": 11.5,
+        "text": {
+          "en": "The building control system compares the brightness with the level for open areas and reports errors",
+          "zh-CN": "楼宇控制系统将照度与开放区域的标准比较后开始报错"
         }
       }
     ],
     "answer": {
-      "en": "One incident for all areas: the building control system is the cause, and the change its trigger. No lamp is broken. ACO proposes to undo the change, and once a supervisor approves, the lights are back.",
-      "zh-CN": "所有区域合并为一个事件：原因是楼宇控制系统，触发因素是该变更，没有灯具损坏。ACO 建议撤销变更，主管批准后照明恢复。"
+      "en": "One incident for all areas: the building control system is the cause, and the change its trigger. No lamp is broken. The areas became dark before the building control system reported anything, so ACO is not sure, and a person confirms the cause. ACO proposes to undo the change, and once a supervisor approves, the lights are back.",
+      "zh-CN": "所有区域合并为一个事件：原因是楼宇控制系统，触发因素是该变更，没有灯具损坏。各区域变暗早于楼宇控制系统报错，因此 ACO 并不确定，需由人员确认原因。ACO 建议撤销变更，主管批准后照明恢复。"
     }
   },
   "start": "2026-12-12T18:00:00+08:00",
@@ -50,23 +57,17 @@
       "at_minute": 8,
       "resource": "it:application:building-control",
       "text": {
-        "en": "lighting_schedule changed from winter to summer",
-        "zh-CN": "lighting_schedule 由冬季改为夏季"
+        "en": "night_lighting_from changed from 23:00 to 18:00",
+        "zh-CN": "night_lighting_from 由 23:00 改为 18:00"
       },
-      "setting": "lighting_schedule",
-      "before": {
-        "en": "winter",
-        "zh-CN": "冬季"
-      },
-      "after": {
-        "en": "summer",
-        "zh-CN": "夏季"
-      }
+      "setting": "night_lighting_from",
+      "before": "23:00",
+      "after": "18:00"
     }
   ],
   "faults": [
     {
-      "fault": "lighting-schedule-lost",
+      "fault": "night-lighting-early",
       "target": "it:application:building-control",
       "at_minute": 10,
       "minutes": null

@@ -225,12 +225,34 @@ class PierNetwork(Recovery):
             run, MESSAGES, "waiting_updates", 0, 2**40)] for run in (1, 2)])
 
 
+class WifiLogin(Recovery):
+    LOGIN = "it:application:wifi-login"
+
+    def test_nobody_has_to_decide(self):
+        self.assertEqual(self.start("wifi-login-hangs", ask=True)["state"], "finished")
+        found, action = self.incidents.show(1), self.actions.show(1)
+        self.assertEqual((found["cause"], found["confidence"], found["result"], found["state"]), (self.LOGIN, 1.0, "likely", "closed"))
+        self.assertEqual((action["runbook"], action["tier"], action["risk"]["level"], action["state"], action["approvals"]),
+                         ("restart-application", "T1", "low", "verified", []))
+
+    def test_only_advice_without_act_mode(self):
+        self.actions.set_mode("advice", "Li")
+        self.start("wifi-login-hangs")
+        self.assertEqual(self.simulation.store.rows("SELECT * FROM simulation_operation"), [])
+        self.assertEqual(len(self.actions.work_orders()), 1)
+
+    def test_more_important_applications_are_left_to_people(self):
+        self.start(self.hung())
+        self.assertEqual((self.incidents.show(1)["result"], self.actions.list()), ("likely", []))
+        self.assertEqual(len(self.actions.work_orders()), 1)
+
+
 class SameSettings(Recovery):
     @slow
     def test_all_scenarios_with_other_seeds(self):
         for seed in (1, 7):
             for name in ("configuration-fault", "load-peak", "stalled-feed", "pier-network", "pier-network-no-standby",
-                         "quiet-night"):
+                         "quiet-night", "wifi-login-hangs"):
                 run = self.start(name, seed=seed)["run"]
                 while self.simulation.runs()[-1]["state"] == "waiting":
                     self.simulation.go_on()

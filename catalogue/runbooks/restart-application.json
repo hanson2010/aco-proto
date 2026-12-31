@@ -1,0 +1,32 @@
+{
+  "name": {
+    "en": "Restart the application",
+    "zh-CN": "重启应用"
+  },
+  "tier": "T1",
+  "when": {
+    "types": [
+      "application"
+    ],
+    "kinds": [
+      "degraded"
+    ],
+    "criticality": [
+      "P2",
+      "P3"
+    ]
+  },
+  "targets": "cause",
+  "most_targets": 1,
+  "interrupts": true,
+  "do": "restart",
+  "undo": null,
+  "steps": [
+    {
+      "en": "Restart {target}",
+      "zh-CN": "重启{target}"
+    }
+  ],
+  "wait_s": 120,
+  "check_s": 120
+}

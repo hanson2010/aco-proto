@@ -283,6 +283,10 @@ def applications():
              response_limit_ms=1500)
     software("overview", "apoc", text("Operations overview", "运行态势平台"), "P0",
              ["it:database:airport"], ["airport-coordination"], max_data_age_s=60)
+    software("application", "wifi-login", text("Wi-Fi login", "无线网络登录服务"), "P3", ["it:switch:core-b"],
+             response_limit_ms=1500)
+    software("gateway", "wifi", text("Wi-Fi gateway", "无线网络网关"), "P3", ["it:application:wifi-login"],
+             ["passenger-wifi"], response_limit_ms=2000)
 
 
 # --- equipment ------------------------------------------------------------------------------

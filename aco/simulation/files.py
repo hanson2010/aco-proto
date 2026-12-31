@@ -307,6 +307,8 @@ class Files:
         ended_by = content.get("ended_by", [])
         if not isinstance(ended_by, list) or not all(item in OPERATIONS for item in ended_by):
             self._bad(path.name, "ended_by")
+        if not is_number(content["target"].get("delay_s", 0)):
+            self._bad(path.name, "target.delay_s")
         for part in (content["target"], *content.get("spread", [])):
             for metric, effect in part.get("metrics", {}).items():
                 if not isinstance(effect, dict) or len(effect) != 1 or not set(effect) <= set(EFFECTS):

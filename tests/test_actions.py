@@ -311,7 +311,7 @@ class Runbooks(Recovery):
                 ({"most_targets": "missing"}, ["most_targets"]), ({"interrupts": "missing"}, ["interrupts"]), ({"do": "explode"}, ["do"]),
                 ({"tier": "T3"}, ["tier"]), ({"do": "missing"}, ["tier"]), ({"steps": []}, ["steps"]),
                 ({"targets": "trigger"}, ["when.trigger"]), ({"when": {"types": ["none"]}}, ["when.types"]),
-                ({"when": {"colour": 1}}, ["when.colour"]), ({"extra": 1}, ["extra"]),
+                ({"when": {"colour": 1}}, ["when.colour"]), ({"when": {"criticality": ["P9"]}}, ["when.criticality"]), ({"extra": 1}, ["extra"]),
                 ({"do": "restore_setting", "undo": "apply_setting", "undo_steps": ["x"]}, ["when.trigger"]),
                 ({"do": "restore_setting", "undo": "apply_setting", "when": {"trigger": "setting"}}, ["undo_steps"])):
             self.assertEqual(self.wrong(**changes), items, changes)
@@ -328,6 +328,8 @@ class Runbooks(Recovery):
         choose = self.actions.runbooks.choose
         self.assertEqual(choose("application", "degraded", None), "b-special")
         self.assertEqual(choose("gateway", "degraded", None), "a-general")
+        self.assertEqual([choose("application", "degraded", None, level) for level in ("P1", "P2", "P3")],
+                         ["b-special", "restart-application", "restart-application"])
         self.assertEqual(choose("database", "degraded", {"text": "x"}), "a-general")
         self.assertEqual(choose("database", "degraded", {"text": "x", "setting": "y"}), "undo-configuration")
 

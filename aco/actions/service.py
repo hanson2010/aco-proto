@@ -509,7 +509,7 @@ class Actions:
         change = shown["trigger"]["change"]
         if change and change["resource"] not in {resource, *self.paths.causes(resource)}:
             change = None  # it belongs to another cause than the confirmed one
-        fitting = resource.split(":")[1], kind, change
+        fitting = resource.split(":")[1], kind, change, self.signals.resources[resource]["criticality"]
         name = wish if self.runbooks.suits(wish, *fitting) else self.runbooks.choose(*fitting)
         if name is None:
             return None, None, None

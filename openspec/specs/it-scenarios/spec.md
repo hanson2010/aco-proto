@@ -55,6 +55,18 @@ candidate is clearly ahead.
 - **WHEN** a switch and all devices behind it are silent and no log entry explains it
 - **THEN** the switch is ranked first, and no action runs before a person has confirmed the cause
 
+### Requirement: Recovery without people
+The system SHALL restart a hung application of criticality P2 or P3 by itself in act mode when it is the likely cause and
+the risk is low. For more important applications it SHALL NOT propose this restart.
+
+#### Scenario: Wi-Fi login hangs
+- **WHEN** the login service of the passenger Wi-Fi hangs and act mode is on
+- **THEN** the system finds it as the cause, restarts it without an approval, verifies the recovery and closes the incident
+
+#### Scenario: More important application
+- **WHEN** the flight search, with criticality P1, hangs
+- **THEN** no restart is proposed from this runbook, and a work order asks people to look at it
+
 ### Requirement: Same settings for all scenarios
 The system SHALL handle all IT scenarios with the same analysis settings.
 
