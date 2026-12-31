@@ -1,5 +1,5 @@
 // The pages. Each one gets its data and returns HTML; nothing here changes anything.
-import {levelTip, S, t, T, esc, ic, nf, nm, resource, type, when, moment, clock, seconds, comma, colon, unit, metric, may, ORDER, stateOf, cell, tipped} from './core.js'
+import {levelTip, S, t, T, esc, ic, nf, nm, resource, owner, type, when, moment, clock, seconds, comma, colon, unit, metric, may, ORDER, stateOf, cell, tipped} from './core.js'
 import {limits, near, flights, diagram, serviceState, chart, aircraftTips} from './draw.js'
 import {plan} from './plan.js'
 import {MODEL, around, attributes, farther, grouped, legend} from './model.js'
@@ -40,20 +40,30 @@ const KINDS = [
 const placeOf = kind => KINDS.includes(kind) ? KINDS.indexOf(kind) : KINDS.length
 const natural = (a, b) => a.localeCompare(b, 'en', {numeric: true})
 
-/** Airport services, and apart from them the state of IT components and MEC equipment by kind. */
-function board(data, states) {
-  const ids = Object.keys(S.names.resources), shown = {}
-  const dim = id => S.filter && S.filter != states[id] ? 'dim' : ''
+/** IT components and MEC equipment by type or by owning system: Map of its key -> resources, in the order of the pages; those without a system
+ * last, under the key ''. */
+function parted(ids, by) {
+  const found = new Map()
   for (const id of ids) {
-    if (!equipped(id)) continue
-    ;((shown[type(id)[1]] ||= {})[resource(id)[1]] ||= []).push(id)
+    const key = by == 'type' ? resource(id)[1] : owner(id) || ''
+    if (found.has(key)) found.get(key).push(id)
+    else found.set(key, [id])
   }
+  const systems = Object.keys(S.names.systems), place = key => key ? systems.indexOf(key) : systems.length
+  return new Map([...found].sort(([a], [b]) => by == 'type' ? placeOf(a) - placeOf(b) || natural(S.names.types[a][0], S.names.types[b][0]) : place(a) - place(b)))
+}
+const byKind = (a, b) => placeOf(resource(a)[1]) - placeOf(resource(b)[1]) || natural(a, b)
+export const groupName = ({by, key}) => by == 'type' ? S.names.types[key]?.[0] || key : key ? S.names.systems[key] || key : t('no_system')
+
+/** Airport services, and apart from them the state of IT components and MEC equipment by type or owning system. */
+function board(data, states) {
+  const ids = Object.keys(S.names.resources), devices = ids.filter(equipped), by = S.grouping
+  const dim = id => S.filter && S.filter != states[id] ? 'dim' : ''
   const rank = id => ORDER.indexOf(states[id])
   // what no measuring point covers and nothing else tells about stands apart, in a fold under its lane
   const covered = new Set(Object.entries(data.sources?.speaks || {}).flat(2)), apart = id => states[id] == 'unknown' && !covered.has(id)
-  const without = name => Object.values(shown[name] || {}).flat().filter(apart).length
-  const lane = (name, wanted) => Object.entries(shown[name] || {}).map(([kind, found]) => [kind, found.filter(wanted)]).filter(([, found]) => found.length).sort(([a], [b]) => placeOf(a) - placeOf(b) || natural(S.names.types[a][0], S.names.types[b][0])).map(([kind, found]) =>
-    `<div class="group"><span>${esc(S.names.types[kind][0])} ×${found.length}</span><div class="cells">${found.sort(natural).map(id =>
+  const cells = found => [...parted(found, by)].map(([key, members]) =>
+    `<div class="group"><button class="plain" data-group="${esc(JSON.stringify({by, key}))}">${esc(groupName({by, key}))} ×${members.length}</button><div class="cells">${members.sort(byKind).map(id =>
       `<button class="cell ${states[id]} ${dim(id)}" data-r="${esc(id)}" data-tip="${esc(`${nm(id)}: `)}${stateText(id, data)}" aria-label="${esc(`${nm(id)}: `)}${stateText(id, data)}"></button>`).join('')}</div></div>`).join('')
   const behind = id => data.incidents.filter(item => item.services?.some(one => one.service == id))
   const why = id => behind(id).map(item => `${t('incident')} ${item.number}${item.cause ? colon() + nm(item.cause) : ''}`)
@@ -71,9 +81,14 @@ function board(data, states) {
   const legend = `<div class="legend">${ORDER.map(state => `<button data-filter="${state}" aria-pressed="${S.filter == state}">${cell(state)}${T(state == 'unknown' ? 'board_unread' : state)} <b class="num">${
     ids.filter(id => equipped(id) && states[id] == state && !apart(id)).length}</b></button>`).join('')}</div>`
   const row = (name, content) => `<div class="lane"><h3>${T(name)}</h3>${content}</div>`
-  const groups = name => row(`lane_${name}`, `<div><div class="groups">${lane(name, id => !apart(id))}</div>${without(name) ? fold(`board ${name}`, t('board_without', {count: without(name)}), `<div class="groups">${lane(name, apart)}</div>`, t('board_without_tip')) : ''}</div>`)
+  const groups = (name, found) => {
+    const without = found.filter(apart)
+    return `<div><div class="groups">${cells(found.filter(id => !apart(id)))}</div>${without.length ? fold(`board ${name}`, t('board_without', {count: without.length}), `<div class="groups">${cells(without)}</div>`, t('board_without_tip')) : ''}</div>`
+  }
+  const choice = `<p class="choice"><span class="seg">${['type', 'system'].map(name => `<button data-grouping="${name}" aria-pressed="${by == name}">${T(`group_by_${name}`)}</button>`).join('')}</span></p>`
+  const lanes = ['IT', 'MEC'].map(name => [name, devices.filter(id => type(id)[1] == name)]).filter(([, found]) => found.length)
   return [cardOf('lane_services', `<p class="sub small">${T('services_about')}</p>${services}`, {kind: 'services'}),
-    cardOf('all_resources', ['IT', 'MEC'].filter(name => shown[name]).map(groups).join(''), {aside: legend, kind: 'board'})]
+    cardOf('all_resources', choice + (by == 'type' ? lanes.map(([name, found]) => row(`lane_${name}`, groups(name, found))).join('') : groups('system', devices)), {aside: legend, kind: 'board'})]
 }
 
 /** Downtime of a service this month against what its target allows. */
@@ -832,8 +847,26 @@ export const PAGES = {overview, supervisor, engineer, incident, reviews, review,
 
 // --- the side panel
 
+const MEMBERS = 8  // resources of one part of a group before the others fold
+
+/** A type broken down by owning system, or a system by type: each part with its states and its resources, those in trouble first. */
+function group({by, key}) {
+  const states = Object.fromEntries(Object.keys(S.names.resources).filter(id => equipped(id) && (by == 'type' ? resource(id)[1] : owner(id) || '') == key)
+    .map(id => [id, stateOf(id, {...S.data, reach: S.data?.reach})])), ids = Object.keys(states)
+  const other = by == 'type' ? 'system' : 'type', parts = [...parted(ids, other)], rank = id => ORDER.indexOf(states[id])
+  const button = id => `<button class="inc slim" data-r="${esc(id)}">${cell(states[id])}<span>${esc(nm(id))}</span></button>`
+  const part = ([name, members]) => {
+    const sorted = members.sort((a, b) => rank(a) - rank(b) || byKind(a, b)), first = Math.max(MEMBERS, members.filter(id => rank(id) < ORDER.indexOf('normal')).length)
+    const counts = ORDER.map(state => [state, members.filter(id => states[id] == state).length]).filter(([, count]) => count)
+    return `<h3>${esc(groupName({by: other, key: name}))} ×${members.length}</h3><p class="small sub counts">${counts.map(([state, count]) => `<span>${cell(state)}${T(state == 'unknown' ? 'board_unread' : state)} <b class="num">${count}</b></span>`).join('')}</p>${
+      sorted.slice(0, first).map(button).join('')}${sorted.length > first ? fold(`group ${by} ${key} ${name}`, t('and_more', {count: sorted.length - first}), sorted.slice(first).map(button).join('')) : ''}`
+  }
+  const named = parts.filter(([name]) => name).length
+  return `<p class="sub">${T('group_count', {count: ids.length})}${comma()}${T(`group_in_${other}`, {count: named})}</p>${parts.map(part).join('')}`
+}
+
 export function panel() {
-  const before = S.trail[S.at - 1], after = S.trail[S.at + 1], called = place => place.open ? nm(place.open) : place.sheet.title
+  const before = S.trail[S.at - 1], after = S.trail[S.at + 1], called = place => place.open ? nm(place.open) : place.sheet.group ? groupName(place.sheet.group) : place.sheet.title
   const step = (by, name, tip) => `<button class="plain step" data-step="${by}" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${ic('arrow-left')}<span>${esc(name)}</span></button>`
   const way = before || after ? `<div class="way">${before ? step(-1, called(before), t('back_to', {name: called(before)})) : ''}${after ? step(1, called(after), t('forward_to', {name: called(after)})) : ''}</div>` : ''
   // the top stays in sight while the rest scrolls; parts: [[data-part, its name], ...]
@@ -841,6 +874,7 @@ export function panel() {
     parts.length > 1 ? `<div class="parts">${parts.map(([part, label]) => `<button class="plain link" data-jump="${part}">${esc(label)}</button>`).join('')}</div>` : ''}</div>${more}`
   if (S.sheet) {
     const {title, found, members, states, source} = S.sheet
+    if (S.sheet.group) return head(groupName(S.sheet.group), '', 'group') + group(S.sheet.group)
     if (S.sheet.agent) return head(t('agent')) + (found ? agent(found) : `<p class="sub">${T('loading')}</p>`)
     if (source && found) return head(title) + (source.file ? found.sources.map(item => `<p class="sub">${esc(item.name)}${comma()}${esc(item.address)}</p>${exchange(item)}`).join('') : `<p><span class="seg">${[['no', 'speak_protocols'], ['yes', 'speak_whom']].map(([value, key]) => `<button data-speakers="${value}" aria-pressed="${S.speakers == (value == 'yes')}">${T(key)}</button>`).join('')}</span></p>${S.speakers ? speakers(found.speaks) : sources(found.sources, found.at, found.lost)}`)
     return head(title) + (members ? members.map(id => `<button class="inc slim" data-r="${esc(id)}">${cell(states[id])}<span>${esc(nm(id))}</span></button>`).join('') : found ? lines(found) : `<p class="sub">${T('loading')}</p>`)
@@ -860,7 +894,7 @@ export function panel() {
     far: {count: data.far.length, content: farther(id, sorted(data.far), box, mark)}},
   one => box(one, S.names.types[resource(one)[1]]?.[0] || ''))
   return head(nm(id), `<p>${cell(state)} <b>${data.service ? T(data.service) : T(state)}</b> <span class="sub">${esc(level || '')}</span></p>
-    <p class="sub small">${toHelp(S.names.types[kind]?.[0] || kind, kind, t('type_open'))}${[place && nm(place), data.team, data.status, data.safety && t('safety_critical')].filter(Boolean).map(text => comma() + esc(text)).join('')}<br>${esc(id)}</p>${data.fields.length ? attributes(data.fields) : ''}${data.incidents.length ? `<p>${incidentLinks(data.incidents)}</p>` : ''}
+    <p class="sub small">${toHelp(S.names.types[kind]?.[0] || kind, kind, t('type_open'))}${[place && nm(place), data.team, owner(id) && `${t('owning_system')}${colon()}${groupName({by: 'system', key: owner(id)})}`, data.status, data.safety && t('safety_critical')].filter(Boolean).map(text => comma() + esc(text)).join('')}<br>${esc(id)}</p>${data.fields.length ? attributes(data.fields) : ''}${data.incidents.length ? `<p>${incidentLinks(data.incidents)}</p>` : ''}
     ${data.condition === false ? '' : `<h3 data-part="condition">${T('condition')}</h3><div class="cond">${bar(data.condition)}${tipped(data.condition == null ? T('unknown') : nf(data.condition), t('condition_tip'), 'num')}</div>${
       embed(['condition', id, ...(S.data?.run ? ['--run', `${S.data.run.number}`] : [])], {title: false})}`}
     ${data.charts.length ? `<div data-part="readings">${data.charts.map(item => chart(item, 'drawer')).join('')}</div>` : data.state == 'unknown' || !data.state ? `<p class="note">${T('no_readings')}</p>` : ''}${data.sources.length ? `<h3 data-part="source">${T('part_source')}</h3>${origin(id, data.sources)}` : ''}${relations && `<div data-part="relations">${relations}</div>`}

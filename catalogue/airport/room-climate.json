@@ -1,6 +1,6 @@
 {
   "resources": [
-    {"id": "mec:climate-sensor:server-room-a", "name": {"en": "Climate sensor server room A", "zh-CN": "A 机房温湿度传感器"}, "criticality": "P1", "location": "apt:room:server-room-a", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service"},
-    {"id": "mec:climate-sensor:server-room-b", "name": {"en": "Climate sensor server room B", "zh-CN": "B 机房温湿度传感器"}, "criticality": "P1", "location": "apt:room:server-room-b", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "status": "in_service"}
+    {"id": "mec:climate-sensor:server-room-a", "name": {"en": "Climate sensor server room A", "zh-CN": "A 机房温湿度传感器"}, "criticality": "P1", "location": "apt:room:server-room-a", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "system": "building-control", "status": "in_service"},
+    {"id": "mec:climate-sensor:server-room-b", "name": {"en": "Climate sensor server room B", "zh-CN": "B 机房温湿度传感器"}, "criticality": "P1", "location": "apt:room:server-room-b", "team": {"en": "Building services", "zh-CN": "楼宇设备组"}, "system": "building-control", "status": "in_service"}
   ]
 }

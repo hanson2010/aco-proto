@@ -1,0 +1,23 @@
+{
+  "flight-information": {"en": "Flight information", "zh-CN": "航班信息系统"},
+  "airport-operations": {"en": "Airport operations data", "zh-CN": "机场运行数据系统"},
+  "operations-center": {"en": "Operations center", "zh-CN": "运控中心系统"},
+  "public-address": {"en": "Public address", "zh-CN": "广播系统"},
+  "network": {"en": "Network", "zh-CN": "网络系统"},
+  "passenger-wifi": {"en": "Passenger Wi-Fi", "zh-CN": "旅客无线网络系统"},
+  "server-platform": {"en": "Servers and storage", "zh-CN": "服务器与存储平台"},
+  "maintenance-management": {"en": "Maintenance management", "zh-CN": "维修管理系统"},
+  "video-surveillance": {"en": "Video surveillance", "zh-CN": "安防监控系统"},
+  "perimeter-alarm": {"en": "Perimeter alarm", "zh-CN": "围界报警系统"},
+  "security-screening": {"en": "Security screening", "zh-CN": "安检弱电系统"},
+  "panoramic-surveillance": {"en": "Panoramic surveillance", "zh-CN": "全景监控系统"},
+  "access-control": {"en": "Access control", "zh-CN": "门禁系统"},
+  "fire-alarm": {"en": "Fire alarm", "zh-CN": "火灾报警系统"},
+  "baggage-handling": {"en": "Baggage handling", "zh-CN": "行李处理系统"},
+  "boarding-bridges": {"en": "Boarding bridges", "zh-CN": "登机桥系统"},
+  "escalators-lifts": {"en": "Escalators and lifts", "zh-CN": "扶梯与电梯系统"},
+  "building-control": {"en": "Building control", "zh-CN": "楼宇自控系统"},
+  "heating-cooling": {"en": "Heating and cooling", "zh-CN": "暖通空调系统"},
+  "airfield-lighting": {"en": "Airfield lighting", "zh-CN": "助航灯光系统"},
+  "power-supply": {"en": "Power supply", "zh-CN": "供配电系统"}
+}

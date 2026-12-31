@@ -18,6 +18,7 @@ def add_commands(commands, common, t):
     added.add_argument("--domain", choices=("IT", "MEC"), help=t("help.find_domain"))
     added.add_argument("--location", metavar="ID", help=t("help.find_location"))
     added.add_argument("--criticality", choices=("P0", "P1", "P2", "P3"), help=t("help.find_criticality"))
+    added.add_argument("--system", metavar="SYSTEM", help=t("help.find_system"))
     added.add_argument("--tag", metavar="TAG", help=t("help.find_tag"))
     for name, run in (("show", show), ("impact", impact), ("causes", causes), ("history", history)):
         command(name, run).add_argument("id", metavar="ID", help=t("help.id"))
@@ -46,13 +47,15 @@ def field_name(graph, t, identifier, field):
     return t.content(definition[name]["name"]) if name in definition else name
 
 
-def value_text(t, field, value):
+def value_text(graph, t, field, value):
     if value is None or value == []:
         return "–"
     if isinstance(value, bool):
         return t("yes" if value else "no")
     if field in ("status", "origin"):
         return t(f"{field}.{value}")
+    if field == "system":
+        return t.content(graph.types.systems.get(value, value))
     if isinstance(value, list):
         return ", ".join(value)
     if isinstance(value, dict):
@@ -89,12 +92,12 @@ def show(graph, options, screen):
     screen.text("show.criticality", 1, value=resource["criticality"])
     if resource["safety_critical"]:
         screen.text("show.safety", 1)
-    for field in ("location", "team", "status", "tags"):
+    for field in ("location", "team", "system", "status", "tags"):
         if resource[field]:
-            screen.text(f"show.{field}", 1, value=value_text(t, field, resource[field]))
+            screen.text(f"show.{field}", 1, value=value_text(graph, t, field, resource[field]))
     for field, value in resource["fields"].items():
         screen.text("show.field", 1, name=field_name(graph, t, resource["id"], f"fields.{field}"),
-                    value=value_text(t, field, value))
+                    value=value_text(graph, t, field, value))
     screen.text("show.source", 1, source=resource["source"], origin=t(f"origin.{resource['origin']}"),
                 confidence=resource["confidence"])
     if resource["confirmed_at"]:
@@ -108,7 +111,7 @@ def show(graph, options, screen):
 
 def find(graph, options, screen):
     found = graph.find(kind=options.type, domain=options.domain, location=options.location,
-                       criticality=options.criticality, tag=options.tag)
+                       criticality=options.criticality, tag=options.tag, system=options.system)
     if screen.as_json:
         screen.data(found)
         return
@@ -199,8 +202,8 @@ def conflicts(graph, options, screen):
         field = conflict["field"]
         screen.text("conflicts.line", number=conflict["number"], entry=conflict["entry"],
                     field=field_name(graph, t, conflict["entry"], field), owner=conflict["owner"],
-                    current=value_text(t, field, conflict["current"]), source=conflict["source"],
-                    other=value_text(t, field, conflict["other"]))
+                    current=value_text(graph, t, field, conflict["current"]), source=conflict["source"],
+                    other=value_text(graph, t, field, conflict["other"]))
     if not found:
         screen.text("conflicts.none")
 
@@ -225,8 +228,8 @@ def history(graph, options, screen):
                   "person": change["person"]}
         if change["field"]:
             values.update(field=field_name(graph, t, change["entry"], change["field"]),
-                          old=value_text(t, change["field"], change["old"]),
-                          new=value_text(t, change["field"], change["new"]))
+                          old=value_text(graph, t, change["field"], change["old"]),
+                          new=value_text(graph, t, change["field"], change["new"]))
         screen.text(f"history.{change['change']}", **values)
 
 

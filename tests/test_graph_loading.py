@@ -42,6 +42,59 @@ class Files(Case):
                          ["LOCATED_IN", "POWERS", "confidence_limit", "recheck_days", "utc_offset"])
 
 
+class OwningSystem(Case):
+    def test_faulty_file(self):
+        for faulty, item in (([], "systems"), ({"Network": "网络"}, "Network"), ({"network": ""}, "network"), ({"network": None}, "network")):
+            write_json(self.catalogue / "systems.json", faulty)
+            self.assertEqual(self.problems(self.graph), [("refused.bad_type_file", {"file": "systems.json", "item": item})])
+        (self.catalogue / "systems.json").unlink()  # an airport without systems
+        self.assertEqual(self.graph().types.systems, {})
+
+    def test_nothing_is_saved_when_it_is_unknown(self):
+        self.assertEqual(self.problems(self.load, [resource(ROOM), resource(HOST, system="lost")]),
+                         [("refused.unknown_owner", {"id": HOST, "system": "lost"})])
+        self.assertEqual(self.graph().find(), [])
+
+    def test_shown_found_and_changed(self):
+        hosts = [resource(ROOM), resource(HOST, system="network"), resource("it:host:h2")]
+        self.load(hosts)
+        graph = self.graph()
+        self.assertEqual([graph.show(name)["system"] for name in (HOST, "it:host:h2", ROOM)], ["network", None, None])
+        self.assertEqual(ids(graph.find(system="network", kind="host")), [HOST])
+        self.assertEqual(graph.find(system="handling"), [])
+        self.assertEqual(self.problems(graph.find, system="lost"),
+                         [("refused.no_such_system", {"system": "lost", "systems": "handling, network"})])
+        self.assertIn("所属系统：网络系统", self.run_aco("show", HOST, "--lang", "zh-CN")[1])
+        self.assertNotIn("Owning", self.run_aco("show", "it:host:h2", "--lang", "en")[1])
+        self.assertIn(HOST, self.run_aco("find", "--system", "network", "--json")[1])
+        code, _, error = self.run_aco("find", "--system", "lost", "--lang", "en")
+        self.assertEqual(code, 1)
+        self.assertIn("handling, network", error)
+        hosts[1]["system"] = "handling"
+        self.load(hosts)
+        change = self.graph().history(HOST)[-1]
+        self.assertEqual((change["field"], change["old"], change["new"]), ("system", "network", "handling"))
+        self.assertIn("行李系统", self.run_aco("history", HOST, "--lang", "zh-CN")[1])
+
+    def test_sources_that_disagree(self):
+        self.load([resource(ROOM), resource(HOST, system="network"), resource("it:host:h2")])
+        self.load([resource(HOST, system="handling"), resource("it:host:h2", system="network")], source="other")
+        self.assertEqual({(item["entry"], item["current"], item["other"]) for item in self.graph().conflicts()},
+                         {(HOST, "network", "handling"), ("it:host:h2", None, "network")})
+        self.graph().decide(1, True, "Li")
+        self.assertEqual(self.graph().show(HOST)["system"], "handling")
+
+    def test_entry_of_an_earlier_version(self):
+        """Loaded before there were systems: it has none, and the next loading sets it."""
+        self.load([resource(ROOM), resource(HOST)])
+        with sqlite3.connect(self.database) as db:
+            db.execute("UPDATE graph_resource SET content = json_remove(content, '$.system')")
+        db.close()
+        self.assertIsNone(self.graph().show(HOST)["system"])
+        self.assertEqual(self.graph().find(system="network"), [])
+        self.assertEqual(self.load([resource(ROOM), resource(HOST, system="network")])["changed"], 1)
+
+
 class Checks(Case):
     def refused(self, resources=(), relations=()):
         everything, links = sample()
@@ -64,6 +117,9 @@ class Checks(Case):
                 (resource(CONVEYOR, criticality="P9"), "bad_value", "criticality"),
                 (resource(CONVEYOR, status="broken"), "bad_value", "status"),
                 (resource(CONVEYOR, tags="a"), "bad_value", "tags"),
+                (resource(CONVEYOR, system="lost"), "unknown_owner", None),
+                (resource(CONVEYOR, system=["network"]), "unknown_owner", None),
+                (resource(ROOM, system="network"), "unknown_field", "system"),
                 (resource(CONVEYOR, fields=[]), "bad_value", "fields"),
                 (resource(CONVEYOR, fields={"length_m": "10"}), "bad_value", "length_m"),
                 (resource(CONVEYOR, fields={**length, "reversible": 1}), "bad_value", "reversible"),

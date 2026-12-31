@@ -62,7 +62,7 @@ def read_folder(folder, types, problems):
 
 def flat(content):
     """Each value on which sources can disagree, under its field name."""
-    values = {name: content[name] for name in COMMON}
+    values = {name: content.get(name) for name in COMMON}
     values.update({f"fields.{name}": value for name, value in content["fields"].items()})
     return values
 

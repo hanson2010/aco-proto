@@ -53,6 +53,7 @@ class Sample(Case):
         spec.loader.exec_module(generator)
         with mock.patch.object(generator, "CATALOGUE", self.folder / "made"), mock.patch("builtins.print"):
             generator.main()
+        self.assertEqual(*((base / "systems.json").read_text(encoding="utf-8") for base in (self.folder / "made", CATALOGUE)))
         for folder in ("airport", "points", "second-source"):
             made, kept = ({path.name: path.read_text(encoding="utf-8") for path in (base / folder).glob("*.json")}
                           for base in (self.folder / "made", CATALOGUE))
@@ -80,8 +81,21 @@ class Sample(Case):
 
     def test_excluded_systems_do_not_appear(self):
         text = "".join(path.read_text(encoding="utf-8").lower() for path in CATALOGUE.rglob("*.json"))
-        for word in ("check-in", "值机", "离港", "安检", "departure control", "security screening"):
+        for word in ("check-in", "值机", "离港", "departure control"):
             self.assertNotIn(word, text)
+        for folder in ("scenarios", "faults", "failures", "runbooks", "documents"):  # of security screening only the state of its cameras is read
+            text = "".join(path.read_text(encoding="utf-8").lower() for path in (CATALOGUE / folder).iterdir() if path.name != "camera-offline.json")
+            for word in ("安检", "screening"):
+                self.assertNotIn(word, text)
+        self.assertEqual({item["type"] for item in self.airport.find(system="security-screening")}, {"camera", "video-recorder"})
+
+    def test_every_device_has_a_system(self):
+        owned = {item["id"]: item["system"] for item in self.airport.find()}
+        self.assertEqual([name for name, system in owned.items() if (system is None) != name.startswith("apt:")], [])
+        self.assertEqual(set(owned.values()) - {None}, set(self.airport.types.systems))
+        self.assertTrue(all(set(name) == {"en", "zh-CN"} for name in self.airport.types.systems.values()))
+        self.assertEqual({owned[item["id"]] for item in self.airport.find(kind="camera")},
+                         {"video-surveillance", "perimeter-alarm", "security-screening", "panoramic-surveillance"})
 
     def test_second_source_disagrees(self):
         self.airport.load(CATALOGUE / "second-source", "bhs-export", "Wang")

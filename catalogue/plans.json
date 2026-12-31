@@ -193,6 +193,7 @@
       {"r": "mec:fire-panel:east", "dot": [420, 304]},
       {"r": "mec:lighting-controller:east", "dot": [580, 304]},
       {"r": "it:camera:east-pier", "dot": [740, 304]},
+      {"r": "it:camera:panorama-east", "dot": [900, 304]},
       {"r": "mec:door:east-1", "dot": [20, 250]},
       {"r": "mec:door:east-2", "dot": [190, 150]},
       {"r": "mec:door:east-3", "dot": [510, 150]},
@@ -249,6 +250,7 @@
       {"r": "mec:fire-panel:west", "dot": [580, 304]},
       {"r": "mec:lighting-controller:west", "dot": [420, 304]},
       {"r": "it:camera:west-pier", "dot": [260, 304]},
+      {"r": "it:camera:panorama-west", "dot": [100, 304]},
       {"r": "mec:door:west-1", "dot": [980, 250]},
       {"r": "mec:door:west-2", "dot": [810, 150]},
       {"r": "mec:door:west-3", "dot": [490, 150]},
@@ -315,7 +317,10 @@
       {"look": "wall", "line": [320, 470, 880, 470]},
       {"look": "wall", "line": [950, 470, 980, 470]},
       {"look": "caption", "dot": [212, 486], "mark": {"en": "ENTRANCES FROM THE KERB", "zh-CN": "\u4ece\u8def\u8fb9\u8fdb\u5165"}},
-      {"r": "it:camera:departures-hall", "dot": [230, 430]}
+      {"r": "it:camera:departures-hall", "dot": [230, 430]},
+      {"r": "it:camera:screening-1", "dot": [440, 150]},
+      {"r": "it:camera:screening-2", "dot": [590, 150]},
+      {"r": "it:camera:screening-3", "dot": [740, 150]}
     ]},
     {"id": "arrivals-hall", "location": "apt:area:arrivals-hall", "size": [1000, 420], "shapes": [
       {"look": "floor", "box": [20, 20, 960, 380]},
@@ -478,7 +483,8 @@
       {"r": "it:firewall:b", "box": [855, 146, 100, 36]},
       {"r": "mec:ups:it-b", "box": [95, 310, 270, 50], "label": true},
       {"r": "mec:fire-panel:server-room-b", "dot": [455, 335]},
-      {"r": "mec:climate-sensor:server-room-b", "dot": [535, 335]}
+      {"r": "mec:climate-sensor:server-room-b", "dot": [535, 335]},
+      {"r": "it:video-recorder:screening", "dot": [605, 335]}
     ]},
     {"id": "network-room-east", "location": "apt:room:network-room-east", "size": [800, 300], "shapes": [
       {"look": "tiles", "box": [20, 20, 760, 260]},

@@ -43,6 +43,7 @@ TYPES = {
     "room": {"domain": "APT", "name": "机房", "location": True},
     "service": {"domain": "APT", "name": "服务", "airport_service": True},
 }
+SYSTEMS = {"handling": {"en": "Handling", "zh-CN": "行李系统"}, "network": {"en": "Network", "zh-CN": "网络系统"}}
 SETTINGS = {"confidence_limit": 0.7, "recheck_days": 180, "utc_offset": "+08:00"}
 RELATIONS = {"RUNS_ON": "source", "DEPENDS_ON": "source", "LOCATED_IN": "source",
              "POWERS": "target", "CONTROLS": "target", "SERVES": "target", "LINKS_TO": "none",
@@ -119,6 +120,7 @@ class Case(unittest.TestCase):
         write_json(self.catalogue / "relations.json",
                    {name: {"affected": affected, "name": "关系", "reverse": "反向关系"} for name, affected in RELATIONS.items()})
         write_json(self.catalogue / "settings.json", SETTINGS)
+        write_json(self.catalogue / "systems.json", SYSTEMS)
         settings.save(person="Zhao")
 
     def change_file(self, name, change):

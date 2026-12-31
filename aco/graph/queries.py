@@ -157,7 +157,7 @@ def _search(store, types, start, forward):
                   sorted(left_out))
 
 
-def find(store, kind=None, domain=None, location=None, criticality=None, tag=None):
+def find(store, kind=None, domain=None, location=None, criticality=None, tag=None, system=None):
     inside = None
     if location:
         store.resource(location)
@@ -167,8 +167,10 @@ def find(store, kind=None, domain=None, location=None, criticality=None, tag=Non
     found = store.rows(
         "SELECT * FROM graph_resource WHERE (?1 IS NULL OR type = ?1) AND (?2 IS NULL OR domain = ?2)"
         " AND (?3 IS NULL OR criticality = ?3) ORDER BY id", kind, domain, criticality)
+    contents = {row["id"]: json.loads(row["content"]) for row in found} if tag or system else {}
     return [row for row in found
-            if (inside is None or row["id"] in inside) and (not tag or tag in json.loads(row["content"])["tags"])]
+            if (inside is None or row["id"] in inside) and (not tag or tag in contents[row["id"]]["tags"])
+            and (not system or contents[row["id"]].get("system") == system)]
 
 
 def entries(store, condition="1", *values):

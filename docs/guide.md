@@ -15,6 +15,7 @@ Find and show resources:
 
 ```
 python -m aco find --domain MEC --location apt:area:east-pier --criticality P0
+python -m aco find --type camera --system perimeter-alarm
 python -m aco show mec:conveyor:cv-t3-012
 python -m aco history mec:conveyor:cv-t3-012
 ```
@@ -237,7 +238,8 @@ python -m aco inspected mec:light-circuit:runway-edge --note "One lamp replaced"
 ```
 
 In `server-room-heat`, the cooling of a server room fails and its climate sensor reports the heat. In `camera-offline`, a camera at the
-fence stops working. ACO reads whether each camera is online and how many pictures per second it sends, but no pictures.
+fence stops working, which puts perimeter protection at risk. ACO reads whether each camera is online and how many pictures per second it
+sends, but no pictures.
 
 The limits and the number of inspections per day are assumptions. Check them against the present standards.
 

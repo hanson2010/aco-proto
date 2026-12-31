@@ -1,4 +1,4 @@
-"""Writes the sample airport to catalogue/airport, its plans to catalogue/plans.json and a second source to catalogue/second-source.
+"""Writes the sample airport to catalogue/airport, its owning systems to catalogue/systems.json, its plans to catalogue/plans.json and a second source to catalogue/second-source.
 
 The airport is fictional. The output is always the same, so run this again after a change here:
     python tools/make_sample.py
@@ -6,6 +6,7 @@ The airport is fictional. The output is always the same, so run this again after
 import json
 import shutil
 from collections import defaultdict
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 CATALOGUE = Path(__file__).resolve().parents[1] / "catalogue"
@@ -16,6 +17,40 @@ POWER_TEAM = {"en": "Power supply", "zh-CN": "供电保障组"}
 AIRFIELD_TEAM = {"en": "Airfield maintenance", "zh-CN": "飞行区维护组"}
 SECURITY_TEAM = {"en": "Airport security", "zh-CN": "机场安保组"}
 
+# The systems that own the devices, in the order of the pages, each with the resources that belong to it. The first pattern that fits counts.
+SYSTEMS = {
+    "flight-information": ("Flight information", "航班信息系统", (
+        "it:*:fids-*", "it:gateway:flight-info", "it:vm:*fids-*", "it:vm:gw-flight-info-*", "it:display:east-*", "it:display:west-*", "it:display:halls-*")),
+    "airport-operations": ("Airport operations data", "机场运行数据系统", (
+        "it:database:airport", "it:message-service:airport", "it:application:gate-planning", "it:vm:db-airport-*", "it:vm:msg-airport-*",
+        "it:vm:app-gate-planning-*")),
+    "operations-center": ("Operations center", "运控中心系统", ("it:overview:apoc", "it:vm:view-apoc-*", "it:display:apoc-*")),
+    "public-address": ("Public address", "广播系统", ("it:application:announcements", "it:vm:app-announcements-*")),
+    "network": ("Network", "网络系统", ("it:switch:*", "it:firewall:*", "it:network-link:*")),
+    "passenger-wifi": ("Passenger Wi-Fi", "旅客无线网络系统", ("it:access-point:*", "it:*:wifi*", "it:vm:*-wifi-*")),
+    "server-platform": ("Servers and storage", "服务器与存储平台", ("it:rack:*", "it:host:*", "it:storage:*", "it:application:test", "it:vm:app-test-*")),
+    "maintenance-management": ("Maintenance management", "维修管理系统", ("it:*:maintenance", "it:vm:*-maintenance-*")),
+    "video-surveillance": ("Video surveillance", "安防监控系统", (
+        "it:video-recorder:security", "it:camera:departures-hall", "it:camera:arrivals-hall", "it:camera:baggage-reclaim", "it:camera:east-pier",
+        "it:camera:west-pier")),
+    "perimeter-alarm": ("Perimeter alarm", "围界报警系统", ("mec:fence-*", "it:camera:fence-*")),
+    "security-screening": ("Security screening", "安检弱电系统", ("it:camera:screening-*", "it:video-recorder:screening")),
+    "panoramic-surveillance": ("Panoramic surveillance", "全景监控系统", ("it:camera:panorama-*",)),
+    "access-control": ("Access control", "门禁系统", ("it:application:access-control", "it:vm:app-access-control-*", "mec:door*")),
+    "fire-alarm": ("Fire alarm", "火灾报警系统", ("mec:fire-panel:*", "mec:controller:fire-alarm")),
+    "baggage-handling": ("Baggage handling", "行李处理系统", (
+        "it:*:baggage*", "it:vm:*-baggage-*", "mec:controller:baggage-*", "mec:conveyor*", "mec:sort*", "mec:bag*")),
+    "boarding-bridges": ("Boarding bridges", "登机桥系统", ("mec:boarding-bridge:*", "mec:controller:boarding-bridges")),
+    "escalators-lifts": ("Escalators and lifts", "扶梯与电梯系统", ("mec:escalator:*", "mec:lift:*", "mec:controller:escalators")),
+    "building-control": ("Building control", "楼宇自控系统", (
+        "it:application:building-control", "it:vm:app-building-control-*", "mec:lighting-controller:*", "mec:climate-sensor:*")),
+    "heating-cooling": ("Heating and cooling", "暖通空调系统", (
+        "mec:controller:cooling", "mec:chiller:*", "mec:pump:*", "mec:cooling-tower:*", "mec:air-handler:*")),
+    "airfield-lighting": ("Airfield lighting", "助航灯光系统", ("mec:light-*", "mec:controller:airfield-lighting")),
+    "power-supply": ("Power supply", "供配电系统", (
+        "mec:power-supply:*", "mec:transformer:*", "mec:circuit:*", "mec:ups:*", "mec:generator:*", "mec:controller:power")),
+}
+
 files = defaultdict(lambda: {"resources": [], "relations": []})
 
 
@@ -23,12 +58,17 @@ def text(en, zh):
     return {"en": en, "zh-CN": zh}
 
 
+def owner(identifier):
+    """The system of an IT component or MEC equipment. Each new one needs a pattern above."""
+    return next(key for key, (_, _, patterns) in SYSTEMS.items() if any(fnmatchcase(identifier, one) for one in patterns))
+
+
 def add(file, identifier, name, criticality, location=None, team=None, status="in_service", tags=(), **fields):
     item = {"id": identifier, "name": name, "criticality": criticality}
     if location:
         item["location"] = location
     if team:
-        item.update(team=team, status=status)
+        item.update(team=team, system=owner(identifier), status=status)
     if tags:
         item["tags"] = list(tags)
     if fields:
@@ -437,12 +477,13 @@ def points():
         found[f"climate-{side}"] = it_table(f"mec:climate-sensor:server-room-{side}", "SNMP", port, [
             (None, "temperature", "1.3.6.1.4.1.32473.2.1.0", "°C", 0.1, [-40, 80], 60),
             (None, "humidity", "1.3.6.1.4.1.32473.2.2.0", "%", 0.1, [0, 100], 60)], access="aco-read")
-    found["cameras"] = it_table("it:video-recorder:security", "SNMP", 15035, [
-        (None, "storage_free", "1.3.6.1.4.1.32473.3.1.0", "%", 0.1, [0, 100], 300),
-        *((f"it:camera:{name}", metric, f"1.3.6.1.4.1.32473.3.2.{column}.{number}", unit, scale, valid, 15)
-          for number, (name, _, _) in enumerate(CAMERAS, 1)
-          for column, (metric, unit, scale, valid) in enumerate((
-              ("offline", "count", 1, [0, 1]), ("frame_rate", "1/s", 0.1, [0, 120])), 1))], access="aco-read")
+    for file, recorder, port, names in (("cameras", "security", 15035, CAMERAS), ("cameras-screening", "screening", 15036, MORE_CAMERAS)):
+        found[file] = it_table(f"it:video-recorder:{recorder}", "SNMP", port, [
+            (None, "storage_free", "1.3.6.1.4.1.32473.3.1.0", "%", 0.1, [0, 100], 300),
+            *((f"it:camera:{name}", metric, f"1.3.6.1.4.1.32473.3.2.{column}.{number}", unit, scale, valid, 15)
+              for number, (name, *_) in enumerate(names, 1)
+              for column, (metric, unit, scale, valid) in enumerate((
+                  ("offline", "count", 1, [0, 1]), ("frame_rate", "1/s", 0.1, [0, 120])), 1))], access="aco-read")
     return {**found, **it_points()}
 
 
@@ -633,9 +674,12 @@ CAMERAS = (("fence-north", "fence north", "北侧围界"), ("fence-east", "fence
            ("arrivals-hall", "arrivals hall", "到达大厅"), ("baggage-reclaim", "baggage reclaim hall", "行李提取厅"),
            ("east-pier", "east pier", "东指廊"), ("west-pier", "west pier", "西指廊"))
 
+MORE_CAMERAS = (*((f"screening-{number}", f"security screening {number}", f"安检 {number} 号", "departures-hall") for number in range(1, 4)),
+                ("panorama-east", "panorama east pier", "东指廊全景", "east-pier"), ("panorama-west", "panorama west pier", "西指廊全景", "west-pier"))
+
 
 def cameras():
-    """ACO reads from the recorder whether each camera works. It never gets a picture."""
+    """ACO reads from the recorders whether each camera works. It never gets a picture. The second recorder serves two smaller systems."""
     f = "cameras"
     recorder = add(f, "it:video-recorder:security", text("Video recorder", "视频录像机"), "P1", "apt:room:server-room-a", SECURITY_TEAM)
     link(f, recorder, "DEPENDS_ON", "it:switch:core-a")
@@ -644,6 +688,16 @@ def cameras():
         at_fence = name.startswith("fence")
         camera = add(f, f"it:camera:{name}", text(f"Camera {en}", f"{zh}摄像机"), "P1" if at_fence else "P2",
                      "apt:area:perimeter" if at_fence else f"apt:area:{name}", SECURITY_TEAM)
+        link(f, camera, "DEPENDS_ON", recorder)
+        if at_fence:  # without its picture the fence sections still detect: the service is at risk, not failed
+            link(f, camera, "SERVES", "apt:service:perimeter-protection")
+        link(f, "mec:circuit:security", "POWERS", camera)
+    recorder = add(f, "it:video-recorder:screening", text("Video recorder security screening", "安检视频录像机"), "P1", "apt:room:server-room-b",
+                   SECURITY_TEAM)
+    link(f, recorder, "DEPENDS_ON", "it:switch:core-b")
+    link(f, "mec:circuit:it-b", "POWERS", recorder)
+    for name, en, zh, area in MORE_CAMERAS:
+        camera = add(f, f"it:camera:{name}", text(f"Camera {en}", f"{zh}摄像机"), "P2", f"apt:area:{area}", SECURITY_TEAM)
         link(f, camera, "DEPENDS_ON", recorder)
         link(f, "mec:circuit:security", "POWERS", camera)
 
@@ -886,7 +940,7 @@ def terminal_plans():
             dot(shapes, f"it:access-point:{side}-{number:02}", 80 + (number - 1) * 120, 272)
         for number, resource in enumerate((f"mec:door-controller:{side}", f"mec:fire-panel:{side}",
                                             f"mec:lighting-controller:{side}",
-                                            f"it:camera:{side}-pier")):
+                                            f"it:camera:{side}-pier", f"it:camera:panorama-{side}")):
             dot(shapes, resource, 260 + number * 160, 304)
         # staff doors: one at the pier root, on the end wall towards the terminal's middle, and three in the wall to the apron,
         # between gates 1 and 2, 3 and 4, and 5 and 6
@@ -926,6 +980,8 @@ def terminal_plans():
         line(shapes, None, start_x, 470, end_x, 470, look="wall")
     caption(shapes, "ENTRANCES FROM THE KERB", "从路边进入", 212, 486)
     dot(shapes, "it:camera:departures-hall", 230, 430)
+    for number, x in enumerate((440, 590, 740), 1):  # behind the lanes
+        dot(shapes, f"it:camera:screening-{number}", x, 150)
 
     # Arrivals, under departures: as wide, less deep, with the kerb wall under the one of departures. In from baggage
     # reclaim at the top, people meeting them at the displays, out to the kerb at the bottom, up to departures by the core
@@ -1006,8 +1062,7 @@ def technical_plans():
         box(shapes, f"mec:ups:it-{side}", 95, 310, 270, 50, label=True)
         dot(shapes, f"mec:fire-panel:server-room-{side}", 455, 335)
         dot(shapes, f"mec:climate-sensor:server-room-{side}", 535, 335)
-        if side == "a":
-            dot(shapes, "it:video-recorder:security", 605, 335)
+        dot(shapes, f"it:video-recorder:{'security' if side == 'a' else 'screening'}", 605, 335)
 
     for area, room in (("east", "network-room-east"), ("west", "network-room-west"), ("halls", "network-room-hall")):
         # the front of a 12-unit network rack, true to its proportions: 19 inches between the rails, 1.75 inches a unit
@@ -1103,12 +1158,18 @@ def write(folder, contents):
         (folder / f"{name}.json").write_text("{\n" + body + "\n}\n", encoding="utf-8", newline="\n")
 
 
+def write_systems(path):
+    path.write_text("{\n" + ",\n".join(f'  "{key}": {json.dumps(text(en, zh), ensure_ascii=False)}' for key, (en, zh, _) in SYSTEMS.items())
+                    + "\n}\n", encoding="utf-8", newline="\n")
+
+
 def main():
     for part in (locations, power, server_rooms, network, displays, applications, baggage, cooling,
                  passenger_equipment, monitors, security, cameras, room_climate, operations_center,
                  airfield, discovered):
         part()
     write(CATALOGUE / "airport", files)
+    write_systems(CATALOGUE / "systems.json")
     write(CATALOGUE / "points", points())
     for part in (site_plans, terminal_plans, technical_plans):
         part()

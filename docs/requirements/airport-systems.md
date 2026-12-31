@@ -4,7 +4,7 @@ Reference for resource types, measuring points, failure modes and runbooks. Targ
 overview document and are provisional, except for the 99.95% for IT, which the user confirmed.
 "Advice only" means ACO never acts on the system.
 
-Departure control and security screening are out of scope.
+Departure control and security screening are out of scope; of security screening, ACO only reads whether its cameras and their recorder work.
 
 | System | What to watch | Typical faults | Interfaces | Possible response | Target |
 |---|---|---|---|---|---|

@@ -190,9 +190,11 @@ class Views:
             plans, refused = [], [t(key, **found) for key, found in refusal.problems]
         return {"offset": areas.graph.zone.utcoffset(None).total_seconds(),
                 "resources": {name: [t.content(item["name"]), item["type"], item["criticality"], item["location"],
-                                     bool(areas.signals.known[name])]  # whether something can be measured on it
+                                     bool(areas.signals.known[name]),  # whether something can be measured on it
+                                     item["system"]]
                               for name, item in areas.signals.resources.items()},
                 "types": {name: [t.content(item["name"]), item["domain"], item.get("airport_service", False)] for name, item in types.items()},
+                "systems": {name: t.content(title) for name, title in areas.graph.types.systems.items()},
                 # relation types: their name from the source, from the target, and which side a failure affects
                 "relations": {name: [t.content(item["name"]), t.content(item["reverse"]), item["affected"]]
                               for name, item in areas.graph.types.relations.items()},

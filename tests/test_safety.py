@@ -96,9 +96,13 @@ class Scenarios(Airport):
         self.run_scenario("camera-offline")
         self.assertTrue(self.result["score"]["right"], self.result)
         shown = self.incidents.show(1)
+        self.assertEqual({item["id"]: self.incidents.state(1, item["id"]) for item in self.graph_area.find(kind="camera")},
+                         {item["id"]: "abnormal" if item["id"].endswith("fence-north") else "normal" for item in self.graph_area.find(kind="camera")})
         self.assertEqual({(item["resource"], item["metric"]) for item in shown["alerts"]},
                          {("it:camera:fence-north", "offline"), ("it:camera:fence-north", "frame_rate")})
         self.assertIn("neighboring camera or a patrol", self.orders()["work_order.advice"]["steps"][0]["en"])
+        self.assertEqual([(item["service"], item["state"]) for item in shown["services"]], [("apt:service:perimeter-protection", "at_risk")])
+        self.assertEqual((shown["priority"], len(self.actions.work_orders(incident=1))), ("P1", 1))
 
     def camera(self):
         """The advice for a camera, whose work order then also asks for the check of the cause."""

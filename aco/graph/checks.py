@@ -11,7 +11,7 @@ IDENTIFIER = re.compile(r"(it|mec|apt):([a-z][a-z0-9-]*):([a-z0-9][a-z0-9.-]*)")
 CRITICALITIES = ("P0", "P1", "P2", "P3")
 STATUSES = ("planned", "in_service", "standby", "maintenance", "retired")
 ORIGINS = ("import", "manual", "discovery")
-COMMON = ("name", "criticality", "safety_critical", "location", "team", "status", "tags")
+COMMON = ("name", "criticality", "safety_critical", "location", "team", "system", "status", "tags")
 ALLOWED = {"id", "fields", "origin", "confidence", *COMMON}
 
 
@@ -39,7 +39,7 @@ def read_resource(item, types, problems):
     if content["tags"] is None:
         content["tags"] = []
     content["fields"] = item.get("fields", {})
-    check_content(identifier, kind, definition, content, problems)
+    check_content(identifier, kind, types, content, problems)
     return {"id": identifier, "type": kind, "domain": domain, "content": content,
             **read_trust(item, identifier, problems)}
 
@@ -70,7 +70,8 @@ def read_trust(item, name, problems):
     return {"origin": origin, "confidence": confidence}
 
 
-def check_content(identifier, kind, definition, content, problems):
+def check_content(identifier, kind, types, content, problems):
+    definition = types.resources[kind]
     fits = {
         "name": is_text,
         "criticality": lambda value: value in CRITICALITIES,
@@ -88,6 +89,11 @@ def check_content(identifier, kind, definition, content, problems):
                 problems.append(problem("refused.missing_field", id=identifier, field=field))
         elif not fit(content[field]):
             problems.append(problem("refused.bad_value", id=identifier, field=field))
+    system = content.get("system")  # not in entries of earlier versions
+    if system is not None and definition["domain"] == "APT":
+        problems.append(problem("refused.unknown_field", id=identifier, field="system"))
+    elif system is not None and (not isinstance(system, str) or system not in types.systems):
+        problems.append(problem("refused.unknown_owner", id=identifier, system=system if isinstance(system, str) else dump(system)))
     if definition.get("always_safety_critical") and content["safety_critical"] is False:
         problems.append(problem("refused.must_be_critical", id=identifier, type=kind))
 
@@ -133,7 +139,7 @@ def check_together(store, types, resources, relations, source, problems):
         if not definition or definition["domain"] != row["domain"]:
             problems.append(problem("refused.unknown_type", id=identifier, type=row["type"]))
         else:
-            check_content(identifier, row["type"], definition, json.loads(row["content"]), problems)
+            check_content(identifier, row["type"], types, json.loads(row["content"]), problems)
     for row in store.rows("SELECT * FROM graph_relation WHERE source <> ?", source):
         entry = relation_entry(row["source_id"], row["type"], row["target_id"])
         for end in (row["source_id"], row["target_id"]):

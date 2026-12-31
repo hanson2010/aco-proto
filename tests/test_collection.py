@@ -94,7 +94,7 @@ class Tables(Airport):
         self.change_file("points/boarding-bridges", lambda content: content.update(address="127.0.0.1:15021"))
         self.assertEqual({key for key, _ in self.problems(self.collection.load, "Li")}, {"refused.point_twice"})
         self.change_file("points/boarding-bridges", lambda content: content.update(unit_id=2))
-        self.assertEqual(len(self.collection.load("Li")), 54)
+        self.assertEqual(len(self.collection.load("Li")), 55)
 
     def test_other_files(self):
         (self.catalogue / "points/broken.json").write_text("{", encoding="utf-8")

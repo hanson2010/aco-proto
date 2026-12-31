@@ -39,7 +39,7 @@ RULES = {"checked": ("type", "needed", "fields", "range", "critical", "place", "
 FAMILIES = {  # texts whose names are put together from a value
     "case_state": ("proposed", "accepted", "declined"), "level_tip": ("P0", "P1", "P2", "P3"), "tier_tip": ("T1", "T2", "T3"),
     "help": ("start", "model", "incidents", "airport", "working", "reference"), "chart_key": ("incident", "alarm", "maintenance"),
-    "paused": ("cause", "check", "action", "hand"), "spreads": ("source", "target", "none"),
+    "group_by": ("type", "system"), "group_in": ("type", "system"), "paused": ("cause", "check", "action", "hand"), "spreads": ("source", "target", "none"),
     "kind": ("text", "number", "boolean", "choice"), "arrow": ("reads", "fails"), "rules": tuple(RULES), "score": ("explains", "abnormal", "first", "logs", "traces", "unknown", "confirm", "likely"), "score_short": ("explains", "abnormal", "first", "logs", "traces"), "rule": tuple(rule for group in RULES.values() for rule in group),
     "rules_checked": ("about",), "rules_concluded": ("about",), "rules_acting": ("about",),
     **{f"concept_{name}": ("word", "about") for name in CONCEPTS}, "concept": CONCEPTS,
@@ -244,6 +244,14 @@ class Requests(Client, Airport):
         self.send("/api/own", {"language": "zh-CN", "view": "business"})
         own = self.get("settings")["own"]
         self.assertEqual((own["language"], own["view"]), ("zh-CN", "business"))
+
+    def test_owning_systems(self):
+        """The pages get the systems in the order of the file, and the system of each resource."""
+        systems = json.loads((self.catalogue / "systems.json").read_text(encoding="utf-8"))
+        found = self.get("names", language="zh-CN")
+        self.assertEqual(list(found["systems"].items()), [(name, title["zh-CN"]) for name, title in systems.items()])
+        self.assertEqual({item[5] for item in found["resources"].values() if found["types"][item[1]][1] == "APT"}, {None})
+        self.assertLessEqual({item[5] for item in found["resources"].values() if found["types"][item[1]][1] != "APT"}, set(systems))
 
     def test_wrong_plans_leave_the_names(self):
         found = self.get("names")

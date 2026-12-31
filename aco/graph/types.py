@@ -1,4 +1,5 @@
 """Resource types, relation types and graph settings, read from files on each start."""
+import re
 from pathlib import Path
 
 from ..pkg import times
@@ -9,6 +10,7 @@ DOMAINS = {"it": "IT", "mec": "MEC", "apt": "APT"}
 KINDS = ("text", "number", "boolean", "choice")
 AFFECTED = ("source", "target", "none")
 LOCATED_IN = "LOCATED_IN"
+SYSTEM = re.compile(r"[a-z][a-z0-9-]*")
 
 
 def field_fits(value, field):
@@ -22,7 +24,7 @@ def field_fits(value, field):
 
 
 class Types:
-    """resources: type name -> definition; relations: relation type -> definition."""
+    """resources: type name -> definition; relations: relation type -> definition; systems: key -> name, in the order of the pages."""
 
     def side(self, kind, source):
         """What a relation is called from one of its resources: its name from the source, its reverse from the target."""
@@ -37,6 +39,7 @@ class Types:
             if definition is not None and self._check_type(path, definition, problems):
                 self.resources[path.stem] = {"fields": {}, **definition}
         self.relations = self._read_relations(folder / "relations.json", problems)
+        self.systems = self._read_systems(folder / "systems.json", problems)
         self.settings = self._read_settings(folder / "settings.json", problems)
         if problems:
             raise Refused(*problems)
@@ -88,6 +91,19 @@ class Types:
             if (not isinstance(definition, dict) or definition.get("affected") not in AFFECTED
                     or not is_text(definition.get("name")) or not is_text(definition.get("reverse"))):
                 problems.append(problem("refused.bad_type_file", file=path.name, item=name))
+        return content
+
+    @staticmethod
+    def _read_systems(path, problems):
+        """The owning systems. An airport without the file has none."""
+        content = read_json(path, problems) if path.exists() else {}
+        if content is not None and not isinstance(content, dict):
+            problems.append(problem("refused.bad_type_file", file=path.name, item="systems"))
+        if not isinstance(content, dict):
+            return {}
+        for key, name in content.items():
+            if not SYSTEM.fullmatch(key) or not is_text(name):
+                problems.append(problem("refused.bad_type_file", file=path.name, item=key))
         return content
 
     @staticmethod

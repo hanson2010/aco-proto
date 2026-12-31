@@ -7,7 +7,7 @@ ACO reads the simulated airport over these protocols:
 | Modbus TCP | Industrial equipment, older | First baggage hall controller, power, airfield lighting, boarding bridges, fence controllers | No login |
 | OPC UA | Industrial equipment, newer | Second baggage hall controller | Binary over TCP; name and password, without encryption |
 | BACnet/IP | Building equipment | Chillers, air handlers, escalators, fire alarms, terminal lighting, staff doors | No login |
-| SNMP | Network and power devices | Core and distribution switches, access switches of the east pier, UPS and climate sensors of the server rooms, video recorder with its cameras | 2c, community |
+| SNMP | Network and power devices | Core and distribution switches, access switches of the east pier, UPS and climate sensors of the server rooms, video recorders with their cameras | 2c, community |
 | IPMI | Server hardware, older | Hardware of server `b-03` | 1.5 with MD5; not 2.0 |
 | Redfish | Server hardware, successor of IPMI | Hardware of server `a-03` | HTTPS, name and password |
 | Prometheus | Software; ACO fetches the metrics | Servers `a-01`, `a-03`, `b-01`, `b-03`, flight information gateway | Text format of Prometheus and OpenMetrics |

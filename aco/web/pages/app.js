@@ -128,7 +128,7 @@ function inBox(members) {
 }
 
 /** What a sheet asked the server for, to know the same sheet again. */
-const asked = sheet => sheet?.agent ? 'agent' : JSON.stringify(sheet?.args || sheet?.source)
+const asked = sheet => sheet?.agent ? 'agent' : JSON.stringify(sheet?.args || sheet?.source || sheet?.group)
 
 /** Opens a place, {open: resource} or {sheet}, after the one shown now; what was gone back from is forgotten. */
 function visit(place) {
@@ -142,7 +142,7 @@ function visit(place) {
 async function fresh() {
   const sheet = S.sheet
   if (S.open) await detail()
-  else if (asked(sheet)) {
+  else if (asked(sheet) && !sheet.group) {  // a group is drawn from the states of the page
     try {
       if (sheet.agent) await informed(sheet)
       else if (sheet.source) await exchanges(sheet)
@@ -155,7 +155,7 @@ async function fresh() {
   draw()
 }
 
-const NO_AIRPORT = {offset: 0, resources: {}, types: {}, metrics: {}, plans: [], plans_refused: [], served_by: {}}
+const NO_AIRPORT = {offset: 0, resources: {}, types: {}, systems: {}, metrics: {}, plans: [], plans_refused: [], served_by: {}}
 
 async function texts() {
   if (S.public) {  // on a server: the texts first, then who is signed in
@@ -233,7 +233,7 @@ function draw() {
   const beside = $('#drawer'), open = known() && Boolean(S.open || S.sheet)
   beside.hidden = !open
   // the body knows too: on a wide screen it makes room for the drawer (app.css)
-  const wide = open && Boolean(S.sheet && !S.sheet.members)
+  const wide = open && Boolean(S.sheet && !S.sheet.members && !S.sheet.group)
   beside.classList.toggle('wide', wide)
   document.body.classList.toggle('broad', wide)
   document.body.classList.toggle('docked', open)
@@ -487,6 +487,8 @@ const ACTIONS = {
     const box = S.data.diagram.boxes[number]
     visit({sheet: {title: nameOf(box), members: box.resources, states: inBox(box.resources)}})
   },
+  group: value => visit({sheet: {group: JSON.parse(value)}}),  // a type or an owning system of the overview
+  grouping: value => { S.grouping = value; draw() },
   close: () => { shut(); draw() },
   help: topic => { location.hash = `#/help/${topic}` },
   kind: kind => {  // the topic about types, with this one

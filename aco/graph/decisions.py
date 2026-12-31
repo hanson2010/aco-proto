@@ -48,7 +48,7 @@ def _use_other(store, types, conflict):
     row = store.resource(conflict["entry"])
     content = with_value(json.loads(row["content"]), conflict["field"], json.loads(conflict["other"]))
     problems = []
-    check_content(row["id"], row["type"], types.resources[row["type"]], content, problems)
+    check_content(row["id"], row["type"], types, content, problems)
     present = {found["id"] for found in store.rows("SELECT id FROM graph_resource")}
     check_location(row["id"], content["location"], present, types, problems)
     if problems:

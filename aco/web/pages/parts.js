@@ -63,7 +63,7 @@ export const HELP_GROUPS = {
 }
 export const TOPICS = ['start', ...Object.values(HELP_GROUPS).flat()]
 export const HELP = {
-  open_incidents: 'incidents', acted: 'model_actions', all_resources: 'model_resources', plan: 'plans', plan_business: 'plans', gate_chart: 'flights', alarms: 'safety',
+  open_incidents: 'incidents', acted: 'model_actions', all_resources: 'model_resources', group: 'model_resources', plan: 'plans', plan_business: 'plans', gate_chart: 'flights', alarms: 'safety',
   lane_services: 'model_resources', near_limits: 'flights', data_sources: 'data_sources', path: 'incidents', evidence: 'incidents', timeline: 'loop',
   possible_causes: 'incidents', proposal: 'model_actions', close_incident: 'incidents', similar: 'incidents', llm: 'llm', llm_says: 'llm', agent: 'llm', orders: 'model_actions',
   maintenance_windows: 'maintenance', limits: 'flights', condition: 'maintenance', inspections: 'safety', cooling: 'flights',

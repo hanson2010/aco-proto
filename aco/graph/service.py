@@ -3,7 +3,7 @@ import json
 
 from ..people.service import People
 from ..pkg import times
-from ..pkg.errors import Refused
+from ..pkg.errors import Refused, problem
 from . import decisions, loading, queries
 from .store import Store
 from .types import Types
@@ -45,6 +45,9 @@ class Graph:
         return self._resource(self.store.resource(identifier))
 
     def find(self, **filters):
+        system = filters.get("system")
+        if system and system not in self.types.systems:
+            raise Refused(problem("refused.no_such_system", system=system, systems=", ".join(self.types.systems) or "–"))
         return [self._resource(row) for row in queries.find(self.store, **filters)]
 
     def around(self, identifier):
@@ -124,7 +127,7 @@ class Graph:
         in_use = row["confidence"] >= self.types.settings["confidence_limit"] or row["confirmed_at"] is not None
         trust = self._entry(row["id"], row)
         del trust["entry"]
-        return {"id": row["id"], "type": row["type"], "domain": row["domain"], **json.loads(row["content"]),
+        return {"id": row["id"], "type": row["type"], "domain": row["domain"], "system": None, **json.loads(row["content"]),
                 **trust, "in_use": in_use}
 
     def _result(self, result):

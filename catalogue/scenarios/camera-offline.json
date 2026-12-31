@@ -18,8 +18,8 @@
       }
     ],
     "answer": {
-      "en": "One incident with the camera as its cause, although two readings raise an alert: it is offline, and it sends no pictures. ACO advises people to check the camera and to watch its area until it works again.",
-      "zh-CN": "一个事件，原因是该摄像机，尽管有两项读数触发告警：设备离线和没有画面。ACO 建议人员检查摄像机，并在其恢复之前看守该区域。"
+      "en": "One incident with the camera as its cause, although two readings raise an alert: it is offline, and it sends no pictures. ACO advises people to check the camera and to watch its area until it works again. Perimeter protection is at risk but has not failed: the fence sections still detect intrusions.",
+      "zh-CN": "一个事件，原因是该摄像机，尽管有两项读数触发告警：设备离线和没有画面。ACO 建议人员检查摄像机，并在其恢复之前看守该区域。围界防护有风险但未故障：围界区段仍能探测入侵。"
     }
   },
   "start": "2026-12-12T08:00:00+08:00",
@@ -42,7 +42,13 @@
     "it:camera:arrivals-hall",
     "it:camera:baggage-reclaim",
     "it:camera:east-pier",
-    "it:camera:west-pier"
+    "it:camera:west-pier",
+    "it:video-recorder:screening",
+    "it:camera:screening-1",
+    "it:camera:screening-2",
+    "it:camera:screening-3",
+    "it:camera:panorama-east",
+    "it:camera:panorama-west"
   ],
   "faults": [
     {

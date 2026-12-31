@@ -10,9 +10,9 @@ export const S = {
   chart: {from: 0, span: 360, left: null}, // the gate chart: seconds moved from now, minutes held, and where it is scrolled
   texts: {}, people: [], rights: {}, escalated: [], names: null, data: null, route: null, live: {active: false, speed: 30}, ran: null, plan: null, unread: 0, plan_up: null,
   talk: [], asking: null, // questions to the agent with their answers, and what ACO now asks the LLM by itself: {task, incident}
-  open: null, detail: null, sheet: null, // the side panel: a resource, or a title with lines or resources
+  open: null, detail: null, sheet: null, // the side panel: a resource, or a title with lines or resources, or a group: {by: 'type' or 'system', key}
   trail: [], at: -1, // what the panel showed since it was opened: {open or sheet, detail, top}, and which of them it shows now
-  filter: null, speakers: false, explain: null, view: null, kind: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
+  filter: null, grouping: 'type', speakers: false, explain: null, view: null, kind: null, typed: {}, opened: new Set(), lines: {}, said: null, lost: null,
 }
 
 /** Show an older run, or with null the latest, in this page and the others of the browser (they hear of it as a change of storage). */
@@ -91,6 +91,8 @@ export const when = at => {
 export const resource = id => S.names.resources[id] || [id, id.split(':')[1], null, null]
 export const nm = id => resource(id)[0]
 export const type = id => S.names.types[resource(id)[1]] || ['', '', false]
+/** The key of the owning system, or null. */
+export const owner = id => resource(id)[5] || null
 export const metric = (id, name) => S.names.metrics[resource(id)[1]]?.[name] || [name, '']
 export const unit = text => !text || text == 'count' ? '' : ` ${text}`
 export const roleOf = () => S.people.find(item => item.name == S.person)?.role
